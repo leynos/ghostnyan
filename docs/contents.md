@@ -51,3 +51,6 @@ documentation set.
   footprints, stairwells and landings.
 - [Location demo ExecPlan](execplans/location-demo.md) covers five live
   districts and the contact sheet.
+- [Preview ExecPlan](execplans/preview.md) covers the six-operation film.
+- [Film production](developers-guide.md#film-production) explains how to
+  adjust the camera, timing, radio and effects.

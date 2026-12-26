@@ -451,3 +451,25 @@ PixelLab account is needed to run the example.
 The `close-` variants in the infiltration map preserve the original screen
 positions within each 192-pixel frame. Choose the shorter names in the grid
 layouts for a complete silhouette and consistent foot pivot.
+
+## Ghost Nyan video preview
+
+Run the following from the checkout on Linux x86-64 with Bash, the project Rust
+toolchain and uv. Supply a render directory. Contributors can use a task
+directory created with `git scratch create`.
+
+```sh
+bash tools/preview/render.sh ../ghostnyan.scratch/active/trailer
+```
+
+Open `ghost-nyan.mp4` in that directory. The 56-second film has stereo audio
+and optional English subtitles. The first build downloads dependencies
+including Python 3.14, Pillow and an FFmpeg binary. The film uses bundled takes
+and needs no account or generation credits. A successful run replaces the
+previous movie in that directory.
+
+The maps run in the example renderer. The scout's attack and the tactical
+displays illustrate proposed gameplay. The film starts each operation with a
+portrait and a mission title. Skip to 4 seconds for the tenement, 12 for the
+exchange, 20 for the hospital, 28 for the foundry, 36 for the conservatory or
+44 for the market.

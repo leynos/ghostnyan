@@ -350,3 +350,56 @@ shadow. Check `district/clearance.rs` when adding a location. Its patrol test
 checks the three cells of each forward route in the bundled gallery. It cannot
 detect a canopy overhanging from another cell. Use the contact sheet and
 inspect both directions of motion in the viewer.
+
+## Film production
+
+Use the [preview command](users-guide.md#ghost-nyan-video-preview) for the
+entire edit. The existing still exporter cannot stream successive ticks. The
+example's `frames` command writes a single district to standard output. For
+instance, `target/debug/examples/tenement frames hospital` produces 100
+headerless 1440 by 810 RGBA frames at 80 milliseconds per tick. Pipe this
+binary data directly to a consumer. Build with the default Cargo development
+profile and the checkout's toolchain, backend and linker. The script sets no
+Rust flags. It uses the FFmpeg executable from imageio-ffmpeg 0.6.0 because
+some distribution builds lack the timed text encoder.
+
+### Changing the edit
+
+Keep these steps together when changing the eight-second shots.
+
+1. Match the district order in `tools/preview/render.sh` to the campaign
+   numbers and action functions in `film.py`. Each native tick feeds two 25 fps
+   frames. Four seconds of titles at either end bring the total to 1,400
+   frames. A short or overlong stream fails before publication.
+2. Set the camera destination in native pixels. Use the same projection
+   for brackets and trajectories. Check the ends of each move and the patrol
+   reversal. The film adds a scout on the clear tenement deck using the recon
+   strip. This overlay has no depth buffer. Check the lane again if moving any
+   rail or prop. Tactical outcomes are authored for the cut.
+3. Edit the radio text in `radio.srt` alongside the voice takes. Match the
+   delay in `mix.ffgraph` in milliseconds. Its input numbers follow the ordered
+   takes in the shell driver. The voice controls the music level. The final
+   limiter bounds the summed signal before encoding.
+4. Run `uv run --script tools/preview/test_film.py`, render and inspect
+   the MP4. Check that the shot hits at 8.6 seconds, the bell follows the rack
+   test and the last reply carries over the rain. Use
+   `ffprobe -v error -show_streams ghost-nyan.mp4` in the render directory to
+   check for H.264 video, stereo AAC audio and English timed text.
+
+### Source direction and repeatability
+
+The [field guide](https://ghostnyan-srpg-field-guide.leynos.chatgpt.site/)
+inspired the rain, scarf and open target brackets. The
+[print archive](https://snk-print-and-pixels-1999-2003.leynos.chatgpt.site/)
+informed the slanted headlines and portrait strips. The two original image
+generation plates leave space for the typeset title and use three equal
+portrait panels. Oswald and DM Mono ship with their Open Font Licences in
+`tools/preview/media`.
+
+Audiogen supplied the original instrumental score and effects. A request for a
+reel of disparate effects produced repeated clicks. Generate each distinct
+sound separately and measure the onset before placing it. The metal take
+supports two cues by trimming different sections. Fish Audio supplied eight
+short radio takes using one voice and a calm delivery. Keeping the selected
+source takes makes it possible to rebuild the film without repeating stochastic
+generation or retaining service URLs.

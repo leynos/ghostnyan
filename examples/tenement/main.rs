@@ -3,6 +3,7 @@
 mod catalogue;
 mod district;
 mod scene;
+mod stream;
 mod tour;
 
 use std::{
@@ -212,6 +213,10 @@ fn layout(name: &str) -> Result<Scene> {
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let scene = match args.next().as_deref() {
+        Some("frames") => {
+            let name = args.next().ok_or("frames needs a district name")?;
+            return stream::shot(&layout(&name)?, &mut std::io::stdout().lock());
+        }
         Some("sheet") => {
             let path = args.next().ok_or("sheet needs an output PNG path")?;
             tour::Tour::load()?.sheet()?.save(path)?;
