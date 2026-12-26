@@ -9,6 +9,7 @@ type Atlas = HashMap<String, Arc<Vec<RgbaImage>>>;
 
 pub(super) struct Scene {
     base: RgbaImage,
+    district: Option<crate::district::Motion>,
     stamps: Vec<Stamp>,
 }
 
@@ -86,8 +87,8 @@ fn stamp(name: &str, frames: Arc<Vec<RgbaImage>>, [x, y, z]: [i32; 3]) -> Result
     })
 }
 
-/// Reject large rectangles before allocating their stamps.
-fn expand(line: &str, atlas: &mut Atlas, stamps: &mut Vec<Stamp>) -> Result<()> {
+/// Validate one placement, defaulting e.g. `deck 1 2 0` to a single cell.
+pub(super) fn rectangle(line: &str) -> Result<(&str, [i32; 5])> {
     let mut fields = line.split_whitespace();
     let name = fields.next().ok_or("missing name")?;
     let values = fields
@@ -101,6 +102,12 @@ fn expand(line: &str, atlas: &mut Atlas, stamps: &mut Vec<Stamp>) -> Result<()> 
     if !values.iter().all(|v| (-64..=64).contains(v)) || width.min(height) < 1 {
         return Err("invalid rectangle".into());
     }
+    Ok((name, [x, y, z, width, height]))
+}
+
+/// Expand a small grid rectangle into individual stamps.
+fn expand(line: &str, atlas: &mut Atlas, stamps: &mut Vec<Stamp>) -> Result<()> {
+    let (name, [x, y, z, width, height]) = rectangle(line)?;
     if !atlas.contains_key(name) {
         atlas.insert(name.to_owned(), Arc::new(decode(name, false)?));
     }
@@ -145,6 +152,14 @@ impl Scene {
 
     /// Parse one layout, for example `Scene::parse("boards 1 2 0")` places one floor.
     pub(super) fn parse(map: &str) -> Result<Self> {
+        if map.lines().next() == Some("@district") {
+            let (base, motion) = crate::district::assemble(map)?;
+            return Ok(Self {
+                base,
+                stamps: Vec::new(),
+                district: Some(motion),
+            });
+        }
         let registered = map.lines().next() == Some("@block");
         let place = if registered { register } else { expand };
         let mut atlas = Atlas::new();
@@ -168,12 +183,22 @@ impl Scene {
             stamps.sort_by_key(|item| item.depth);
             RgbaImage::from_pixel(864, 512, Rgba([13, 16, 26, 255]))
         };
-        Ok(Self { base, stamps })
+        Ok(Self {
+            base,
+            stamps,
+            district: None,
+        })
     }
+
+    /// Set animation cadence in milliseconds, e.g. 80 for walking cycles.
+    pub(super) const fn interval(&self) -> u64 { if self.district.is_some() { 80 } else { 160 } }
 
     /// Compose a frame. For example `scene.draw(0)` shows the initial pose.
     pub(super) fn draw(&self, tick: usize) -> RgbaImage {
         let mut output = self.base.clone();
+        if let Some(motion) = &self.district {
+            motion.draw(&mut output, tick);
+        }
         for item in &self.stamps {
             let index = tick.rem_euclid(item.frames.len());
             if let Some(frame) = item.frames.get(index) {

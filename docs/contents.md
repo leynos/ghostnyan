@@ -43,3 +43,5 @@ documentation set.
 - [Tenement ExecPlan](execplans/tenement.md) tracks the visual example.
 - [Character fidelity ExecPlan](execplans/character-fidelity.md) covers
   reference registration and the second animation pass.
+- [Modular tenement ExecPlan](execplans/modular-tenement.md) covers the
+  reusable building kit and motion studies.

@@ -1,0 +1,104 @@
+@district
+# Cold storage yard and pump workshop
+asphalt -17 -17 0 35 35
+-fence -9 -5 0 1 17
+fence -9 -5 0 18 1
+van -9 2 0
+container -8 0 0
+barrels -8 -3 0
+slick -6 1 0
+slick -5 4 0
+cargo -7 4 0
+lamp -7 2 0
+gold -8 1 0
+patrol -7 3 0
+guard -6 5 0
+shade -2 6 0
+container -2 8 0
+refuse -2 6 0
+-fence 0 5 0 1 9
+smoke -1 8 0
+case -3 8 0
+# Workshop rear wall and mezzanine
+deck -4 -5 0 15 8
+steel -4 -5 0
+brick -2 -5 0
+lit 0 -5 0
+door 2 -5 0
+steel 4 -5 0
+broken 6 -5 0
+open 8 -5 0
+steel 10 -5 0
+-brick -4 -5 0
+-lit -4 -3 0
+-open -4 -1 0
+-broken -4 1 0
+pipe -4 3 0
+tank -3 -1 0
+valves -3 0 0
+shade -3 1 0
+pump -3 1 0
+cool -2 1 0
+motor -2 2 0
+smoke -3 2 0
+mains 0 -5 0
+mains 2 -5 0
+wires 0 -2 0
+post 0 -2 0
+post 4 -2 0
+post 8 -2 0
+turbine -1 -1 0
+panel 3 -2 0
+ruby 3 -2 0
+furnace 4 -1 0
+tank 6 -1 0
+valve 7 -1 0
+lockers 8 -1 0
+deck -4 -5 1 16 3
+rail -4 -2 1 5 1
+deck 1 -2 1
+-rail 1 -2 1
+door -4 -5 1
+plaster -2 -5 1
+broken 0 -5 1
+brick 2 -5 1
+lit 4 -5 1
+open 6 -5 1
+lit 8 -5 1
+brick 10 -5 1
+signal 4 -3 1
+case 5 -4 1
+lamp 7 -4 1
+rail 2 -2 1 10 1
+stairs 1 2 0
+recon 1 2 0
+banister 1 2 0
+rail -3 3 0 4 1
+litter 1 2 0
+case -1 2 0
+litter 4 2 0
+scope 3 2 0
+pail 3 1 0
+lift 5 1 0
+pallet 6 2 0
+barrels 7 2 0
+fan 8 1 0
+cargo 9 1 0
+# Loading ramp
+plank 3 3 0 7 7
+shade 4 5 0
+lamp 4 5 0
+gold 3 4 0
+shine 4 6 0
+-indigo 4 7 0
+barrels 6 6 0
+-case 6 7 0
+case 5 8 0
+cargo 6 9 0
+patrol 7 4 0
+-fence 10 3 0 1 7
+rail 3 10 0 7 1
+ripples 0 9 0
+van 1 11 0
+slick 1 9 0
+smoke 3 9 0

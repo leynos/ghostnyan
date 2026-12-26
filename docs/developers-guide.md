@@ -281,9 +281,10 @@ See the [production notes](pixellab-field-notes.md) for packing and the
 
 The example parser selects one coordinate system for the whole input. The
 `@block` header selects bottom-centre placement and explicit layer order over
-the cleaned background. Everything else uses the grid. Both routes reuse the
-same named artwork and four-frame strips. The catalogue accepts embedded assets
-only. Names cannot select filesystem paths.
+the cleaned background. Headerless maps use the original grid and four-frame
+strips. The `@district` format shares rectangle validation with that grid and
+uses a larger set of pieces. The catalogue accepts embedded assets only. Names
+cannot select filesystem paths.
 
 The viewer requests a window up to 1080 by 608, then scales the complete frame
 to fit the surface at its original aspect ratio. PNG export keeps the native
@@ -291,3 +292,22 @@ dimensions. The image compositor owns source-over blending, including railing
 masks, before the resulting frame reaches `pixels`. Scaling applies to the
 entire rendered frame. The sprite strips use no GPU atlas sampling, mipmaps or
 filtering across frame boundaries.
+
+### District composition
+
+Keep `district` local to the viewer. Its asset catalogue selects embedded
+files, including the two sets of 16 material phases. Use the world coordinates
+modulo four, including for negative cells. The authored layer order allows
+cutaways across storeys and partial hiding by overhead landings. Build the
+static colour buffer once per map and retain the last solid placement number at
+each pixel. Alpha of at least 128 counts as solid. Lighting and contact shadows
+leave the mask unchanged. Each actor draws only where its placement comes after
+the recorded surface. Thin translucent edges approximate coverage at that
+threshold. Static tint stamps colour the scenery beneath actors.
+
+The window requests a new district frame every 80 milliseconds. The other
+layouts retain the 160-millisecond interval. A full actor sequence spans 480
+district ticks. Rain has its own period and stays in the left 512 pixels.
+Verify motion against a dry crop or draw the actor layer directly. The
+`district` tests exercise both paths. Keep map coordinates and animation paths
+separate from any future tactical rules.

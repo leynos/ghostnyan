@@ -398,3 +398,136 @@ and trouser seams. Before blurring the eleven close-up strips, reduce alpha to
 neighbouring alpha samples is below 3.5 on a zero-to-one scale. Inspect rifle
 barrels again afterwards. This correction fits these dark sprites. Applying it
 indiscriminately could remove a bright outline or fine antenna on other artwork.
+
+## Third pass, a movable building and longer actions
+
+The [district maps](users-guide.md#modular-tenement-and-workshop) use no
+background plate. For the most useful comparison, render `infiltration`,
+`tenement` and `yard` at the same window size. The first preserves the framing
+of the source. The second trades some of the grime and local shadows for
+independent bays and floors. The last exposes repeated patterns, implausible
+scale and any prop that depends on its original neighbours.
+
+### Get a repeatable walk from PixelLab
+
+1. Start with a clean, full-body pose from the supplied sheet. Keep the gun,
+   boots, backpack and entire tail. A crop of the finished scene can include a
+   railing or conceal a boot. The animation model may then animate the bar or
+   invent the missing leg. Give it a transparent margin on every side.
+2. For a quick gesture study, submit a base64 PNG in `first_frame` to
+   `animate-with-text-v3`. Set `no_background` to true and `frame_count` to
+   eight. Specify one action and the parts that must stay still. Ask the sentry
+   to raise a forearm towards the helmet, the crouching scout to check the
+   magazine and the loader to move its hydraulic arms. Check the actual gesture
+   at play size. At this scale the scout reads as adjusting her weapon. The
+   result cannot establish that a magazine really changed.
+3. For travel, the stronger result here used a padded 176-pixel square and
+   **the same PNG for both endpoints**. Set `last_frame` as well as
+   `first_frame` and request 16 frames. Specify screen direction, alternating
+   foot contacts and a fixed camera. One successful action string was “Military
+   rifle patrol walking cycle in place towards lower right, complete two steps
+   alternating feet, rifle steady, boots clearly lift and plant, stay centred,
+   fixed facing and camera, full body.”
+4. Save each job ID before polling. Record the charge on completion. Six
+   eight-frame studies cost five generations each and four longer studies cost
+   eight each. That added 62 to the earlier 704. These are observed charges for
+   this run. Verify pricing before repeating the batch.
+5. Inspect the returned sequence length and both endpoints. These requests
+   produced nine and seventeen images respectively, including the input pose.
+   Pack indices zero through fifteen for travel. Including the closing copy
+   produces a hitch every stride. Pack the first eight gesture poses and play
+   them forwards, hold, then reverse and rest. Preserve the entire canvas on
+   every frame. Trimming each frame independently makes the weapon and the
+   contact foot jitter.
+6. Pack a horizontal strip of 148-pixel squares for each travel direction
+   and 134-pixel squares for gestures. Inspect a contact sheet of every frame
+   before comparing the strips in motion. Match perceived body height and the
+   boot baseline across both sheets. The canvas includes different amounts of
+   padding. A common canvas size alone gives unequal characters.
+
+The street loop switches between two independently animated facings. Mirroring
+a forward pose would still show the chest on the return leg. The climbers keep
+their weapons uphill and reverse the cycle to back down. Their displacement
+follows a four-cell flight in 64 ticks. Some foot sliding remains, especially
+on the descent. Frame interpolation provides local limb motion. The viewer owns
+movement across the grid, torch position, contact shadows and occlusion. These
+loops are presentation studies for specific facings.
+
+### Divide the artwork by how it has to fit
+
+- Use imagegen for isolated elevations, a sheet of household objects, large
+  freight and a wet material sample. Use PixelLab for character continuity and
+  reuse its earlier utility artwork for the turbine, furnace, valves and
+  cabinet. Size a door and a human together before accepting a furniture sheet.
+  An identical rectangular crop for each object cut into neighbouring rows
+  here. Measure the alpha bounds of each item individually. Inspect translucent
+  grey mattes on the truck against both light and dark backdrops.
+- Start walls as straight front elevations without perspective. In the
+  four-column, two-row sheet each cell was 384 by 512. Crop the inset 378 by
+  508 face, resize to 112 by 192, then shear vertically by half the horizontal
+  distance. The result occupies 112 by 248. The lower edge drops exactly 56
+  pixels, so two one-cell railings meet a two-cell bay. Mirror around the
+  starting vertex to turn a corner.
+- Start each floor with one 440-pixel square. Divide into sixteen 110-pixel
+  squares, rotate each 45 degrees on transparency, resize to 114 by 58, centre
+  crop to 112 by 56 and threshold the alpha channel halfway. That extra pixel
+  of coverage prevents cracks. Check coverage across two adjacent rectangles
+  that meet at a negative coordinate. Mirror wrapping a smaller asphalt sample
+  created obvious repeating diamonds. Using the whole wet sample improved
+  variation. The material still repeats every four cells. Place reflections and
+  litter separately to break up broad runs.
+- Construct stairs, decks, rails, wires, pipes and banisters from measured
+  vector paths. A flight has sixteen steps. Each step advances 14 screen pixels
+  and rises 19, including perspective. Keep the near banister separate so it
+  can cover the actor. Check a frame with the character at each end. The
+  workshop initially clipped the scout at the upper edge of the window.
+- Make light stamps from a coloured fill with a separate falloff mask. For
+  reflections, multiply the greyscale road texture into that mask. Putting the
+  texture in the colour channels left conspicuous black patches around the
+  highlights. Reduce the opacity after checking the actual composite. A wet
+  highlight also looked like a stain on dry floorboards.
+- Quantize to eight bits before clearing RGB under fully transparent pixels.
+  Resizing can otherwise leave a nonzero colour at an alpha that rounds to zero
+  during export. Check file hashes, canvas sizes, pivots and transparency with
+  the extraction audit. Inspect the assembled frame independently. File
+  integrity cannot detect an unsupported landing or a guard walking through a
+  crate.
+
+### Check the skeleton against the moving sprite
+
+The [scout rig](../examples/tenement/district/recon-rig.json) is an editable
+PixelLab pose study. The viewer plays the finished strip independently. Take
+frames 0, 4, 8 and 12 from the left of
+[the recon strip](../examples/tenement/district/art/recon.png). Each is 148
+pixels square. The estimates used the same poses before resizing, on 176-pixel
+squares. Multiply each normalized x and y by the frame width and height, then
+connect each label to its parent. Keep the transparent padding.
+
+- A call to `estimate-skeleton` on frame zero returned 18 landmarks for 0.1
+  generations. The arm and leg endpoints helped locate wrists and ankles. The
+  standard estimate lacked the tail and rifle.
+- Submit the four frames together to `estimate-custom-skeleton` as `images`.
+  Describe the backpack, curled tail and two-handed grip. Set `direction` to
+  `north-east`. This job cost one generation and returned a shared hierarchy of
+  31 joints. It included six tail joints, both ear tips, rifle midpoint and
+  muzzle, backpack, ankles and toes. These checks bring the recorded total to
+  767.1 generations.
+- In the overlay, the muzzle follows the barrel well. Check the far foot at
+  frame 4 and the crossed legs at frame 8 before using the tracks for foot
+  locking. The inferred far toe can fall outside the boot. A confident joint
+  name does not guarantee a correct contact point.
+- To try a redraw, supply the first pose image as `first_frame`, use the
+  three fields in the JSON file with `animate-with-skeleton-v3` and supply the
+  description, action and direction. The three target poses sample the stride.
+  Add intermediate poses for a full cycle. The skeleton endpoint returns the
+  requested target frames only. Keep the reference separately.
+
+[MakeHuman Core](https://github.com/vidya-hub/makehuman-core) is a possible
+source of human pose references. I inspected its
+[pose loader](https://github.com/vidya-hub/makehuman-core/blob/main/mhcore/assets.py)
+and the bundled benchmark and T-pose BVH files. Each contains one frame and
+the loader initially selects frame zero. The benchmark hierarchy has a root and
+162 joints. A trial with that rig would require authoring a stride, projecting
+the wrists and feet into the same camera, and preserving the rifle and tail
+constraints in the custom rig. No MakeHuman mesh or motion data is included in
+the kit.

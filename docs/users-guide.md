@@ -253,14 +253,77 @@ a graphics driver supported by `pixels`.
 
 ```sh
 cargo run --example tenement
+cargo run --example tenement -- yard
+cargo run --example tenement -- infiltration
 cargo run --example tenement -- raid
 cargo run --example tenement -- service
 ```
 
-The default `infiltration` view places 12 animated figures over the
-reconstructed empty building. The framebuffer retains the original 1672 by 941
-composition and fits within the window. Space pauses or resumes the animation.
-Escape closes the window.
+Space pauses or resumes animation. Escape closes the window. These scenes
+demonstrate artwork and movement. They have no combat or collision simulation.
+
+### Modular tenement and workshop
+
+The default [tenement](../examples/tenement/tenement.map) builds the street,
+fire escape, registry, flat and boiler room from
+[separate pieces](../examples/tenement/district/art). The
+[yard](../examples/tenement/yard.map) uses the same kit for an open pump
+workshop. Try moving the couch or shortening the mezzanine by editing a copy of
+either map. Pipe the file into the viewer with a dash as the layout name.
+
+This example builds a landing, stairs and a moving scout. Swap `recon` for
+`ascend` to see the other climber. Remove the banister to expose the steps.
+
+```sh
+cargo run --example tenement -- - <<'MAP'
+@district
+asphalt -8 -8 0 16 16
+deck 0 -4 1 3 2
+brick 0 -4 1
+deck 0 1 0 3 2
+stairs 0 1 0
+recon 0 1 0
+banister 0 1 0
+barrels 2 2 0
+MAP
+```
+
+Start with `@district` on its own line. Each placement takes a name, integer
+`x y z` and optional positive rectangle dimensions `width height`. Rectangles
+extend along positive x and y. A hash starts a comment. Each number must be
+between −64 and 64. The limits are 64 KiB of input, 4,096 expanded placements
+and 64 actors. Later lines cover earlier lines, including moving characters.
+Draw floors first, furniture and occupants next, then foreground ironwork. When
+two routes cross, the later actor stays in front.
+
+The 1440 by 810 view centres cell zero at (736, 402). A step along x moves 56
+pixels right and 28 down. A step along y moves 56 left and 28 down. A storey
+rises 192 pixels. A minus prefix mirrors a piece and its travel. Leave `plank`
+and `asphalt` unprefixed so their 16 variants align automatically.
+
+- Use `deck` for a grated landing. Place `brick`, `lit`, `broken`, `steel`,
+  `plaster`, `picture`, `open` or `door` at the rear vertex. Each bay runs two
+  cells along x. Repeat at x + 2. A mirrored bay runs two cells along y.
+  `mains` follows the same span. `wires` spans six cells.
+- A `rail`, `fence` or `lip` spans one rear edge. Advance y by one to place it
+  on the near edge. Use `post`, `pipe` and `ladder` at a vertex.
+- Place `stairs` or `flight` at the bottom cell. The upper landing starts four
+  cells towards negative y and one storey up. Use the same coordinates and
+  orientation for the climber and `banister`. Mirror all three for negative x.
+- Position furniture by its base. Try `dresser`, `heater`, `couch`, `pail`,
+  `case`, `lockers`, `pump`, `tank`, `valve`, `van`, `container` and `cargo`.
+  Combine `bulb`, `flare` and `gold` at the same cell. Add `shade`, `pool`,
+  `slick`, `shine`, `ripples`, `smoke` and `litter` independently.
+- A `patrol` walks two cells along x and returns. Keep its path clear. The
+  `ascend` and `recon` loops climb and back down. The `scope`, `signal` and
+  `lift` gestures stay in place. Stationary choices include `silver`, `onyx`,
+  `indigo`, `copper`, `pearl`, `guard`, `sentry`, `parked` and `walker`.
+
+### Registered reference view
+
+The `infiltration` view places 12 animated figures over the reconstructed empty
+building at the original 1672 by 941 resolution. Select this name explicitly to
+reproduce the former default.
 
 The [infiltration map](../examples/tenement/infiltration.map) starts with
 `@block` on its first line. Each subsequent placement gives a name and the
@@ -282,7 +345,7 @@ The raid shows the street, fire escapes and cutaway building. The service
 layout reuses the kit for a machinery hall. These are visual studies with idle
 loops and rain. The viewer has no tactical simulation.
 
-### Change the scene
+### Change the smaller grid scenes
 
 Edit a copy of [raid.map](../examples/tenement/raid.map) or
 [service.map](../examples/tenement/service.map). Pass a dash to read the map

@@ -1,6 +1,7 @@
 //! Animated Ghost Nyan environment viewer and deterministic PNG exporter.
 
 mod catalogue;
+mod district;
 mod scene;
 
 use std::{
@@ -101,7 +102,7 @@ impl ApplicationHandler for Viewer {
         let now = Instant::now();
         if now >= self.next {
             self.tick = self.tick.wrapping_add(1);
-            self.next = now + Duration::from_millis(160);
+            self.next = now + Duration::from_millis(self.scene.interval());
             if let Some((window, _)) = &self.display {
                 window.request_redraw();
             }
@@ -113,6 +114,8 @@ impl ApplicationHandler for Viewer {
 /// Select a bundled layout or read a bounded custom map from standard input.
 fn layout(name: &str) -> Result<Scene> {
     match name {
+        "tenement" => Scene::parse(include_str!("tenement.map")),
+        "yard" => Scene::parse(include_str!("yard.map")),
         "infiltration" => Scene::parse(include_str!("infiltration.map")),
         "raid" => Scene::parse(include_str!("raid.map")),
         "service" => Scene::parse(include_str!("service.map")),
@@ -124,13 +127,13 @@ fn layout(name: &str) -> Result<Scene> {
             }
             Scene::parse(&map)
         }
-        _ => Err("expected infiltration, raid, service or -".into()),
+        _ => Err("expected tenement, yard, infiltration, raid, service or -".into()),
     }
 }
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let scene = layout(args.next().as_deref().unwrap_or("infiltration"))?;
+    let scene = layout(args.next().as_deref().unwrap_or("tenement"))?;
     if let Some(path) = args.next() {
         let tick = args.next().map_or(Ok(0), |value| value.parse())?;
         scene.draw(tick).save(path)?;
