@@ -38,6 +38,13 @@ documentation set.
 
 ## Scene artwork
 
+- [Production workshops](production/README.md) cover sprites, animation,
+  materials, staging and video.
+- [Game system design](design-doc.md) describes the proposed tactical rules.
+- [Campaign guide](Ghost-Nyan-Campaign-Guide.md) contains 29 mission briefs.
+- [Location guide](location-guide.md) matches studies to missions and maps.
+- [Production guides ExecPlan](execplans/production-guides.md) records the
+  publication checks.
 - [Tenement viewer](users-guide.md#tenement-viewer) covers layout editing.
 - [PixelLab field notes](pixellab-field-notes.md) record asset production.
 - [Tenement ExecPlan](execplans/tenement.md) tracks the visual example.
