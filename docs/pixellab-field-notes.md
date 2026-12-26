@@ -148,8 +148,8 @@ furnace in that order. Inspect them before assigning names. These are
 independent objects. Playing them as frames would cycle through four different
 machines. The schema ties candidate count to output size. At 96 pixels it
 returned four. A multi-candidate object may still need frame selection for
-subsequent work inside PixelLab. The downloaded candidate PNGs sufficed for
-local composition.
+subsequent work inside PixelLab. The downloaded PNG files sufficed for local
+composition.
 
 ## Animate only accepted silhouettes
 
