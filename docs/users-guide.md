@@ -319,6 +319,11 @@ and `asphalt` unprefixed so their 16 variants align automatically.
 - Place `stairs` or `flight` at the bottom cell. The upper landing starts four
   cells towards negative y and one storey up. Use the same coordinates and
   orientation for the climber and `banister`. Mirror all three for negative x.
+  Leave all four cells above the flight open. Extend the lower deck one cell
+  beyond the foot before adding a rail so the tail clears it.
+- Reserve three cells across and four deep for a truck. For example,
+  `van 2 12 0` occupies x = 0 through 2 and y = 9 through 12. Keep fences on
+  the perimeter and ladders outside the bay. Swap the dimensions for `-van`.
 - Position furniture by its base. Try `dresser`, `heater`, `couch`, `pail`,
   `case`, `lockers`, `pump`, `tank`, `valve`, `van`, `container` and `cargo`.
   Combine `bulb`, `flare` and `gold` at the same cell. Add `shade`, `pool`,

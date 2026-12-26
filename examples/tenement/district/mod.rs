@@ -1,6 +1,8 @@
 //! Bake the district using projected surfaces and retain depth for moving sprites.
 
 mod assets;
+#[cfg(test)]
+mod clearance;
 mod depth;
 mod motion;
 #[cfg(test)]

@@ -545,3 +545,19 @@ separate and grade its depth along the run. Inspect a mirrored flight too. A
 dark stripe over a torch beam can come from clipping the entire cone at the
 guard's feet. The cone needs depth along its length. Drawing beams and shadows
 before bodies keeps them off foreground uniforms.
+
+### Check the space around a moving sprite
+
+Trace wheel contacts on the grid before placing a long vehicle. The anchor of
+the truck in this kit sits at the near corner of its parking bay. Centring a
+fence gap on that anchor put the fence through the cab. Check both sides of the
+mirrored truck separately. Look up as well, since a ladder descending from a
+platform can end inside the bay.
+
+For stairs, hide the climber and follow the treads into the upper room. A
+continuous plank rectangle over the flight left only the character's head
+visible during the climb. Split it into two side strips and a landing, then
+attach the rail to the side strip. Restore the climber and compare frames 15
+ticks apart through the ascent and descent. Check the tail at the pause at the
+foot, the rifle at the top and the boots across the landing seam. Moving the
+lower rail out one cell preserved the original tail motion.

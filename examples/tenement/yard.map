@@ -1,11 +1,11 @@
 @district
 # Cold storage yard and pump workshop
 asphalt -17 -17 0 35 35
--fence -9 -5 0 1 17
-fence -9 -5 0 18 1
+-fence -12 -5 0 1 17
+fence -12 -5 0 21 1
 van -9 2 0
-container -8 0 0
-barrels -8 -3 0
+container -6 -1 0
+barrels -6 1 0
 slick -6 1 0
 slick -5 4 0
 cargo -7 4 0
@@ -15,12 +15,13 @@ patrol -7 3 0
 guard -6 5 0
 shade -2 6 0
 container -2 8 0
-refuse -2 6 0
--fence 0 5 0 1 9
+refuse -3 5 0
+-fence -1 5 0 1 9
 smoke -1 8 0
-case -3 8 0
+case -3 9 0
 # Workshop rear wall and mezzanine
 deck -4 -5 0 15 8
+deck 0 3 0 3 1
 steel -4 -5 0
 brick -2 -5 0
 lit 0 -5 0
@@ -87,7 +88,7 @@ cargo 9 1 0
 # Loading ramp
 plank 3 3 0 7 7
 shade 4 5 0
-lamp 4 5 0
+lamp 3 5 0
 gold 3 4 0
 shine 4 6 0
 -indigo 4 7 0
@@ -99,6 +100,6 @@ patrol 7 4 0
 -fence 10 3 0 1 7
 rail 3 10 0 7 1
 ripples 0 9 0
-van 1 11 0
+van 2 12 0
 slick 1 9 0
 smoke 3 9 0

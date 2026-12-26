@@ -47,3 +47,5 @@ documentation set.
   reusable building kit and motion studies.
 - [District depth ExecPlan](execplans/district-depth.md) covers moving
   occlusion and the two cutaways.
+- [District clearance ExecPlan](execplans/district-clearance.md) covers truck
+  footprints, stairwells and landings.
