@@ -301,13 +301,23 @@ filtering across frame boundaries.
 
 Keep `district` local to the viewer. Its asset catalogue selects embedded
 files, including the two sets of 16 material phases. Use the world coordinates
-modulo four, including for negative cells. The authored layer order allows
-cutaways across storeys and partial hiding by overhead landings. Build the
-static colour buffer once per map and retain the last solid placement number at
-each pixel. Alpha of at least 128 counts as solid. Lighting and contact shadows
-leave the mask unchanged. Each actor draws only where its placement comes after
-the recorded surface. Thin translucent edges approximate coverage at that
-threshold. Static tint stamps colour the scenery beneath actors.
+modulo four, including for negative cells. Bake static artwork into a colour
+buffer and a signed depth buffer. Keep the projection rules in
+`district/depth.rs`. At a cell centre, depth is 56 times the sum of x, y and z.
+Larger values face the viewer. The storey term lets a floor cover the top of
+the wall below. Wall panels and railings vary by column. A mirrored face
+reverses that column. A four-cell flight rises one storey, so the tread, near
+handrail and rider recede by 168 units over the same 224-pixel run.
+
+The static bake groups pieces by storey and surface, then by depth. A pixel
+with alpha of at least 128 writes depth unless it is a decal or glow. This
+approximates the coverage of translucent edges. A prop uses a single foot
+pivot, so avoid intersecting large props. Keep the placement order for equal
+keys. Each frame sorts actors by their current foot depth. Composite all
+contact shadows, then torch beams, then bodies. The beam advances one depth
+unit per column along its direction. The bodies only cover surfaces at or
+behind the actor. Use the guide's grid conventions for the district and retain
+painter order in the registered reference view.
 
 The window requests a new district frame every 80 milliseconds. The other
 layouts retain the 160-millisecond interval. A full actor sequence spans 480

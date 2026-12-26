@@ -9,7 +9,10 @@ fn continuous_floor(#[values("plank", "asphalt")] name: &str) -> Result<()> {
     let (base, motion) = assemble(&format!("@district\n{name} -4 -4 0 4 8\n{name} 0 -4 0 4 8"))?;
     let sample = imageops::crop_imm(&motion.depth, 550, 330, 260, 100);
     assert!(
-        sample.to_image().pixels().all(|&Luma([index])| index > 0),
+        sample
+            .to_image()
+            .pixels()
+            .all(|&Luma([index])| index != i64::MIN),
         "{name} must cover the seams across the world origin"
     );
     assert_eq!(
@@ -86,17 +89,31 @@ fn action_changes_pixels(
 
 #[test]
 fn rail_occludes_only_the_bars() -> Result<()> {
-    let render = |pieces: &str| -> Result<_> {
-        let (mut out, motion) = assemble(&format!("@district\n{pieces}"))?;
-        motion.draw(&mut out, 0);
-        Ok(out)
-    };
-    let front = render("guard 0 0 0\nrail 0 1 0")?;
-    let back = render("rail 0 1 0\nguard 0 0 0")?;
-    let rail = render("rail 0 1 0")?;
+    let front = dry("guard 0 0 0\nrail 0 1 0", 0)?;
+    let back = dry("rail 0 1 0\nguard 0 0 0", 0)?;
+    let rail = dry("rail 0 1 0", 0)?;
+    let guard = dry("guard 0 0 0", 0)?;
+    let mut bars = 0;
+    let mut gaps = 0;
+    for x in 714..735 {
+        for y in 365..394 {
+            let body = guard.get_pixel(x, y);
+            let composite = front.get_pixel(x, y);
+            let metal = rail.get_pixel(x, y);
+            if *body == Rgba([12, 13, 20, 255]) || body == metal {
+                continue;
+            }
+            bars += usize::from(composite == metal);
+            gaps += usize::from(composite == body);
+        }
+    }
     assert!(
-        front != back,
-        "moving the rail behind the guard must reveal the uniform"
+        bars > 0 && gaps > 0,
+        "guard overlap must contain both bars ({bars}) and gaps ({gaps})"
+    );
+    assert!(
+        front == back,
+        "near rail must cover the same pixels in either declaration order"
     );
     assert!(
         front != rail,
@@ -115,5 +132,106 @@ fn district_examples(#[values("tenement", "yard")] name: &str) -> Result<()> {
     );
     let sample = |tick| imageops::crop_imm(&example.draw(tick), 512, 0, 928, 810).to_image();
     assert!(sample(0) != sample(21), "{name} must show motion indoors");
+    Ok(())
+}
+
+/// Render the moving layer without screen-space rain.
+fn dry(pieces: &str, tick: usize) -> Result<RgbaImage> {
+    let (mut out, motion) = assemble(&format!("@district\n{pieces}"))?;
+    motion.draw(&mut out, tick);
+    Ok(out)
+}
+
+#[rstest]
+#[case("case 0 0 0", "lockers 1 1 0", 0)]
+#[case("patrol 0 0 0", "case 1 0 0", 0)]
+#[case("patrol 0 0 0", "case 1 0 0", 32)]
+#[case("patrol 0 0 0", "scope 1 0 0", 10)]
+#[case("patrol 0 0 0", "scope 1 0 0", 22)]
+#[case("recon 0 0 0", "banister 0 0 0", 20)]
+#[case("-recon 0 0 0", "-stairs 0 0 0", 20)]
+#[case("plank 0 0 0", "case 0 0 0", 0)]
+fn depth_survives_reordering(
+    #[case] first: &str,
+    #[case] second: &str,
+    #[case] tick: usize,
+) -> Result<()> {
+    let a = dry(&format!("{first}\n{second}"), tick)?;
+    let b = dry(&format!("{second}\n{first}"), tick)?;
+    assert!(
+        a == b,
+        "changing line order changed {first} against {second} at {tick}"
+    );
+    Ok(())
+}
+
+#[rstest]
+#[case("case 1 0 0")]
+#[case("scope 1 0 0")]
+fn patrol_passes_from_behind_to_in_front(#[case] obstacle: &str) -> Result<()> {
+    for tick in [12, 20] {
+        let walker = dry("patrol 0 0 0", tick)?;
+        let other = dry(obstacle, tick)?;
+        let actual = dry(&format!("patrol 0 0 0\n{obstacle}"), tick)?;
+        let mut patrol_pixels = 0;
+        let mut other_pixels = 0;
+        for x in 768..815 {
+            for y in 360..400 {
+                let body = walker.get_pixel(x, y);
+                let fixed = other.get_pixel(x, y);
+                let pixel = actual.get_pixel(x, y);
+                if [*fixed, *body].contains(&Rgba([12, 13, 20, 255])) || body == fixed {
+                    continue;
+                }
+                patrol_pixels += usize::from(pixel == body);
+                other_pixels += usize::from(pixel == fixed);
+            }
+        }
+        assert!(
+            patrol_pixels + other_pixels > 100,
+            "insufficient overlap against {obstacle}"
+        );
+        assert_eq!(
+            patrol_pixels > other_pixels,
+            tick == 20,
+            "unexpected overlap against {obstacle} at {tick}: patrol {patrol_pixels}, other \
+             {other_pixels}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn upper_floor_covers_wall_cap() -> Result<()> {
+    let upper = dry("plank -2 -2 1 4 4", 0)?;
+    let composite = dry("brick -1 0 0\nplank -2 -2 1 4 4", 0)?;
+    let area = |frame: &RgbaImage| imageops::crop_imm(frame, 680, 160, 112, 96).to_image();
+    let lower = dry("brick -1 0 0", 0)?;
+    assert!(
+        area(&lower) != area(&upper),
+        "the sample must span distinct materials"
+    );
+    assert!(
+        area(&upper) == area(&composite),
+        "lower wall must not cut through upper boards"
+    );
+    Ok(())
+}
+
+#[rstest]
+#[case("guard", 865)]
+#[case("-guard", 570)]
+fn torch_reaches_the_road_beyond_the_guards_boots(
+    #[case] actor: &str,
+    #[case] left: u32,
+) -> Result<()> {
+    let road = "asphalt -4 -4 0 9 9";
+    let dark = dry(road, 0)?;
+    let lit = dry(&format!("{road}\n{actor} 0 0 0"), 0)?;
+    let patch = |frame: &RgbaImage| imageops::crop_imm(frame, left, 425, 32, 14).to_image();
+    assert!(
+        patch(&lit) != patch(&dark),
+        "the {actor} beam must not stop at the guard's ground depth"
+    );
     Ok(())
 }

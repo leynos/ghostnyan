@@ -294,9 +294,16 @@ Start with `@district` on its own line. Each placement takes a name, integer
 `x y z` and optional positive rectangle dimensions `width height`. Rectangles
 extend along positive x and y. A hash starts a comment. Each number must be
 between −64 and 64. The limits are 64 KiB of input, 4,096 expanded placements
-and 64 actors. Later lines cover earlier lines, including moving characters.
-Draw floors first, furniture and occupants next, then foreground ironwork. When
-two routes cross, the later actor stays in front.
+and 64 actors. The viewer draws the district by depth. A patrol can move from
+behind a crate to the front of it. A railing masks the parts of a character
+behind its bars.
+
+If you edited an earlier district map, position pieces using the grid.
+Reordering lines only breaks ties between comparable pieces at equal depth. For
+example, a rail at `0 1 0` covers part of a guard at `0 0 0` in either line
+order. Move the rail to `0 0 0` to put it behind the guard. To open a view into
+the basement, shorten the upper floor rectangle. The registered reference view
+still uses file order.
 
 The 1440 by 810 view centres cell zero at (736, 402). A step along x moves 56
 pixels right and 28 down. A step along y moves 56 left and 28 down. A storey

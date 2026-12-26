@@ -1,18 +1,20 @@
-//! Bake a painter-ordered cutaway and retain occlusion for moving sprites.
+//! Bake the district using projected surfaces and retain depth for moving sprites.
 
 mod assets;
+mod depth;
 mod motion;
 #[cfg(test)]
 mod tests;
 
 use std::collections::{HashMap, hash_map::Entry};
 
+use depth::Piece;
 use image::{ImageBuffer, Luma, Rgba, RgbaImage, imageops};
 pub(super) use motion::Motion;
 
 use crate::{Result, scene::rectangle};
 
-type Depth = ImageBuffer<Luma<u16>, Vec<u16>>;
+type Depth = ImageBuffer<Luma<i64>, Vec<i64>>;
 type Atlas<'map> = HashMap<(&'map str, i32), RgbaImage>;
 
 #[derive(Clone, Copy)]
@@ -95,58 +97,39 @@ struct Builder<'map> {
     base: RgbaImage,
     atlas: Atlas<'map>,
     motion: Motion,
-    order: u16,
+    pieces: Vec<Piece<'map>>,
+    count: usize,
 }
 
 impl<'map> Builder<'map> {
-    /// Save the frontmost solid surface. Translucent light cannot hide a character.
-    fn paint(&mut self, name: &'map str, cell: Cell) -> Result<()> {
-        self.order += 1;
-        if self.order > 4096 {
+    /// Resolve the static scene once, including occlusion across storeys.
+    fn bake(mut self) -> Result<(RgbaImage, Motion)> {
+        self.pieces.sort_by_key(Piece::priority);
+        for piece in self.pieces {
+            let art = sprite(&mut self.atlas, piece.key())?;
+            piece.paint(art, &mut self.base, &mut self.motion.depth);
+        }
+        Ok((self.base, self.motion))
+    }
+
+    /// Separate still geometry from actors before sorting.
+    fn place(&mut self, name: &'map str, cell: Cell) -> Result<()> {
+        self.count += 1;
+        if self.count > 4096 {
             return Err("map exceeds 4096 pieces".into());
         }
-        if self.motion.place(name, cell, self.order)? {
-            return Ok(());
-        }
-        let art = sprite(&mut self.atlas, cell.key(name))?;
-        let (x, y) = cell.centre();
-        let (dx, dy) = offset(name, art);
-        imageops::overlay(&mut self.base, art, x + dx, y + dy);
-        if matches!(
-            name.trim_start_matches('-'),
-            "shade"
-                | "slick"
-                | "shine"
-                | "cool"
-                | "pool"
-                | "smoke"
-                | "gold"
-                | "ruby"
-                | "ice"
-                | "flare"
-        ) {
-            return Ok(());
-        }
-        for (u, v, pixel) in art.enumerate_pixels() {
-            if pixel.0.last().is_none_or(|a| *a < 128) {
-                continue;
-            }
-            if let (Ok(col), Ok(row)) = (
-                u32::try_from(x + dx + i64::from(u)),
-                u32::try_from(y + dy + i64::from(v)),
-            ) && let Some(slot) = self.motion.depth.get_pixel_mut_checked(col, row)
-            {
-                *slot = Luma([self.order]);
-            }
+        if !self.motion.place(name, cell)? {
+            self.pieces.push(Piece::new(name, cell));
         }
         Ok(())
     }
+
     /// Traverse each rectangle in map order.
     fn expand(&mut self, line: &'map str) -> Result<()> {
         let (name, [x, y, z, width, height]) = rectangle(line)?;
         for col in x..x + width {
             for row in y..y + height {
-                self.paint(name, Cell { x: col, y: row, z })?;
+                self.place(name, Cell { x: col, y: row, z })?;
             }
         }
         Ok(())
@@ -159,7 +142,8 @@ pub(super) fn assemble(map: &str) -> Result<(RgbaImage, Motion)> {
         base: RgbaImage::from_pixel(1440, 810, Rgba([12, 13, 20, 255])),
         atlas: Atlas::new(),
         motion: Motion::new()?,
-        order: 0,
+        pieces: Vec::new(),
+        count: 0,
     };
     for (index, line) in map.lines().enumerate().skip(1) {
         let content = line.split_once('#').map_or(line, |(text, _)| text).trim();
@@ -169,8 +153,8 @@ pub(super) fn assemble(map: &str) -> Result<(RgbaImage, Motion)> {
                 .map_err(|err| format!("line {}: {err}", index + 1))?;
         }
     }
-    if builder.order == 0 {
+    if builder.count == 0 {
         return Err("empty district".into());
     }
-    Ok((builder.base, builder.motion))
+    builder.bake()
 }

@@ -531,3 +531,17 @@ the loader initially selects frame zero. The benchmark hierarchy has a root and
 the wrists and feet into the same camera, and preserving the rifle and tail
 constraints in the custom rig. No MakeHuman mesh or motion data is included in
 the kit.
+
+### Inspect the assembled animation for depth errors
+
+Reversing two placement lines is a useful check once movement leaves the
+starting cell. Compare the guard on both sides of a crate, then exchange the
+lines and repeat at the same ticks. Use the opaque interior of each sprite for
+the comparison. Its antialiased edge picks up the colour underneath.
+
+Check the far and near edges of the landing independently. A single priority
+for a whole railing fails where the stair crosses it. Keep the banister
+separate and grade its depth along the run. Inspect a mirrored flight too. A
+dark stripe over a torch beam can come from clipping the entire cone at the
+guard's feet. The cone needs depth along its length. Drawing beams and shadows
+before bodies keeps them off foreground uniforms.

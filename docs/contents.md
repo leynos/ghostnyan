@@ -45,3 +45,5 @@ documentation set.
   reference registration and the second animation pass.
 - [Modular tenement ExecPlan](execplans/modular-tenement.md) covers the
   reusable building kit and motion studies.
+- [District depth ExecPlan](execplans/district-depth.md) covers moving
+  occlusion and the two cutaways.

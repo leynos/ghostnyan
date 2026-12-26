@@ -1,4 +1,4 @@
-//! Travel and gesture loops masked by later pieces in the authored cutaway.
+//! Travel and gesture loops using the current foot position for occlusion.
 
 use std::collections::HashMap;
 
@@ -7,10 +7,12 @@ use image::{Luma, Pixel, RgbaImage, imageops};
 use super::{Cell, Depth, assets};
 use crate::Result;
 
+const MUZZLE_OFFSET: i64 = 15;
+
 struct Actor {
     name: String,
     origin: (i64, i64),
-    order: u16,
+    distance: i64,
 }
 
 pub(crate) struct Motion {
@@ -72,14 +74,14 @@ impl Motion {
         Ok(Self {
             beam: image::load_from_memory(crate::catalogue::artwork("beam")?)?.into_rgba8(),
             shadow: image::load_from_memory(crate::catalogue::artwork("contact")?)?.into_rgba8(),
-            depth: Depth::new(1440, 810),
+            depth: Depth::from_pixel(1440, 810, Luma([i64::MIN])),
             actors: Vec::new(),
             strips: HashMap::new(),
         })
     }
 
     /// Claim animated names such as `patrol`, leaving static names to the builder.
-    pub(super) fn place(&mut self, name: &str, cell: Cell, order: u16) -> Result<bool> {
+    pub(super) fn place(&mut self, name: &str, cell: Cell) -> Result<bool> {
         let key = name.strip_prefix('-').unwrap_or(name);
         let Some(bytes) = animation(key)? else {
             return Ok(false);
@@ -103,7 +105,7 @@ impl Motion {
         self.actors.push(Actor {
             name: name.into(),
             origin: cell.centre(),
-            order,
+            distance: cell.distance(),
         });
         Ok(true)
     }
@@ -111,45 +113,103 @@ impl Motion {
     /// Compose moving frames, e.g. tick 16 advances a patrol by one cell.
     pub(crate) fn draw(&self, output: &mut RgbaImage, tick: usize) {
         let time = u32::try_from(tick.rem_euclid(480)).unwrap_or_default();
-        for actor in &self.actors {
-            self.draw_actor(output, actor, time);
+        let mut poses: Vec<_> = self
+            .actors
+            .iter()
+            .map(|actor| actor.position(time))
+            .collect();
+        poses.sort_by_key(|pose| pose.distance);
+        for pass in [Pass::Contact, Pass::Light, Pass::Body] {
+            for pose in &poses {
+                let mut canvas = Canvas {
+                    out: output,
+                    depth: &self.depth,
+                    distance: pose.distance,
+                    pass,
+                };
+                self.draw_layer(&mut canvas, pose);
+            }
         }
     }
 
-    /// Place the contact shadow, body and rifle light relative to one foot pivot.
-    fn draw_actor(&self, out: &mut RgbaImage, actor: &Actor, time: u32) {
-        let key = actor.name.trim_start_matches('-');
-        let (frame, dx, dy, back) = pose(key, time + actor.delay());
-        let Some(strip) = self.strips.get(if back { "return" } else { key }) else {
-            return;
-        };
-        let mirror = actor.name.starts_with('-');
-        let x = actor.origin.0 + if mirror { -dx } else { dx };
-        let y = actor.origin.1 + dy;
-        let size = strip.height();
-        let body = imageops::crop_imm(strip, frame * size, 0, size, size);
-        let mut canvas = Canvas {
-            out,
-            depth: &self.depth,
-            order: actor.order,
-        };
-        canvas.blit(&self.shadow, (x - 80, y - 26), false);
-        canvas.blit(
-            &*body,
-            (x - i64::from(size.midpoint(0)), y + 7 - i64::from(size)),
+    /// Every pass uses the same foot pivot and facing.
+    fn draw_layer(&self, canvas: &mut Canvas<'_>, pose: &Position<'_>) {
+        let Position {
+            x,
+            y,
             mirror,
-        );
-        if !back && matches!(key, "guard" | "patrol") {
-            canvas.blit(
-                &self.beam,
-                (x + if mirror { -211 } else { 15 }, y - 57),
-                mirror,
-            );
+            key,
+            frame,
+            back,
+            ..
+        } = *pose;
+        match canvas.pass {
+            Pass::Contact => canvas.blit(&self.shadow, (x - 80, y - 26), false),
+            Pass::Light if !back && matches!(key, "guard" | "patrol") => {
+                let left = if mirror {
+                    x - i64::from(self.beam.width()) - MUZZLE_OFFSET
+                } else {
+                    x + MUZZLE_OFFSET
+                };
+                canvas.blit(&self.beam, (left, y - 57), mirror);
+            }
+            Pass::Light => {}
+            Pass::Body => {
+                let Some(strip) = self.strips.get(if back { "return" } else { key }) else {
+                    return;
+                };
+                let size = strip.height();
+                let body = imageops::crop_imm(strip, frame * size, 0, size, size);
+                canvas.blit(
+                    &*body,
+                    (x - i64::from(size.midpoint(0)), y + 7 - i64::from(size)),
+                    mirror,
+                );
+            }
         }
     }
 }
 
+#[derive(Clone, Copy)]
+enum Pass {
+    Contact,
+    Light,
+    Body,
+}
+
+struct Position<'a> {
+    key: &'a str,
+    frame: u32,
+    back: bool,
+    mirror: bool,
+    x: i64,
+    y: i64,
+    distance: i64,
+}
+
 impl Actor {
+    /// Stair travel moves towards the rear even when reflected horizontally.
+    fn position(&self, time: u32) -> Position<'_> {
+        let key = self.name.trim_start_matches('-');
+        let (frame, dx, dy, back) = pose(key, time + self.delay());
+        let mirror = self.name.starts_with('-');
+        let distance = self.distance
+            + if matches!(key, "ascend" | "recon") {
+                28 - super::depth::climb(dx + 28)
+            } else {
+                dy * 2
+            };
+        Position {
+            key,
+            frame,
+            back,
+            mirror,
+            x: self.origin.0 + if mirror { -dx } else { dx },
+            y: self.origin.1 + dy,
+            distance,
+        }
+    }
+
     /// Stagger both stair routes and offset the foreground patrol by a stride.
     fn delay(&self) -> u32 {
         match self.name.trim_start_matches('-') {
@@ -162,18 +222,25 @@ impl Actor {
 }
 
 struct Canvas<'a> {
+    pass: Pass,
     out: &'a mut RgbaImage,
     depth: &'a Depth,
-    order: u16,
+    distance: i64,
 }
 
 impl Canvas<'_> {
     /// Resolve a signed canvas location only if no foreground surface hides it.
-    fn visible_pixel(&mut self, col: i64, row: i64) -> Option<&mut image::Rgba<u8>> {
+    fn visible_pixel(&mut self, col: i64, row: i64, along: u32) -> Option<&mut image::Rgba<u8>> {
         let u = u32::try_from(col).ok()?;
         let v = u32::try_from(row).ok()?;
-        let &Luma([order]) = self.depth.get_pixel_checked(u, v)?;
-        if order >= self.order {
+        let &Luma([surface]) = self.depth.get_pixel_checked(u, v)?;
+        // A torch follows the projected ground axis, advancing one depth unit
+        // per column. A constant clip plane cuts the cone off horizontally.
+        let reach = match self.pass {
+            Pass::Light => i64::from(along) + MUZZLE_OFFSET,
+            _ => 0,
+        };
+        if surface > self.distance + reach {
             return None;
         }
         self.out.get_pixel_mut_checked(u, v)
@@ -192,7 +259,7 @@ impl Canvas<'_> {
             }
             let col = left + i64::from(if mirror { art.width() - 1 - x } else { x });
             let row = top + i64::from(y);
-            if let Some(dest) = self.visible_pixel(col, row) {
+            if let Some(dest) = self.visible_pixel(col, row, x) {
                 dest.blend(&pixel);
             }
         }
