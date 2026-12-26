@@ -66,7 +66,7 @@ pub(super) fn piece(key: &str) -> Result<&'static [u8]> {
         "tank" => include_bytes!("art/tank.png"),
         "valve" => include_bytes!("art/valve.png"),
         "van" => include_bytes!("art/van.png"),
-        _ => surface(key)?,
+        _ => location(key)?,
     };
     Ok(bytes)
 }
@@ -106,6 +106,52 @@ fn surface(key: &str) -> Result<&'static [u8]> {
         "plank8" => include_bytes!("art/plank8.png"),
         "plank9" => include_bytes!("art/plank9.png"),
         _ => return Err(format!("unknown district piece {key}").into()),
+    };
+    Ok(bytes)
+}
+
+/// Resolve the five location kits before trying the phased floor catalogue.
+fn location(key: &str) -> Result<&'static [u8]> {
+    let bytes: &[u8] = match key {
+        "basin" => include_bytes!("art/basin.png"),
+        "bay" => include_bytes!("art/bay.png"),
+        "beacon" => include_bytes!("art/beacon.png"),
+        "bed" => include_bytes!("art/bed.png"),
+        "cart" => include_bytes!("art/cart.png"),
+        "coil" => include_bytes!("art/coil.png"),
+        "console" => include_bytes!("art/console.png"),
+        "ember" => include_bytes!("art/ember.png"),
+        "fern" => include_bytes!("art/fern.png"),
+        "fridge" => include_bytes!("art/fridge.png"),
+        "fruit" => include_bytes!("art/fruit.png"),
+        "glass" => include_bytes!("art/glass.png"),
+        "greens" => include_bytes!("art/greens.png"),
+        "helipad" => include_bytes!("art/helipad.png"),
+        "ingots" => include_bytes!("art/ingots.png"),
+        "iron" => include_bytes!("art/iron.png"),
+        "jungle" => include_bytes!("art/jungle.png"),
+        "lilies" => include_bytes!("art/lilies.png"),
+        "mint" => include_bytes!("art/mint.png"),
+        "monitor" => include_bytes!("art/monitor.png"),
+        "orchid" => include_bytes!("art/orchid.png"),
+        "palm" => include_bytes!("art/palm.png"),
+        "reels" => include_bytes!("art/reels.png"),
+        "relay" => include_bytes!("art/relay.png"),
+        "scanner" => include_bytes!("art/scanner.png"),
+        "smelter" => include_bytes!("art/smelter.png"),
+        "stall" => include_bytes!("art/stall.png"),
+        "surgery" => include_bytes!("art/surgery.png"),
+        "switch" => include_bytes!("art/switch.png"),
+        "tiles" => include_bytes!("art/tiles.png"),
+        "tree" => include_bytes!("art/tree.png"),
+        "vat" => include_bytes!("art/vat.png"),
+        "veg" => include_bytes!("art/veg.png"),
+        "ward" => include_bytes!("art/ward.png"),
+        "crucible" => include_bytes!("art/crucible.png"),
+        "sparks" => include_bytes!("art/sparks.png"),
+        "glints" => include_bytes!("art/glints.png"),
+        "pulse" => include_bytes!("art/pulse.png"),
+        _ => surface(key)?,
     };
     Ok(bytes)
 }

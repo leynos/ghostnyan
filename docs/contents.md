@@ -49,3 +49,5 @@ documentation set.
   occlusion and the two cutaways.
 - [District clearance ExecPlan](execplans/district-clearance.md) covers truck
   footprints, stairwells and landings.
+- [Location demo ExecPlan](execplans/location-demo.md) covers five live
+  districts and the contact sheet.

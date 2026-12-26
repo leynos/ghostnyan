@@ -561,3 +561,89 @@ attach the rail to the side strip. Restore the climber and compare frames 15
 ticks apart through the ascent and descent. Check the tail at the pause at the
 foot, the rifle at the top and the boots across the landing seam. Moving the
 lower rail out one cell preserved the original tail motion.
+
+## Five-location production pass
+
+The [location demo](users-guide.md#location-demo) uses local shots 12, 13, 16,
+18 and 26 as composition references. The viewer embeds independent pieces. The
+source shots, generation jobs and credentials are unnecessary at runtime.
+
+### Choose what must survive a change of layout
+
+Read the references at thumbnail size first. Write down one identifying shape,
+one light source and a route you can follow with your eye. Start with the
+hardest shape. A visually convincing prop can still be the wrong answer for the
+location.
+
+| Shot | Cue retained                            | Correction after assembly                                                                    |
+| ---- | --------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 12   | Helipad beside a cool operating theatre | Reset the virtual canvas after rotating the marking. Its ring was clipped before projection. |
+| 13   | Lamps over dark lily pools              | Move tall fronds away from the stair foot. Inspect the tail against the foliage.             |
+| 16   | Suspended crucible and a line of moulds | Align the stream with a mould. Mirror the moulds to follow the x axis.                       |
+| 18   | Parallel ranks of brass sockets         | Leave a through aisle. One guard originally walked into the end cabinet.                     |
+| 26   | Striped awnings facing a cold store     | Remove an overhead cable that masked the scout's head.                                       |
+
+### Match the tool to the geometry
+
+For furniture, submit one isolated object to `create-image-pixflux` with
+`isometric` and `no_background` enabled. Use `low top-down` and `south-east`
+for the first pass. The market request described a street stall under a large
+red and ivory striped canvas awning, wooden crates of bright oranges and a warm
+lantern on a post. Naming the contents and canopy together preserved their
+relative positions. Generate separate fruit boxes as well so the display can
+continue beyond the canopy.
+
+Check each dimension before submitting a batch. The service rejected 218 and
+222 pixel squares with HTTP 422. Requests at 216 and 220 succeeded. Both axes
+divisible by four worked across this batch. Save the request and returned image
+under the same stem. Resume by skipping completed images. Record the job
+identifier before polling asynchronous texture jobs.
+
+For walls, switch off isometric projection and request a flat front elevation
+filling 128 by 208 pixels. Resize to 112 by 192, then shear vertically by half
+a pixel per column into a transparent 112 by 248 canvas. A wall generated with
+its own perspective would acquire a second slope. For the hospital, describe a
+worn tile wall, horizontal red stripe, pipes and a fluorescent light. For the
+conservatory, specify dark glass and iron tracery. Inspect two copies side by
+side before building a long wall. A striking moon in the factory window repeats
+in every copy. Alternate windows with solid bays.
+
+Use `create-texture` at size 64 for the water, ceramic and iron materials.
+Project the square at 45 degrees to a 112 by 56 diamond. Keep a little overscan
+before the final crop. The continuous floor test checks coverage at joins. A
+seam-free floor can still have an obvious repeated motif. Break up long runs
+with surface wear, shadows and light pools.
+
+The first casting request produced a small machine standing on a base. The
+reference needed a hanging vessel with a visible mouth and a long falling
+stream. A transparent ImageGen cutout supplied that silhouette. At 464 pixels
+high the splash sits about 36 pixels from the left edge. Anchor the stream over
+the receiving vessel and mirror the offset with the image. Keep sparks on a
+separate loop. A frame containing the bucket and every spark would cost more
+space and risk movement in the chains.
+
+This run used 31 successful PixFlux requests at one generation each and three
+texture jobs at 15 each. The balance decreased by 76 generations. These figures
+include rejected visual candidates. They describe the observed batch, not a
+price guarantee. The original walk, gesture and climbing strips were reusable
+across all five scenes.
+
+### Repeat the inspection
+
+1. Run `cargo test --example tenement clearance`. Look for obstructions at
+   every patrol cell and supports at both ends of each flight. A side rail at
+   the start of an aisle can be legal. The same rail one cell farther along
+   cuts across the walk.
+2. Export the [contact sheet](users-guide.md#location-demo). The climbers
+   have different phase offsets. Ticks 148 and 68 catch both at rest at the
+   bottom and top respectively. Tick 30 reveals partial occlusion. Keep the
+   column order fixed between revisions.
+3. Follow a full return trip in the live window. Check hands, tails, foliage
+   and lamps against the closest foreground edges. Recheck after moving
+   anything tall. Moving the exchange guard into a clear cell still left the
+   figure hidden by a lamp on a different diagonal.
+4. Pause, switch away and return. The two captures should be pixel-identical
+   at the same size. Resize, select a different tab by mouse and resume.
+   Compare a crop outside the rain strip to confirm that the actor moved. The
+   rooftop beacons, pool highlights and foundry sparks also have independent
+   loop tests on a dry background.

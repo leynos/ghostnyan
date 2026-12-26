@@ -290,12 +290,12 @@ strips. The `@district` format shares rectangle validation with that grid and
 uses a larger set of pieces. The catalogue accepts embedded assets only. Names
 cannot select filesystem paths.
 
-The viewer requests a window up to 1080 by 608, then scales the complete frame
-to fit the surface at its original aspect ratio. PNG export keeps the native
-dimensions. The image compositor owns source-over blending, including railing
-masks, before the resulting frame reaches `pixels`. Scaling applies to the
-entire rendered frame. The sprite strips use no GPU atlas sampling, mipmaps or
-filtering across frame boundaries.
+Single scenes request a window up to 1080 by 608. The viewer scales the
+complete frame to fill the surface. PNG export keeps the native dimensions. The
+image compositor owns source-over blending, including railing masks, before the
+resulting frame reaches `pixels`. Scaling applies to the entire rendered frame.
+The sprite strips use no GPU atlas sampling, mipmaps or filtering across frame
+boundaries.
 
 ### District composition
 
@@ -325,3 +325,28 @@ district ticks. Rain has its own period and stays in the left 512 pixels.
 Verify motion against a dry crop or draw the actor layer directly. The
 `district` tests exercise both paths. Keep map coordinates and animation paths
 separate from any future tactical rules.
+
+### Location gallery
+
+The [location demo](users-guide.md#location-demo) keeps the presentation clock
+in the viewer. Only the selected scene draws a frame. Selecting another scene
+samples that clock, including while paused. The initial bake costs startup time
+and retains five colour and depth buffers. Off-screen stamps still resolve
+their asset names, then skip rasterization if the complete image falls outside
+the canvas.
+
+Keep the ordered location catalogue and controls in
+`examples/tenement/tour.rs`. Single-map lookup, the demo and the contact sheet
+share that order. The demo requests 1152 by 712 and draws its controls below
+the 1440 by 810 scene. The two rows of `art/tour.png` contain normal and
+selected states. Each tab is 240 by 80. The final slot toggles playback. Update
+both rows, the canvas width and the hit tests together when changing the tab
+count. Map physical pointer coordinates to the entire stretched surface.
+Discard hits outside the strip and avoid division when the window is minimized.
+
+The indoor header omits the screen-space rain pass. The 16-frame effects share
+the sprite depth test, use individual vertical anchors and cast no contact
+shadow. Check `district/clearance.rs` when adding a location. Its patrol test
+checks the three cells of each forward route in the bundled gallery. It cannot
+detect a canopy overhanging from another cell. Use the contact sheet and
+inspect both directions of motion in the viewer.

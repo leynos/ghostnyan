@@ -52,22 +52,21 @@ fn offset(name: &str, art: &RgbaImage) -> (i64, i64) {
     let half = w.midpoint(0);
     let left = if name.starts_with('-') { -w } else { 0 };
     match name.trim_start_matches('-') {
-        "brick" | "lit" | "broken" | "steel" | "plaster" | "door" | "open" | "picture" => {
-            (left, -220)
-        }
+        "brick" | "lit" | "broken" | "steel" | "plaster" | "door" | "open" | "picture" | "ward"
+        | "bay" | "glass" => (left, -220),
         "post" | "pipe" | "ladder" => (-half, -220),
         "rail" | "fence" | "lip" => (left, 22 - h),
         "stairs" | "flight" => (left + if left == 0 { -56 } else { 56 }, -304),
         "banister" => (left, -344),
-        "deck" | "plank" | "asphalt" => (-56, -28),
+        "deck" | "tiles" | "basin" | "iron" | "plank" | "asphalt" => (-56, -28),
         "wires" => (left, -219),
         "mains" => (left, -190),
+        "crucible" => (if left == 0 { -36 } else { 36 - w }, -h - 40),
         "bulb" => (-half, -150),
         "flare" => (-half, -120 - h.midpoint(0)),
-        "gold" | "ice" | "ruby" => (-half, -130 - h.midpoint(0)),
-        "litter" | "ripples" | "shade" | "slick" | "shine" | "cool" | "pool" | "smoke" => {
-            (-half, -h.midpoint(0))
-        }
+        "gold" | "ember" | "mint" | "ice" | "ruby" => (-half, -130 - h.midpoint(0)),
+        "litter" | "helipad" | "ripples" | "shade" | "slick" | "shine" | "cool" | "pool"
+        | "smoke" => (-half, -h.midpoint(0)),
         _ => (-half, 6 - h),
     }
 }

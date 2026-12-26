@@ -3,6 +3,7 @@
 mod catalogue;
 mod district;
 mod scene;
+mod tour;
 
 use std::{
     error::Error,
@@ -16,7 +17,7 @@ use scene::Scene;
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalSize,
-    event::{ElementState, WindowEvent},
+    event::{ElementState, MouseButton, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
     keyboard::{Key, NamedKey},
     window::{Window, WindowId},
@@ -24,8 +25,55 @@ use winit::{
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
+enum Presentation {
+    Single(Scene),
+    Demo(tour::Tour),
+}
+
+impl Presentation {
+    /// Preserve pause and the shared tick when switching scenes.
+    fn keyboard(&mut self, key: &Key, events: &ActiveEventLoop, paused: &mut bool) {
+        match key {
+            Key::Named(NamedKey::Escape) => events.exit(),
+            Key::Named(NamedKey::Space) => *paused = !*paused,
+            other => {
+                if let Self::Demo(tour) = self
+                    && let Some(action) = tour.key(other)
+                {
+                    tour.apply(action, paused);
+                }
+            }
+        }
+    }
+
+    /// Export the same scene and controls that the window presents.
+    fn draw(&self, tick: usize, paused: bool) -> Result<image::RgbaImage> {
+        match self {
+            Self::Single(scene) => Ok(scene.draw(tick)),
+            Self::Demo(tour) => tour.draw(tick, paused),
+        }
+    }
+
+    /// Keep the embedded maps at native scale and reserve a footer in demo mode.
+    fn dimensions(&self) -> (u32, u32) {
+        match self {
+            Self::Single(scene) => scene.dimensions(),
+            Self::Demo(_) => tour::CANVAS,
+        }
+    }
+
+    /// All five districts advance on the same clock.
+    const fn interval(&self) -> u64 {
+        match self {
+            Self::Single(scene) => scene.interval(),
+            Self::Demo(_) => 80,
+        }
+    }
+}
+
 struct Viewer {
-    scene: Scene,
+    scene: Presentation,
+    pointer: Option<winit::dpi::PhysicalPosition<u32>>,
     display: Option<(Arc<Window>, Pixels<'static>)>,
     error: Option<Box<dyn Error>>,
     tick: usize,
@@ -37,9 +85,19 @@ impl Viewer {
     /// Create the GPU surface after the event loop becomes active.
     fn open(&mut self, events: &ActiveEventLoop) -> Result<()> {
         let (width, height) = self.scene.dimensions();
+        let (title, initial) = match &self.scene {
+            Presentation::Single(_) => (
+                "Ghost Nyan",
+                PhysicalSize::new(width.min(1080), height.min(608)),
+            ),
+            Presentation::Demo(_) => (
+                "Ghost Nyan  /  Locations     ← →  Switch     1–5  Select     Space  Pause",
+                PhysicalSize::new(1152, 712),
+            ),
+        };
         let attrs = Window::default_attributes()
-            .with_title("Ghost Nyan  /  No Hot Water")
-            .with_inner_size(PhysicalSize::new(width.min(1080), height.min(608)));
+            .with_title(title)
+            .with_inner_size(initial);
         let window = Arc::new(events.create_window(attrs)?);
         let size = window.inner_size();
         let surface = SurfaceTexture::new(size.width, size.height, Arc::clone(&window));
@@ -52,7 +110,7 @@ impl Viewer {
 
     /// Forward drawable window changes to pixels.
     fn handle(&mut self, events: &ActiveEventLoop, event: &WindowEvent) -> Result<()> {
-        let Some((_, pixels)) = &mut self.display else {
+        let Some((window, pixels)) = &mut self.display else {
             return Ok(());
         };
         match event {
@@ -63,17 +121,29 @@ impl Viewer {
             WindowEvent::RedrawRequested => {
                 pixels
                     .frame_mut()
-                    .copy_from_slice(self.scene.draw(self.tick).as_raw());
+                    .copy_from_slice(self.scene.draw(self.tick, self.paused)?.as_raw());
                 pixels.render()?;
+            }
+            WindowEvent::CursorMoved { position, .. } => self.pointer = Some(position.cast()),
+            WindowEvent::CursorLeft { .. } => self.pointer = None,
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Left,
+                ..
+            } => {
+                if let (Presentation::Demo(tour), Some(pointer)) = (&mut self.scene, self.pointer)
+                    && let Some(action) = tour::hit(pointer, window.inner_size())
+                {
+                    tour.apply(action, &mut self.paused);
+                    window.request_redraw();
+                }
             }
             WindowEvent::KeyboardInput { event: key, .. }
                 if key.state == ElementState::Pressed && !key.repeat =>
             {
-                match key.logical_key {
-                    Key::Named(NamedKey::Escape) => events.exit(),
-                    Key::Named(NamedKey::Space) => self.paused = !self.paused,
-                    _ => {}
-                }
+                self.scene
+                    .keyboard(&key.logical_key, events, &mut self.paused);
+                window.request_redraw();
             }
             _ => {}
         }
@@ -127,20 +197,37 @@ fn layout(name: &str) -> Result<Scene> {
             }
             Scene::parse(&map)
         }
-        _ => Err("expected tenement, yard, infiltration, raid, service or -".into()),
+        _ => {
+            let (_, map) = tour::LOCATIONS
+                .iter()
+                .find(|(key, _)| *key == name)
+                .ok_or_else(|| {
+                    format!("unknown location {name}, use demo for the five-location tour")
+                })?;
+            Scene::parse(map)
+        }
     }
 }
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let scene = layout(args.next().as_deref().unwrap_or("tenement"))?;
+    let scene = match args.next().as_deref() {
+        Some("sheet") => {
+            let path = args.next().ok_or("sheet needs an output PNG path")?;
+            tour::Tour::load()?.sheet()?.save(path)?;
+            return Ok(());
+        }
+        Some("demo") => Presentation::Demo(tour::Tour::load()?),
+        name => Presentation::Single(layout(name.unwrap_or("tenement"))?),
+    };
     if let Some(path) = args.next() {
         let tick = args.next().map_or(Ok(0), |value| value.parse())?;
-        scene.draw(tick).save(path)?;
+        scene.draw(tick, false)?.save(path)?;
         return Ok(());
     }
     let mut viewer = Viewer {
         scene,
+        pointer: None,
         display: None,
         error: None,
         tick: 0,

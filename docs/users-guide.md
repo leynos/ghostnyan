@@ -264,6 +264,44 @@ cargo run --example tenement -- service
 Space pauses or resumes animation. Escape closes the window. These scenes
 demonstrate artwork and movement. They have no combat or collision simulation.
 
+### Location demo
+
+Run `cargo run --example tenement -- demo`. The viewer prepares the five
+districts before opening the window. Click a tab or press **Left** or **Right**
+to cycle through the scenes. Number keys select a scene directly. Pause with
+**Space** or the playback button. Switching preserves the current tick and
+pause state, so you can compare locations at the same instant.
+
+| Key | Location and map                                        | Look for                          |
+| --- | ------------------------------------------------------- | --------------------------------- |
+| 1   | [Hospital](../examples/tenement/hospital.map)           | Roof beacons and surgery          |
+| 2   | [Conservatory](../examples/tenement/conservatory.map)   | Lily pools and elevated walk      |
+| 3   | [Steel foundry](../examples/tenement/foundry.map)       | Casting line and flying sparks    |
+| 4   | [Telephone exchange](../examples/tenement/exchange.map) | Patch bays and inspection gallery |
+| 5   | [Wholesale market](../examples/tenement/market.map)     | Produce stalls and cold store     |
+
+To open just one location, use its map stem, for example
+`cargo run --example tenement -- foundry`. Use `sheet` with an output path to
+compare all five without a display. Set `scratch` to an existing working
+directory first.
+
+```sh
+cargo run --example tenement -- sheet "$scratch/locations.png"
+cargo run --example tenement -- foundry "$scratch/pour.png" 30
+```
+
+The sheet follows tab order from top to bottom. Columns show ticks 148, 30 and
+68, chosen to catch both landings and the climb between them. The market has a
+level patrol instead of stairs. Use the individual export for native resolution.
+
+The maps use the same placement rules as the tenement. For a sheltered room,
+start the file with `@district dry` to omit rain. Lay `tiles`, `basin` or
+`iron` as floor rectangles and use `ward`, `glass` and `bay` as wall sections.
+Place `pulse` with a `beacon`, `glints` over the water or `sparks` at the
+`crucible` pouring point. Each effect occupies one of the 64 animation slots.
+The furniture and effects are separate pieces. For example, moving the surgical
+table leaves its `mint` light behind unless you move both lines.
+
 ### Modular tenement and workshop
 
 The default [tenement](../examples/tenement/tenement.map) builds the street,

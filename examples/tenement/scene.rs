@@ -9,6 +9,7 @@ type Atlas = HashMap<String, Arc<Vec<RgbaImage>>>;
 
 pub(super) struct Scene {
     base: RgbaImage,
+    rain: bool,
     district: Option<crate::district::Motion>,
     stamps: Vec<Stamp>,
 }
@@ -152,10 +153,12 @@ impl Scene {
 
     /// Parse one layout, for example `Scene::parse("boards 1 2 0")` places one floor.
     pub(super) fn parse(map: &str) -> Result<Self> {
-        if map.lines().next() == Some("@district") {
+        let header = map.lines().next();
+        if matches!(header, Some("@district" | "@district dry")) {
             let (base, motion) = crate::district::assemble(map)?;
             return Ok(Self {
                 base,
+                rain: header != Some("@district dry"),
                 stamps: Vec::new(),
                 district: Some(motion),
             });
@@ -185,6 +188,7 @@ impl Scene {
         };
         Ok(Self {
             base,
+            rain: true,
             stamps,
             district: None,
         })
@@ -205,7 +209,9 @@ impl Scene {
                 imageops::overlay(&mut output, frame, item.left, item.top);
             }
         }
-        rain(&mut output, tick);
+        if self.rain {
+            rain(&mut output, tick);
+        }
         output
     }
 }

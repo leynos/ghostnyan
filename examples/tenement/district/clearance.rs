@@ -70,6 +70,10 @@ fn parking_bays(#[case] map: &str) -> Result<()> {
 #[case::basement(STREET, "ascend", "flight")]
 #[case::escape(STREET, "recon", "stairs")]
 #[case::workshop(YARD, "recon", "stairs")]
+#[case::ward(include_str!("../hospital.map"), "recon", "stairs")]
+#[case::glasshouse(include_str!("../conservatory.map"), "ascend", "flight")]
+#[case::steelworks(include_str!("../foundry.map"), "recon", "stairs")]
+#[case::switchboard(include_str!("../exchange.map"), "recon", "stairs")]
 fn stair_route(#[case] map: &str, #[case] actor: &str, #[case] stairs: &str) -> Result<()> {
     let stamps = layout(map)?;
     let foot = stamps
@@ -81,7 +85,7 @@ fn stair_route(#[case] map: &str, #[case] actor: &str, #[case] stairs: &str) -> 
             s.x == foot.x && s.y == foot.y + dy && s.z == foot.z + dz && names.contains(&s.name)
         })
     };
-    let floor = &["deck", "plank"];
+    let floor = &["deck", "plank", "tiles", "iron"];
     for name in [stairs, "banister"] {
         assert!(at(0, 0, &[name]), "{foot:?} needs aligned {name}");
     }
@@ -98,4 +102,56 @@ fn stair_route(#[case] map: &str, #[case] actor: &str, #[case] stairs: &str) -> 
         "barrier across the tail at {foot:?}"
     );
     Ok(())
+}
+
+/// Check each occupied cell, including both ends of the two-step patrol.
+fn blocks_route(route: &Stamp<'_>, stamp: &Stamp<'_>) -> bool {
+    if stamp.z != route.z || stamp.y != route.y || !(route.x..=route.x + 2).contains(&stamp.x) {
+        return false;
+    }
+    match stamp.name {
+        "asphalt" | "tiles" | "plank" | "deck" | "iron" | "litter" | "pool" | "slick"
+        | "ripples" | "cool" | "shade" | "shine" | "smoke" | "ice" | "gold" => false,
+        "-rail" | "-fence" => stamp.x > route.x,
+        _ => !std::ptr::eq(stamp, route),
+    }
+}
+
+#[test]
+fn gallery_patrol_lanes() -> Result<()> {
+    for (location, map) in crate::tour::LOCATIONS {
+        let stamps = layout(map)?;
+        let mut routes = stamps.iter().filter(|s| s.name == "patrol").peekable();
+        assert!(routes.peek().is_some(), "no patrol in {location}");
+        for route in routes {
+            let obstacle = stamps.iter().find(|s| blocks_route(route, s));
+            assert!(
+                obstacle.is_none(),
+                "{location} has {obstacle:?} on {route:?}"
+            );
+        }
+    }
+    Ok(())
+}
+
+#[rstest]
+#[case("switch", 2, 0, true)]
+#[case("case", 1, 0, true)]
+#[case("case", 1, 1, false)]
+#[case("-rail", 0, 0, false)]
+#[case("-rail", 1, 0, true)]
+#[case("pool", 2, 0, false)]
+fn route_obstacles(#[case] name: &str, #[case] x: i32, #[case] z: i32, #[case] blocked: bool) {
+    let route = Stamp {
+        name: "patrol",
+        x: 0,
+        y: 0,
+        z: 0,
+    };
+    let stamp = Stamp { name, x, y: 0, z };
+    assert_eq!(
+        blocks_route(&route, &stamp),
+        blocked,
+        "unexpected clearance at {stamp:?}"
+    );
 }

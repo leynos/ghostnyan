@@ -32,17 +32,16 @@ impl Surface {
     fn of(name: &str) -> Self {
         match name.trim_start_matches('-') {
             "asphalt" => Self::Street,
-            "deck" | "plank" => Self::Floor,
-            "litter" | "ripples" | "slick" | "shine" | "pool" | "shade" => Self::Decal,
-            "brick" | "lit" | "broken" | "steel" | "plaster" | "door" | "open" | "picture" => {
-                Self::Wall
-            }
+            "deck" | "tiles" | "basin" | "iron" | "plank" => Self::Floor,
+            "litter" | "helipad" | "ripples" | "slick" | "shine" | "pool" | "shade" => Self::Decal,
+            "brick" | "lit" | "broken" | "steel" | "plaster" | "door" | "open" | "picture"
+            | "ward" | "bay" | "glass" => Self::Wall,
             "wires" | "mains" => Self::Trim,
             "pipe" | "post" | "ladder" => Self::Column,
             "stairs" | "flight" => Self::Flight,
             "rail" | "lip" | "fence" => Self::Railing,
             "banister" => Self::Stringer,
-            "gold" | "ice" | "ruby" | "flare" | "cool" | "smoke" => Self::Glow,
+            "gold" | "ember" | "mint" | "ice" | "ruby" | "flare" | "cool" | "smoke" => Self::Glow,
             _ => Self::Prop,
         }
     }
@@ -92,6 +91,15 @@ impl<'map> Piece<'map> {
     pub(super) fn paint(self, art: &RgbaImage, base: &mut RgbaImage, depth: &mut Depth) {
         let (x, y) = self.cell.centre();
         let (dx, dy) = offset(self.name, art);
+        let left = x + dx;
+        let top = y + dy;
+        if left >= i64::from(base.width())
+            || left + i64::from(art.width()) <= 0
+            || top >= i64::from(base.height())
+            || top + i64::from(art.height()) <= 0
+        {
+            return;
+        }
         let mirrored = self.name.starts_with('-');
         let soft = matches!(self.surface, Surface::Glow | Surface::Decal);
         for (u, v, pixel) in art.enumerate_pixels() {
@@ -100,8 +108,8 @@ impl<'map> Piece<'map> {
                 continue;
             }
             let (Ok(col), Ok(row)) = (
-                u32::try_from(x + dx + i64::from(u)),
-                u32::try_from(y + dy + i64::from(v)),
+                u32::try_from(left + i64::from(u)),
+                u32::try_from(top + i64::from(v)),
             ) else {
                 continue;
             };

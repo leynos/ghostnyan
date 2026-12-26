@@ -5,7 +5,9 @@ use rstest::rstest;
 use super::*;
 
 #[rstest]
-fn continuous_floor(#[values("plank", "asphalt")] name: &str) -> Result<()> {
+fn continuous_floor(
+    #[values("plank", "asphalt", "basin", "iron", "tiles")] name: &str,
+) -> Result<()> {
     let (base, motion) = assemble(&format!("@district\n{name} -4 -4 0 4 8\n{name} 0 -4 0 4 8"))?;
     let sample = imageops::crop_imm(&motion.depth, 550, 330, 260, 100);
     assert!(
@@ -123,7 +125,18 @@ fn rail_occludes_only_the_bars() -> Result<()> {
 }
 
 #[rstest]
-fn district_examples(#[values("tenement", "yard")] name: &str) -> Result<()> {
+fn district_examples(
+    #[values(
+        "tenement",
+        "yard",
+        "hospital",
+        "conservatory",
+        "foundry",
+        "exchange",
+        "market"
+    )]
+    name: &str,
+) -> Result<()> {
     let example = crate::layout(name)?;
     assert_eq!(
         example.dimensions(),
@@ -232,6 +245,21 @@ fn torch_reaches_the_road_beyond_the_guards_boots(
     assert!(
         patch(&lit) != patch(&dark),
         "the {actor} beam must not stop at the guard's ground depth"
+    );
+    Ok(())
+}
+
+#[rstest]
+fn animated_details(#[values("sparks", "pulse", "glints")] effect: &str) -> Result<()> {
+    let scene = crate::Scene::parse(&format!("@district dry\n{effect} 0 0 0"))?;
+    let first = scene.draw(0);
+    assert!(
+        first != scene.draw(8),
+        "{effect} needs an animated highlight"
+    );
+    assert!(
+        first == scene.draw(16),
+        "{effect} must loop without street rain"
     );
     Ok(())
 }

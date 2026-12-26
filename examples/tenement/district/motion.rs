@@ -27,7 +27,9 @@ pub(crate) struct Motion {
 fn animation(key: &str) -> Result<Option<&'static [u8]>> {
     match key {
         "patrol" => Ok(Some(assets::piece("forward")?)),
-        "signal" | "scope" | "lift" | "ascend" | "recon" => Ok(Some(assets::piece(key)?)),
+        "sparks" | "glints" | "pulse" | "signal" | "scope" | "lift" | "ascend" | "recon" => {
+            Ok(Some(assets::piece(key)?))
+        }
         "pearl" | "onyx" | "silver" | "copper" | "indigo" | "guard" | "sentry" | "walker"
         | "parked" => Ok(Some(crate::catalogue::artwork(key)?)),
         _ => Ok(None),
@@ -39,6 +41,7 @@ fn pose(key: &str, tick: u32) -> (u32, i64, i64, bool) {
     let phase = tick.rem_euclid(96);
 
     match key {
+        "sparks" | "glints" | "pulse" => (tick.rem_euclid(16), 0, 0, false),
         "patrol" => {
             let back = phase >= 48;
             let step = phase.rem_euclid(48).min(32);
@@ -144,6 +147,7 @@ impl Motion {
             ..
         } = *pose;
         match canvas.pass {
+            Pass::Contact if matches!(key, "sparks" | "glints" | "pulse") => {}
             Pass::Contact => canvas.blit(&self.shadow, (x - 80, y - 26), false),
             Pass::Light if !back && matches!(key, "guard" | "patrol") => {
                 let left = if mirror {
@@ -160,9 +164,18 @@ impl Motion {
                 };
                 let size = strip.height();
                 let body = imageops::crop_imm(strip, frame * size, 0, size, size);
+                let bottom = match key {
+                    "sparks" => -24,
+                    "pulse" => -50,
+                    "glints" => 90,
+                    _ => 7,
+                };
                 canvas.blit(
                     &*body,
-                    (x - i64::from(size.midpoint(0)), y + 7 - i64::from(size)),
+                    (
+                        x - i64::from(size.midpoint(0)),
+                        y + bottom - i64::from(size),
+                    ),
                     mirror,
                 );
             }
