@@ -35,3 +35,9 @@ documentation set.
 - [Scripting standards](scripting-standards.md) explains the preferred Python
   scripting stack, command execution patterns, and test expectations for helper
   scripts.
+
+## Scene artwork
+
+- [Tenement viewer](users-guide.md#tenement-viewer) covers layout editing.
+- [PixelLab field notes](pixellab-field-notes.md) record asset production.
+- [Tenement ExecPlan](execplans/tenement.md) tracks the visual example.

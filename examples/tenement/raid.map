@@ -1,0 +1,99 @@
+# Street
+wet -12 -12 0 36 36
+drain 4 11 0
+drain 10 16 0
+truck -2 8 0
+red -2 7 0
+truck 8 18 0
+red 8 17 0
+crate 0 6 0 2 1
+lamp 1 7 0
+amber -1 5 0
+guard 2 10 0
+guard 5 13 0
+-guard 8 14 0
+blue 5 13 0
+walker 6 11 0
+crate 7 17 0 2 1
+rail 7 16 0 5 1
+-rail 11 13 0 1 3
+lamp 11 16 0
+amber 9 14 0
+# Boiler room
+boards 8 0 0 14 9
+-masonry 8 0 0 1 9
+masonry 8 0 0 10 1
+mesh 13 1 0 10 12
+furnace 18 7 0
+valves 18 8 0
+turbine 19 8 0
+cabinet 17 9 0
+blue 18 9 0
+boiler 16 9 0
+stairs 15 9 0
+# Brick frontage
+-masonry 4 0 0 1 9
+-masonry 4 0 1 1 9
+-masonry 4 0 2 1 9
+-window 4 6 0
+-window 4 6 1
+masonry 4 9 0 9 1
+window 5 9 0
+steel 9 9 0
+window 6 9 0
+masonry 4 9 1 9 1
+window 4 9 1
+window 8 9 1
+window 11 9 1
+masonry 4 9 2 9 1
+window 6 9 2
+window 10 9 2
+# Landings
+mesh 4 9 1 8 2
+rail 4 11 1 8 1
+ladder 10 11 0
+onyx 10 9 1
+mesh 4 9 2 6 2
+rail 4 11 2 6 1
+stairs 9 10 1
+silver 7 9 2
+# Flats
+boards 8 0 1 10 9
+-stucco 8 0 1 1 9
+stucco 8 0 1 10 1
+stucco 9 4 1 9 1
+door 15 4 1
+radiator 12 4 1
+-door 8 6 1
+sofa 14 7 1
+crate 16 5 1
+copper 11 6 1
+indigo 16 7 1
+sconce 10 5 1
+sconce 14 5 1
+-guard 17 4 1
+red 16 3 1
+# Registry
+boards 8 0 2 9 6
+-stucco 8 0 2 1 6
+masonry 8 0 2 10 1
+-steel 8 4 2
+-door 8 5 2
+walker 12 4 2
+cabinet 14 1 2
+red 13 0 2
+crate 15 3 2
+crate 13 5 2
+-guard 15 5 2
+blue 13 3 2
+sconce 5 9 1
+sconce 9 9 2
+rail -6 5 0 7 1
+masonry -9 2 0 12 1
+masonry -9 2 1 12 1
+window -2 2 0
+steel 0 2 0
+crate -2 4 0 3 1
+valves 12 9 0
+valves 12 9 1
+valves 12 9 2

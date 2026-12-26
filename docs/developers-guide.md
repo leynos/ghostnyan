@@ -31,8 +31,12 @@ profile before the instrumented run; those nested Cargo builds contribute no
 coverage and would bypass the serialized group. The targets stay in the crate,
 so an explicit `[[test]]` declaration keeps pointing at an existing file.
 `make check-fmt` verifies Rust formatting with `cargo fmt --all -- --check` and
-Markdown formatting with
-`mdtablefix --check --git --include-untracked --wrap --renumber --breaks --ellipsis --fences`;
+Markdown formatting with the following command.
+
+```sh
+mdtablefix --check --git --include-untracked --wrap --renumber --breaks --ellipsis --fences
+```
+
 `make fmt` applies the same selection in place and formats Rust sources with
 nightly `rustfmt`. The Markdown selection is Git-aware, so ignored files stay
 untouched and untracked non-ignored files are formatted. `make typecheck`
@@ -259,3 +263,16 @@ as a test assertion on the SHA string. The sole exception is the
 `RUSTFLAGS_PASSTHROUGH_REVISION` boundary above: until an independent probe can
 confirm that `setup-rust` supports `rustflags`, document and assert the first
 capable revision. Remove that literal revision assertion once the probe exists.
+
+## Tenement example
+
+The example owns its map parser, embedded PNG catalogue and compositor. Keep
+presentation dependencies in development dependencies. The `image` crate
+decodes and composites stamps. The `pixels` framebuffer presents the same RGBA
+output exported by the command line. The `winit` event loop owns window and
+surface lifetime. The example has no dependency on game state. The map format
+is local to this example.
+
+Run `cargo test --example tenement` to check the layouts and animation strips.
+See the [production notes](pixellab-field-notes.md) for packing and the
+[viewer guide](users-guide.md#tenement-viewer) for projection rules.
