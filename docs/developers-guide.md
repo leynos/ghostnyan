@@ -6,10 +6,14 @@ This guide explains the contributor workflow for the generated project.
 
 Use `make all` as the public entrypoint for formatting, linting, tests, and
 workflow contracts. `make lint` runs the strict YAML gate, actionlint with
-shellcheck over rendered workflows, shellcheck over tracked scripts, rustdoc,
-Clippy, and Whitaker. `make lint-yaml` checks every tracked YAML file with
-strict yamllint, `make lint-actions` lints rendered GitHub Actions workflows,
-and `make lint-shell` checks the scripts under `scripts/`. `make test` prefers
+shellcheck over rendered workflows, shellcheck over tracked scripts, rustdoc
+and Clippy. The Makefile skips Whitaker while its compiler rejects Polonius
+lookups. [Ghost Nyan issue 9](https://github.com/leynos/ghostnyan/issues/9)
+tracks restoration after
+[Whitaker issue 789](https://github.com/leynos/whitaker/issues/789).
+`make lint-yaml` checks every tracked YAML file with strict yamllint,
+`make lint-actions` lints rendered GitHub Actions workflows, and
+`make lint-shell` checks the scripts under `scripts/`. `make test` prefers
 `cargo nextest run` and falls back to `cargo test` when cargo-nextest is not
 available. `.config/nextest.toml` bounds every run with a slow-test and global
 timeout and serializes compiler-spawning tests in a `nested-cargo` group.
@@ -122,11 +126,11 @@ The development flags live in two places. `.cargo/config.toml` supplies
 into `DEV_RUST_FLAGS` for its recipes. Cargo selects one `rustflags` source
 rather than merging them, so the Linux `cfg` table repeats every flag as well
 as the `mold` link argument, and an assigned `RUSTFLAGS` environment variable
-replaces all of them. Coverage, Whitaker, and release therefore use their own
-composed routes and omit the threading default. The release route clears
-`RUSTFLAGS`: a project that enables the borrow-checker analysis releases on its
-dated nightly, and every other project uses stable Cargo, which cannot parse
-nightly-only flags.
+replaces all of them. Coverage and release therefore use their own composed
+routes and omit the threading default. The release route clears `RUSTFLAGS`: a
+project that enables the borrow-checker analysis releases on its dated nightly,
+and every other project uses stable Cargo, which cannot parse nightly-only
+flags.
 
 Rendered CI installs `rust-analyzer` with `rustup component add rust-analyzer`
 after the toolchain is available, so editors and agents use the same pinned

@@ -70,10 +70,12 @@ end-to-end test using `assert_cmd`: `Command::env` and `Command::env_clear`
 configure the isolated child process, not the test harness.
 
 `make lint` builds documentation with Rustdoc warnings denied before running
-Clippy and Whitaker. `make test` exports warning-denial flags to the selected
-test runner and separately runs all-feature workspace doctests with Rustdoc
-warnings denied. A warning from normal tests, the documentation build, or a
-doctest therefore fails the command.
+Clippy. It temporarily skips Whitaker due to a
+[compiler incompatibility](https://github.com/leynos/whitaker/issues/789).
+`make test` exports warning-denial flags to the selected test runner and
+separately runs all-feature workspace doctests with Rustdoc warnings denied. A
+warning from normal tests, the documentation build, or a doctest therefore
+fails the command.
 
 ### Migrate an Existing Project
 
@@ -106,7 +108,7 @@ The generated `Makefile` exposes these public targets:
 - `make check-fmt` verifies Rust formatting and Markdown table formatting.
 - `make fmt` formats Rust and Markdown sources.
 - `make lint` runs the strict YAML, GitHub Actions, and shell gates, then
-  builds documentation and runs Clippy and Whitaker, with every warning denied.
+  builds documentation and runs Clippy with warnings denied.
 - `make lint-yaml` checks every tracked YAML file with strict yamllint.
 - `make lint-actions` runs actionlint, including shellcheck, over rendered
   workflows.

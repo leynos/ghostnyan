@@ -5,8 +5,6 @@ SHELL := bash
 
 TARGET ?= ghostnyan
 
-USER_WHITAKER := $(HOME)/.local/bin/whitaker
-USER_BIN_PATH := $(HOME)/.cargo/bin:$(HOME)/.local/bin:$(HOME)/.bun/bin
 CARGO ?= cargo
 BUILD_JOBS ?=
 BUILD_TOOLS_PREFIX ?= $(HOME)/.local
@@ -24,12 +22,10 @@ INHERITED_RUST_FLAGS := $(RUSTFLAGS)
 RUST_FLAGS ?=
 RUST_FLAGS := $(INHERITED_RUST_FLAGS) -D warnings $(RUST_FLAGS)
 DEV_LINKER_FLAGS ?= $(if $(filter Linux,$(shell uname -s)),-C link-arg=-fuse-ld=mold)
-# Development builds run the compiler frontend on eight threads. Coverage,
-# Whitaker and release omit that: instrumented coverage and release linking keep
-# the stock configuration.
+# Development builds run the compiler frontend on eight threads. Coverage
+# and release builds keep the stock configuration.
 DEV_CODEGEN_FLAGS ?= -Zthreads=8
 DEV_RUST_FLAGS ?= $(RUST_FLAGS) $(DEV_CODEGEN_FLAGS) $(DEV_LINKER_FLAGS)
-WHITAKER_RUST_FLAGS ?= $(RUST_FLAGS)
 RELEASE_RUST_FLAGS ?=
 RELEASE_CARGO ?= $(CARGO)
 RUSTDOC_FLAGS ?=
@@ -85,7 +81,6 @@ TYPOS_CONFIG_BUILDER_VERSION ?= v0.1.3
 TYPOS_CONFIG_BUILDER = uv tool run --python 3.14 --from \
 	"git+https://github.com/leynos/typos-config-builder.git@$(TYPOS_CONFIG_BUILDER_VERSION)" \
 	typos-config-builder
-WHITAKER ?= $(or $(shell command -v whitaker 2>/dev/null),$(wildcard $(USER_WHITAKER)),whitaker)
 UV ?= uv
 # The shared CV-005 checker is pinned by one revision, so a rule fix is a pin
 # bump and the generated project never carries its own copy of the rules.
@@ -196,8 +191,9 @@ lint-shell: ## Lint tracked shell scripts
 lint: check-build-tools lint-yaml lint-actions lint-shell ## Run Clippy with warnings denied
 	PATH="$(BUILD_TOOLS_PATH)" RUSTDOCFLAGS="$(RUSTDOC_FLAGS)" RUSTFLAGS="$(DEV_RUST_FLAGS)" $(CARGO) doc --no-deps
 	PATH="$(BUILD_TOOLS_PATH)" RUSTFLAGS="$(DEV_RUST_FLAGS)" $(CARGO) clippy $(CLIPPY_FLAGS)
-	@echo "Whitaker binary: $(WHITAKER)"
-	PATH="$(USER_BIN_PATH):$(PATH)" RUSTFLAGS="$(WHITAKER_RUST_FLAGS)" $(WHITAKER) --all -- $(CARGO_FLAGS)
+	@# FIXME(leynos/ghostnyan#9, leynos/whitaker#789) Restore Whitaker once
+	@# its compiler accepts Polonius lookups.
+	@echo "Skipping Whitaker pending leynos/whitaker#789"
 
 typecheck: check-build-tools ## Type-check without building
 	PATH="$(BUILD_TOOLS_PATH)" RUSTFLAGS="$(DEV_RUST_FLAGS)" $(CARGO) check $(CARGO_FLAGS)
