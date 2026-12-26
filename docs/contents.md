@@ -41,3 +41,5 @@ documentation set.
 - [Tenement viewer](users-guide.md#tenement-viewer) covers layout editing.
 - [PixelLab field notes](pixellab-field-notes.md) record asset production.
 - [Tenement ExecPlan](execplans/tenement.md) tracks the visual example.
+- [Character fidelity ExecPlan](execplans/character-fidelity.md) covers
+  reference registration and the second animation pass.

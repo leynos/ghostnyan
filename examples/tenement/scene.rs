@@ -7,7 +7,10 @@ use image::{Rgba, RgbaImage, imageops};
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
 type Atlas = HashMap<String, Arc<Vec<RgbaImage>>>;
 
-pub(super) struct Scene(Vec<Stamp>);
+pub(super) struct Scene {
+    base: RgbaImage,
+    stamps: Vec<Stamp>,
+}
 
 struct Stamp {
     depth: (i32, bool, i32, i32),
@@ -17,55 +20,40 @@ struct Stamp {
 }
 
 /// Decode the selected strip once per orientation.
-fn decode(name: &str) -> Result<Vec<RgbaImage>> {
+fn decode(name: &str, native: bool) -> Result<Vec<RgbaImage>> {
     let key = name.strip_prefix('-').unwrap_or(name);
-    let bytes: &[u8] = match key {
-        "amber" => include_bytes!("art/amber.png"),
-        "blue" => include_bytes!("art/blue.png"),
-        "boards" => include_bytes!("art/boards.png"),
-        "boiler" => include_bytes!("art/boiler.png"),
-        "cabinet" => include_bytes!("art/cabinet.png"),
-        "copper" => include_bytes!("art/copper.png"),
-        "crate" => include_bytes!("art/crate.png"),
-        "door" => include_bytes!("art/door.png"),
-        "drain" => include_bytes!("art/drain.png"),
-        "furnace" => include_bytes!("art/furnace.png"),
-        "guard" => include_bytes!("art/guard.png"),
-        "indigo" => include_bytes!("art/indigo.png"),
-        "ladder" => include_bytes!("art/ladder.png"),
-        "lamp" => include_bytes!("art/lamp.png"),
-        "masonry" => include_bytes!("art/masonry.png"),
-        "mesh" => include_bytes!("art/mesh.png"),
-        "onyx" => include_bytes!("art/onyx.png"),
-        "paving" => include_bytes!("art/paving.png"),
-        "radiator" => include_bytes!("art/radiator.png"),
-        "rail" => include_bytes!("art/rail.png"),
-        "red" => include_bytes!("art/red.png"),
-        "shadow" => include_bytes!("art/shadow.png"),
-        "silver" => include_bytes!("art/silver.png"),
-        "sofa" => include_bytes!("art/sofa.png"),
-        "steel" => include_bytes!("art/steel.png"),
-        "stucco" => include_bytes!("art/stucco.png"),
-        "truck" => include_bytes!("art/truck.png"),
-        "turbine" => include_bytes!("art/turbine.png"),
-        "valves" => include_bytes!("art/valves.png"),
-        "walker" => include_bytes!("art/walker.png"),
-        "window" => include_bytes!("art/window.png"),
-        "stairs" => include_bytes!("art/stairs.png"),
-        "sconce" => include_bytes!("art/sconce.png"),
-        "wet" => include_bytes!("art/wet.png"),
-        _ => return Err(format!("unknown tile {name}").into()),
-    };
+    let bytes = crate::catalogue::artwork(key)?;
     let strip = image::load_from_memory(bytes)?.into_rgba8();
-    let width = match key {
-        "walker" | "silver" | "onyx" | "indigo" | "copper" | "guard" => strip.height(),
-        _ => strip.width(),
+    let animated = key.starts_with("close-")
+        || matches!(
+            key,
+            "walker"
+                | "silver"
+                | "onyx"
+                | "indigo"
+                | "copper"
+                | "guard"
+                | "pearl"
+                | "sentry"
+                | "parked"
+                | "folded"
+        );
+    let width = if animated {
+        strip.height()
+    } else {
+        strip.width()
     };
+    if animated && strip.dimensions() != (768, 192) {
+        return Err(format!("invalid animation strip {key}").into());
+    }
     let mut frames = Vec::new();
     for x in (0..strip.width()).step_by(width as usize) {
         let mut frame = imageops::crop_imm(&strip, x, 0, width, strip.height()).to_image();
         if name.starts_with('-') {
             imageops::flip_horizontal_in_place(&mut frame);
+        }
+        if animated && !native {
+            frame = imageops::resize(&frame, 72, 72, imageops::FilterType::Lanczos3);
         }
         frames.push(frame);
     }
@@ -80,12 +68,18 @@ fn stamp(name: &str, frames: Arc<Vec<RgbaImage>>, [x, y, z]: [i32; 3]) -> Result
         "wet" | "paving" | "boards" | "mesh" | "drain" => (0, 16, 0),
         "sconce" => (16, -16, 3),
         "stairs" => (-32, 16, 2),
-        "amber" | "blue" | "red" | "shadow" => (0, i64::from(height.midpoint(0)), 3),
+        "shadow" => (0, i64::from(height.midpoint(0)), 1),
+        "amber" | "blue" | "red" => (0, i64::from(height.midpoint(0)), 3),
         _ if width == 32 => (if name.starts_with('-') { -16 } else { 16 }, 0, 1),
         _ => (0, 4, 2),
     };
     Ok(Stamp {
-        depth: (z, order != 0, x + y, order),
+        depth: (
+            z,
+            order != 0,
+            x + y - if name == "stairs" { 2 } else { 0 },
+            order,
+        ),
         left: i64::from(408 + 32 * (x - y) + dx) - i64::from(width.midpoint(0)),
         top: i64::from(78 + 16 * (x + y) - 96 * z) + dy - i64::from(height),
         frames,
@@ -108,7 +102,7 @@ fn expand(line: &str, atlas: &mut Atlas, stamps: &mut Vec<Stamp>) -> Result<()> 
         return Err("invalid rectangle".into());
     }
     if !atlas.contains_key(name) {
-        atlas.insert(name.to_owned(), Arc::new(decode(name)?));
+        atlas.insert(name.to_owned(), Arc::new(decode(name, false)?));
     }
     let frames = atlas.get(name).ok_or("missing strip")?;
     for col in x..x + width {
@@ -122,32 +116,65 @@ fn expand(line: &str, atlas: &mut Atlas, stamps: &mut Vec<Stamp>) -> Result<()> 
     Ok(())
 }
 
+/// Register one full-resolution layer by its bottom centre.
+fn register(line: &str, atlas: &mut Atlas, stamps: &mut Vec<Stamp>) -> Result<()> {
+    let fields = line.split_whitespace().collect::<Vec<_>>();
+    let &[name, x, y] = fields.as_slice() else {
+        return Err("expected name x y".into());
+    };
+    if stamps.len() >= 256 {
+        return Err("too many registered layers".into());
+    }
+    if !atlas.contains_key(name) {
+        atlas.insert(name.to_owned(), Arc::new(decode(name, true)?));
+    }
+    let frames = atlas.get(name).ok_or("missing layer")?;
+    let (width, height) = frames.first().ok_or("empty layer")?.dimensions();
+    stamps.push(Stamp {
+        depth: (0, false, 0, 0),
+        left: i64::from(x.parse::<i32>()?) - i64::from(width.midpoint(0)),
+        top: i64::from(y.parse::<i32>()?) - i64::from(height),
+        frames: Arc::clone(frames),
+    });
+    Ok(())
+}
+
 impl Scene {
+    /// Return the framebuffer size, for example (864, 512) for a grid map.
+    pub(super) fn dimensions(&self) -> (u32, u32) { self.base.dimensions() }
+
     /// Parse one layout, for example `Scene::parse("boards 1 2 0")` places one floor.
     pub(super) fn parse(map: &str) -> Result<Self> {
+        let registered = map.lines().next() == Some("@block");
+        let place = if registered { register } else { expand };
         let mut atlas = Atlas::new();
         let mut stamps = Vec::new();
-        for (index, line) in map.lines().enumerate() {
+        for (index, line) in map.lines().enumerate().skip(usize::from(registered)) {
             let content = line
                 .split_once('#')
                 .map_or(line, |(before, _)| before)
                 .trim();
             if !content.is_empty() {
-                expand(content, &mut atlas, &mut stamps)
+                place(content, &mut atlas, &mut stamps)
                     .map_err(|err| format!("line {}: {err}", index + 1))?;
             }
         }
         if stamps.is_empty() {
             return Err("empty map".into());
         }
-        stamps.sort_by_key(|item| item.depth);
-        Ok(Self(stamps))
+        let base = if registered {
+            image::load_from_memory(include_bytes!("art/block.png"))?.into_rgba8()
+        } else {
+            stamps.sort_by_key(|item| item.depth);
+            RgbaImage::from_pixel(864, 512, Rgba([13, 16, 26, 255]))
+        };
+        Ok(Self { base, stamps })
     }
 
     /// Compose a frame. For example `scene.draw(0)` shows the initial pose.
     pub(super) fn draw(&self, tick: usize) -> RgbaImage {
-        let mut output = RgbaImage::from_pixel(864, 512, Rgba([13, 16, 26, 255]));
-        for item in &self.0 {
+        let mut output = self.base.clone();
+        for item in &self.stamps {
             let index = tick.rem_euclid(item.frames.len());
             if let Some(frame) = item.frames.get(index) {
                 imageops::overlay(&mut output, frame, item.left, item.top);
@@ -161,9 +188,10 @@ impl Scene {
 /// Stagger thin, cool highlights across the exposed street.
 fn rain(image: &mut RgbaImage, tick: usize) {
     let phase = u32::try_from(tick.rem_euclid(512)).unwrap_or_default();
+    let height = image.height();
     for i in 0..470_u32 {
         let x = (i * 173 + i * i * 13 + phase * 3).rem_euclid(512);
-        let y = (i * 97 + i * i * 7 + phase * 29).rem_euclid(512);
+        let y = (i * 97 + i * i * 7 + phase * 29).rem_euclid(height);
         for j in 0..5 {
             if let Some(pixel) = image.get_pixel_mut_checked(x + u32::from(j >= 3), y + j) {
                 pixel
@@ -186,9 +214,13 @@ mod tests {
 
     #[rstest]
     fn animated_strips(
-        #[values("silver", "copper", "indigo", "onyx", "guard", "walker")] name: &str,
+        #[values(
+            "silver", "copper", "indigo", "onyx", "guard", "walker", "sentry", "pearl", "parked",
+            "folded"
+        )]
+        name: &str,
     ) -> Result<()> {
-        let frames = decode(name)?;
+        let frames = decode(name, false)?;
         assert_eq!(frames.len(), 4, "{name} needs a four-frame loop");
         let scene = Scene::parse(&format!("{name} 9 2 0"))?;
         let sample = |tick| imageops::crop_imm(&scene.draw(tick), 570, 150, 120, 120).to_image();
@@ -202,6 +234,8 @@ mod tests {
         #[values(
             "",
             "void 0 0 0",
+            "@block\nguard 0 0 0",
+            "@block\nvoid 0 0",
             "wet 0 0",
             "mesh 0 0 0 0 1",
             "wet 0 0 0 64 64\nrail 1 2 3"
@@ -223,12 +257,88 @@ mod tests {
     }
 
     #[test]
+    fn registered_scene_has_independent_actors() -> Result<()> {
+        let view = crate::layout("infiltration")?;
+        assert_eq!(view.dimensions(), (1672, 941), "preserve the source frame");
+        let actors = view
+            .stamps
+            .iter()
+            .filter(|stamp| stamp.frames.len() == 4)
+            .count();
+        assert_eq!(
+            actors, 12,
+            "expect five operatives, five guards and two loaders"
+        );
+        let before = view.draw(0);
+        let after = view.draw(1);
+        for (x, y) in [
+            (688, 165),
+            (612, 455),
+            (1006, 360),
+            (1320, 500),
+            (988, 745),
+            (1436, 143),
+            (1559, 380),
+            (1264, 148),
+        ] {
+            let sample =
+                |image: &RgbaImage| imageops::crop_imm(image, x - 45, y - 46, 90, 92).to_image();
+            assert!(
+                sample(&before) != sample(&after),
+                "actor at {x},{y} must be animated"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
     fn layouts_differ() -> Result<()> {
         let raid = crate::layout("raid")?;
         let service = crate::layout("service")?;
         assert!(
             raid.draw(0) != service.draw(0),
             "alternative layout must change pixels"
+        );
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod coverage {
+    //! Verify assembled tiles and native placement with the real exports.
+    use rstest::rstest;
+
+    use super::*;
+
+    #[rstest]
+    fn opaque_ground_has_no_pinholes(#[values("boards", "wet")] material: &str) -> Result<()> {
+        let patch = Scene::parse(&format!("{material} 1 1 0 10 10"))?;
+        let frame = patch.draw(0);
+        for x in 285..530 {
+            for y in 194..315 {
+                assert_ne!(
+                    frame.get_pixel(x, y),
+                    &Rgba([13, 16, 26, 255]),
+                    "visible gap in {material} at {x},{y}"
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn moving_an_actor_restores_the_backdrop() -> Result<()> {
+        let original = Scene::parse("@block\nclose-silver 690 242")?;
+        let moved = Scene::parse("@block\nclose-silver 990 400")?;
+        let region = |frame: &RgbaImage| imageops::crop_imm(frame, 594, 50, 192, 192).to_image();
+        let clear = region(&original.base);
+        assert!(
+            region(&original.draw(0)) != clear,
+            "silver should occupy the landing"
+        );
+        assert!(
+            region(&moved.draw(0)) == clear,
+            "moving silver must clear the landing"
         );
         Ok(())
     }

@@ -1,5 +1,6 @@
 //! Animated Ghost Nyan environment viewer and deterministic PNG exporter.
 
+mod catalogue;
 mod scene;
 
 use std::{
@@ -34,13 +35,17 @@ struct Viewer {
 impl Viewer {
     /// Create the GPU surface after the event loop becomes active.
     fn open(&mut self, events: &ActiveEventLoop) -> Result<()> {
+        let (width, height) = self.scene.dimensions();
         let attrs = Window::default_attributes()
             .with_title("Ghost Nyan  /  No Hot Water")
-            .with_inner_size(PhysicalSize::new(864, 512));
+            .with_inner_size(PhysicalSize::new(width.min(1080), height.min(608)));
         let window = Arc::new(events.create_window(attrs)?);
         let size = window.inner_size();
         let surface = SurfaceTexture::new(size.width, size.height, Arc::clone(&window));
-        self.display = Some((window, Pixels::new(864, 512, surface)?));
+        let mut pixels = Pixels::new(width, height, surface)?;
+        pixels.set_scaling_mode(pixels::ScalingMode::Fill);
+        pixels.resize_surface(size.width, size.height)?;
+        self.display = Some((window, pixels));
         Ok(())
     }
 
@@ -108,6 +113,7 @@ impl ApplicationHandler for Viewer {
 /// Select a bundled layout or read a bounded custom map from standard input.
 fn layout(name: &str) -> Result<Scene> {
     match name {
+        "infiltration" => Scene::parse(include_str!("infiltration.map")),
         "raid" => Scene::parse(include_str!("raid.map")),
         "service" => Scene::parse(include_str!("service.map")),
         "-" => {
@@ -118,13 +124,13 @@ fn layout(name: &str) -> Result<Scene> {
             }
             Scene::parse(&map)
         }
-        _ => Err("expected raid, service or -".into()),
+        _ => Err("expected infiltration, raid, service or -".into()),
     }
 }
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let scene = layout(args.next().as_deref().unwrap_or("raid"))?;
+    let scene = layout(args.next().as_deref().unwrap_or("infiltration"))?;
     if let Some(path) = args.next() {
         let tick = args.next().map_or(Ok(0), |value| value.parse())?;
         scene.draw(tick).save(path)?;

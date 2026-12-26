@@ -248,18 +248,39 @@ for failed scheduled runs.
 
 ## Tenement viewer
 
-Run either example from the repository root with a graphical session and a
-graphics driver supported by `pixels`.
+Run the preferred example from the repository root with a graphical session and
+a graphics driver supported by `pixels`.
 
 ```sh
+cargo run --example tenement
 cargo run --example tenement -- raid
 cargo run --example tenement -- service
 ```
 
-Space pauses or resumes the animation. Escape closes the window. The raid shows
-the street, fire escapes and cutaway building. The service layout reuses the
-kit for a machinery hall. These are visual studies with idle loops and rain.
-The viewer has no tactical simulation.
+The default `infiltration` view places 12 animated figures over the
+reconstructed empty building. The framebuffer retains the original 1672 by 941
+composition and fits within the window. Space pauses or resumes the animation.
+Escape closes the window.
+
+The [infiltration map](../examples/tenement/infiltration.map) starts with
+`@block` on its first line. Each subsequent placement gives a name and the
+screen coordinates of the bottom centre of its canvas, in pixels from the top
+left. Draw order follows file order. Move contact shadows and beams with their
+figures. The last railing and crate overlays restore foreground occlusion. A
+custom map can contain up to 256 such layers. The architecture and its lighting
+stay fixed in this mode.
+
+For example, the following command places just the scout on the landing.
+
+```sh
+printf '@block\nclose-silver 688 264\nbalustrade 680 660\n' | cargo run --example tenement -- -
+```
+
+### Editable grid layouts
+
+The raid shows the street, fire escapes and cutaway building. The service
+layout reuses the kit for a machinery hall. These are visual studies with idle
+loops and rain. The viewer has no tactical simulation.
 
 ### Change the scene
 
@@ -285,7 +306,7 @@ mirrors the stamp. A hash starts a comment. Rectangles extend along positive x
 and y. Values range from −64 to 64, with positive dimensions. The viewer
 accepts up to 4,096 expanded stamps and 64 KiB of input.
 
-The fixed 864 by 512 frame places the centre of cell zero at (408, 78). One x
+The 864 by 512 grid frame places the centre of cell zero at (408, 78). One x
 step moves 32 pixels right and 16 down. One y step moves 32 left and 16 down.
 Each z level rises 96 pixels. Content outside the frame is clipped. The left
 512 pixels carry a screen-space rain effect.
@@ -294,8 +315,9 @@ Each z level rises 96 pixels. Content outside the frame is clipped. The left
 - Run `masonry`, `stucco`, `rail` and fitted panels along x. Mirror them
   along y. Use `stairs` at the lower landing or `ladder` for a vertical link.
   Both are decorative.
-- Place `silver`, `onyx`, `indigo`, `copper`, `guard` and `walker` by
-  their feet. Props and light stamps can be placed independently.
+- Place `silver`, `onyx`, `indigo`, `copper`, `pearl`, `guard`, `sentry`,
+  `walker`, `parked` and `folded` by their feet. Props and light stamps can be
+  placed independently.
 - Higher levels cover lower levels. Within a level the floor draws first,
   then objects from back to front. Place overlays after their base when tied.
   Shorten upper floors to expose rooms below.
@@ -310,3 +332,7 @@ cargo run --example tenement -- raid "$scratch/raid.png" 2
 Set `scratch` to an existing task directory before exporting. The viewer uses
 the same compositor for export and display. Art is embedded at build time. No
 PixelLab account is needed to run the example.
+
+The `close-` variants in the infiltration map preserve the original screen
+positions within each 192-pixel frame. Choose the shorter names in the grid
+layouts for a complete silhouette and consistent foot pivot.

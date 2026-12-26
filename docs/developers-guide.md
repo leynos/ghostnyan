@@ -276,3 +276,18 @@ is local to this example.
 Run `cargo test --example tenement` to check the layouts and animation strips.
 See the [production notes](pixellab-field-notes.md) for packing and the
 [viewer guide](users-guide.md#tenement-viewer) for projection rules.
+
+### Registered and grid layouts
+
+The example parser selects one coordinate system for the whole input. The
+`@block` header selects bottom-centre placement and explicit layer order over
+the cleaned background. Everything else uses the grid. Both routes reuse the
+same named artwork and four-frame strips. The catalogue accepts embedded assets
+only. Names cannot select filesystem paths.
+
+The viewer requests a window up to 1080 by 608, then scales the complete frame
+to fit the surface at its original aspect ratio. PNG export keeps the native
+dimensions. The image compositor owns source-over blending, including railing
+masks, before the resulting frame reaches `pixels`. Scaling applies to the
+entire rendered frame. The sprite strips use no GPU atlas sampling, mipmaps or
+filtering across frame boundaries.
