@@ -12,6 +12,15 @@ then down. The [game design](design-doc.md) describes proposed rules. The maps
 demonstrate the art, movement and sight lines. They do not simulate the
 campaign.
 
+## Play all 29 locations
+
+Use the first column of the campaign index as the operation number in
+[play mode](users-guide.md#play-a-tactical-operation). These encounters share a
+two-level layout with variable stairs, seeded cover, location-specific
+landmarks and scripted furniture. The six cinematic maps remain separate.
+
+[View the playable boards in mission order](production/operations.jpg).
+
 ## Six places to explore
 
 Run `cargo run --example tenement` for the opening district. Run

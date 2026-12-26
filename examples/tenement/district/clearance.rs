@@ -91,6 +91,10 @@ fn stair_route(#[case] map: &str, #[case] actor: &str, #[case] stairs: &str) -> 
     }
     for dy in -3..=0 {
         assert!(
+            !at(dy, 0, &["post", "brick", "-brick", "steel", "-steel"]),
+            "solid obstacle on {foot:?} at {dy}"
+        );
+        assert!(
             !at(dy, 1, floor),
             "floor above {foot:?} blocks tread at offset {dy}"
         );
@@ -154,4 +158,47 @@ fn route_obstacles(#[case] name: &str, #[case] x: i32, #[case] z: i32, #[case] b
         blocked,
         "unexpected clearance at {stamp:?}"
     );
+}
+
+#[rstest]
+#[case::street(STREET,(3,10),(3,9))]
+#[case::foundry(include_str!("../foundry.map"),(-5,7),(-4,7))]
+#[case::exchange(include_str!("../exchange.map"),(-3,7),(-4,7))]
+fn ladder_landings(
+    #[case] map: &str,
+    #[case] bottom: (i32, i32),
+    #[case] top: (i32, i32),
+) -> Result<()> {
+    let pieces = layout(map)?;
+    let ladders = pieces
+        .iter()
+        .filter(|s| s.name == "ladder")
+        .map(|s| (s.x, s.y, s.z))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        ladders,
+        [(bottom.0, bottom.1, 0)],
+        "no dangling or buried ladders"
+    );
+    let at = |pos, z, names: &[&str]| {
+        pieces
+            .iter()
+            .any(|s| (s.x, s.y) == pos && s.z == z && names.contains(&s.name))
+    };
+    assert!(
+        at(bottom, 0, &["asphalt", "iron", "plank"]),
+        "missing approach"
+    );
+    assert!(at(top, 1, &["deck"]), "missing upper landing");
+    assert!(
+        !at(bottom, 1, &["deck", "plank", "tiles", "iron"]),
+        "shaft under a floor"
+    );
+    let opening = (top.0.max(bottom.0), top.1.max(bottom.1));
+    let barrier = if top.0 == bottom.0 { "rail" } else { "-rail" };
+    assert!(
+        !at(opening, 1, &[barrier, "brick", "steel", "-brick", "-steel"]),
+        "blocked exit"
+    );
+    Ok(())
 }

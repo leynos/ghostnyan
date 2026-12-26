@@ -111,3 +111,13 @@ pixels = "0.17.2"
 winit = "0.30"
 image = { version = "0.25", default-features = false, features = ["png"] }
 rstest = "0.26"
+ab_glyph = "0.2.32"
+bevy_ecs = { version = "0.20", default-features = false, features = ["std"] }
+dbsp = "0.98"
+proptest = "1.10"
+rstest-bdd = "0.6"
+rstest-bdd-macros = "0.6"
+rstest-bdd-harness-bevy = { git = "https://github.com/leynos/skyjoust", rev = "aaeadfbbbb5e838ae28457042ae578aeff2c7e73" }
+rodio = { version = "0.20", default-features = false, features = ["mp3", "wav"] }
+num-traits = "0.2.19"
+rstest-bdd-harness = "0.6"

@@ -403,3 +403,78 @@ supports two cues by trimming different sections. Fish Audio supplied eight
 short radio takes using one voice and a calm delivery. Keeping the selected
 source takes makes it possible to rebuild the film without repeating stochastic
 generation or retaining service URLs.
+
+## Playable operations
+
+Start with [ADR 0001](adrs/adr-0001-operation-geometry.md) and the
+[controls](users-guide.md#play-a-tactical-operation). The example uses the
+pinned Rust nightly and existing Linux Clang and mold flags. Install the
+Advanced Linux Sound Architecture (ALSA) development headers and pkg-config on
+Linux for Rodio. Cargo supplies a GNU C11 default for native C builds on x86-64
+and AArch64 GNU/Linux because the mimalloc dependency in the DBSP build fails
+with C23 atomics. An explicit target-specific environment setting takes
+precedence. The Rust code generation backend is unchanged.
+
+### Edit an operation
+
+1. Pick a [venue](../examples/tenement/play/venues) by campaign line number.
+   The four fields give title, place, pickup and seven art keys. Those keys
+   specify ground, rear wall, alternate bay, landmark, side prop, small prop
+   and lighting. Register new textures in
+   [the asset catalogue](../examples/tenement/district/assets.rs).
+2. Edit the matching [dressing row](../examples/tenement/play/dressing).
+   For example, `!cabinet:0:-3` removes one walkable cell and blocks shots.
+   Bare stamps such as `slick:2:5` are decorative. Optional width and height
+   repeat a decorative stamp. Coordinates with x of four or more move with the
+   far wing. Reserve additional cells for oversized solid props in
+   [District](../examples/tenement/play/district.rs).
+3. Compare seeds 0, 1 and 2. The remainder modulo three adds zero, six or
+   twelve columns. A seeded linear congruential generator places secondary
+   cover before scripted changes. Reproduce a layout with the same revision,
+   mission and unsigned 32-bit seed. Changing the order of draws changes the
+   result. The combat stream starts separately from the same seed.
+4. From the repository root, set `out` to an existing scratch directory and
+   run the commands below. Inspect the landings, residents, vehicle edges and
+   sight lines. Pan to the far end in the interactive build for wide maps.
+
+```sh
+cargo build --locked --example tenement
+target/debug/examples/tenement play 1 0 "$out/tenement.png" 30
+target/debug/examples/tenement voxels 1 0 > "$out/board.json"
+cargo test --locked --example tenement
+```
+
+Pass the JSON text as `blocks_json` to
+[VoxelForge](https://github.com/leynos/voxel-forge)'s `voxelforge_place_many`
+in an empty scene. Each entry holds x, elevation times four, map y and a hex
+colour. Teal is walkable and red is solid. Use this one-way export to inspect a
+blockout. It cannot reconstruct the artwork or import sculpted changes.
+
+### Check the simulation
+
+[Board](../examples/tenement/play/board.rs) forbids corner cutting. Each edge
+costs at least three times its planar Manhattan displacement and at least 20
+times its change in level. A climb spans at most five horizontal steps. Taking
+the larger bound preserves admissibility. Adding both would count a climb
+twice. Static checks ignore actors. Orders recheck with live occupants.
+
+The [property tests](../examples/tenement/play/tests.rs) compare small random
+boards with an independent relaxation algorithm and check seed replay,
+reciprocal links and clear endpoints. This samples inputs. A Verus proof via
+[rust-prover-tools](https://github.com/leynos/rust-prover-tools) would need a
+separate model relating the queue, neighbour function and costs. Revisit that
+investment when the movement contract stabilizes.
+
+The
+[Skyjoust harness](https://github.com/leynos/skyjoust/tree/aaeadfbbbb5e838ae28457042ae578aeff2c7e73)
+runs [the extraction scenario](../examples/tenement/play/extraction.feature)
+with a battle as a non-send resource in the scenario world. The battle owns its
+own Bevy world and single-worker circuit. Exercise orders through Battle to
+keep the controller, rendering and tests on the same validation path.
+
+Rodio holds one voice and one effect channel. Fish Audio supplied five short
+radio calls. The selection, impact and shot effects are decoded excerpts from
+the trailer's Audiogen recordings. The HUD uses the film's portrait sheet,
+Oswald and DM Mono, with licences in
+[the film media directory](../tools/preview/media/). No generation service runs
+during play.

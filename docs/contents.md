@@ -36,6 +36,13 @@ documentation set.
   scripting stack, command execution patterns, and test expectations for helper
   scripts.
 
+## Tactical prototype
+
+- [Play an operation](users-guide.md#play-a-tactical-operation).
+- [Author and check maps](developers-guide.md#playable-operations).
+- [Geometry and combat decision](adrs/adr-0001-operation-geometry.md).
+- [Playable prototype ExecPlan](execplans/tactics.md).
+
 ## Scene artwork
 
 - [Production workshops](production/README.md) cover sprites, animation,

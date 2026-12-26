@@ -151,6 +151,46 @@ fn location(key: &str) -> Result<&'static [u8]> {
         "sparks" => include_bytes!("art/sparks.png"),
         "glints" => include_bytes!("art/glints.png"),
         "pulse" => include_bytes!("art/pulse.png"),
+        _ => campaign(key)?,
+    };
+    Ok(bytes)
+}
+
+/// Campaign landmarks share the district atlas, e.g. the temple bell.
+fn campaign(key: &str) -> Result<&'static [u8]> {
+    let bytes: &[u8] = match key {
+        "fountain" => include_bytes!("art/fountain.png"),
+        "train" => include_bytes!("art/train.png"),
+        "ramp" => include_bytes!("art/ramp.png"),
+        "monument" => include_bytes!("art/monument.png"),
+        "pumpjack" => include_bytes!("art/pumpjack.png"),
+        "bell" => include_bytes!("art/bell.png"),
+        "statue" => include_bytes!("art/statue.png"),
+        "freight" => include_bytes!("art/freight.png"),
+        "slide" => include_bytes!("art/slide.png"),
+        "diving" => include_bytes!("art/diving.png"),
+        "bench" => include_bytes!("art/bench.png"),
+        "gas" => include_bytes!("art/gas.png"),
+        "impeller" => include_bytes!("art/impeller.png"),
+        "claw" => include_bytes!("art/claw.png"),
+        "gate" => include_bytes!("art/gate.png"),
+        "auto" => include_bytes!("art/auto.png"),
+        "gangway" => include_bytes!("art/gangway.png"),
+        "mail" => include_bytes!("art/mail.png"),
+        "bridge" => include_bytes!("art/bridge.png"),
+        "screen" => include_bytes!("art/screen.png"),
+        "carousel" => include_bytes!("art/carousel.png"),
+        "seats" => include_bytes!("art/seats.png"),
+        "wheel" => include_bytes!("art/wheel.png"),
+        "kiosk" => include_bytes!("art/kiosk.png"),
+        "lights" => include_bytes!("art/lights.png"),
+        "pillar" => include_bytes!("art/pillar.png"),
+        "booth" => include_bytes!("art/booth.png"),
+        "washer" => include_bytes!("art/washer.png"),
+        "seat" => include_bytes!("art/seat.png"),
+        "ring" => include_bytes!("art/ring.png"),
+        "shield" => include_bytes!("art/shield.png"),
+        "tenant" => include_bytes!("art/tenant.png"),
         _ => surface(key)?,
     };
     Ok(bytes)

@@ -2,6 +2,7 @@
 
 mod catalogue;
 mod district;
+mod play;
 mod scene;
 mod stream;
 mod tour;
@@ -29,6 +30,7 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 enum Presentation {
     Single(Scene),
     Demo(tour::Tour),
+    Game(Box<play::Game>),
 }
 
 impl Presentation {
@@ -48,9 +50,10 @@ impl Presentation {
     }
 
     /// Export the same scene and controls that the window presents.
-    fn draw(&self, tick: usize, paused: bool) -> Result<image::RgbaImage> {
+    fn draw(&mut self, tick: usize, paused: bool) -> Result<image::RgbaImage> {
         match self {
             Self::Single(scene) => Ok(scene.draw(tick)),
+            Self::Game(g) => g.draw(tick),
             Self::Demo(tour) => tour.draw(tick, paused),
         }
     }
@@ -59,6 +62,7 @@ impl Presentation {
     fn dimensions(&self) -> (u32, u32) {
         match self {
             Self::Single(scene) => scene.dimensions(),
+            Self::Game(_) => play::CANVAS,
             Self::Demo(_) => tour::CANVAS,
         }
     }
@@ -67,7 +71,7 @@ impl Presentation {
     const fn interval(&self) -> u64 {
         match self {
             Self::Single(scene) => scene.interval(),
-            Self::Demo(_) => 80,
+            Self::Demo(_) | Self::Game(_) => 80,
         }
     }
 }
@@ -90,6 +94,10 @@ impl Viewer {
             Presentation::Single(_) => (
                 "Ghost Nyan",
                 PhysicalSize::new(width.min(1080), height.min(608)),
+            ),
+            Presentation::Game(_) => (
+                "Ghost Nyan  /  Vacant Possession",
+                PhysicalSize::new(1152, 784),
             ),
             Presentation::Demo(_) => (
                 "Ghost Nyan  /  Locations     ← →  Switch     1–5  Select     Space  Pause",
@@ -125,13 +133,21 @@ impl Viewer {
                     .copy_from_slice(self.scene.draw(self.tick, self.paused)?.as_raw());
                 pixels.render()?;
             }
-            WindowEvent::CursorMoved { position, .. } => self.pointer = Some(position.cast()),
+            WindowEvent::CursorMoved { position, .. } => {
+                self.pointer = Some(position.cast());
+                if let Presentation::Game(game) = &mut self.scene {
+                    game.pointer(position.cast(), window.inner_size());
+                }
+            }
             WindowEvent::CursorLeft { .. } => self.pointer = None,
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 button: MouseButton::Left,
                 ..
             } => {
+                if let Presentation::Game(game) = &mut self.scene {
+                    game.click()?;
+                }
                 if let (Presentation::Demo(tour), Some(pointer)) = (&mut self.scene, self.pointer)
                     && let Some(action) = tour::hit(pointer, window.inner_size())
                 {
@@ -142,8 +158,14 @@ impl Viewer {
             WindowEvent::KeyboardInput { event: key, .. }
                 if key.state == ElementState::Pressed && !key.repeat =>
             {
-                self.scene
-                    .keyboard(&key.logical_key, events, &mut self.paused);
+                if let Presentation::Game(game) = &mut self.scene
+                    && key.logical_key != Key::Named(NamedKey::Escape)
+                {
+                    game.key(&key.logical_key)?;
+                } else {
+                    self.scene
+                        .keyboard(&key.logical_key, events, &mut self.paused);
+                }
                 window.request_redraw();
             }
             _ => {}
@@ -212,7 +234,15 @@ fn layout(name: &str) -> Result<Scene> {
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let scene = match args.next().as_deref() {
+    let mut scene = match args.next().as_deref() {
+        Some(mode @ ("play" | "voxels")) => {
+            let id = args.next().map_or(Ok(1), |v| v.parse())?;
+            let seed = args.next().map_or(Ok(0), |v| v.parse())?;
+            if mode == "voxels" {
+                return play::export(id, seed);
+            }
+            Presentation::Game(Box::new(play::Game::start(id, seed, args.len() == 0)?))
+        }
         Some("frames") => {
             let name = args.next().ok_or("frames needs a district name")?;
             return stream::shot(&layout(&name)?, &mut std::io::stdout().lock());

@@ -1,0 +1,132 @@
+//! Traversable cells and the common movement graph for orders and previews.
+
+use std::{
+    cmp::Reverse,
+    collections::{BTreeMap, BTreeSet, BinaryHeap},
+};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub(super) struct Pos(pub i32, pub i32, pub i32);
+pub(super) type Cells = BTreeSet<Pos>;
+
+impl Pos {
+    /// Manhattan distance on one storey, e.g. (1,1) is two steps from zero.
+    pub const fn planar(self, b: Self) -> i32 { (self.0 - b.0).abs() + (self.1 - b.1).abs() }
+
+    /// Project around the active wing, e.g. local zero lands at (736,402).
+    pub const fn screen(self, pan: i32) -> (i32, i32) {
+        (
+            736 + 56 * (self.0 - pan - self.1),
+            402 + 28 * (self.0 - pan + self.1) - 192 * self.2,
+        )
+    }
+
+    /// Each vertical link also covers horizontal ground, so use the larger bound.
+    fn estimate(self, b: Self) -> i32 { (3 * self.planar(b)).max(20 * (self.2 - b.2).abs()) }
+}
+
+#[derive(Debug, Default)]
+pub(super) struct Board {
+    pub floor: Cells,
+    pub cover: Cells,
+    pub links: BTreeMap<Pos, Pos>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) struct Route {
+    pub steps: Vec<Pos>,
+    pub ap: i32,
+}
+
+impl Board {
+    /// Reserve both landings together, e.g. a ladder costs 20 AP either way.
+    pub fn link(&mut self, a: Pos, b: Pos) -> crate::Result<()> {
+        if ![a, b]
+            .iter()
+            .all(|p| self.floor.contains(p) && !self.links.contains_key(p))
+            || (a.2 - b.2).abs() != 1
+            || a.planar(b) > 5
+        {
+            return Err(format!("invalid landings {a:?} and {b:?}").into());
+        }
+        self.links.insert(a, b);
+        self.links.insert(b, a);
+        Ok(())
+    }
+
+    /// Test diagonal clearance on both sides of a corner.
+    fn edges<'a>(&'a self, p: Pos, occupied: &'a Cells) -> impl Iterator<Item = (Pos, i32)> + 'a {
+        let clear = move |q: &Pos| self.floor.contains(q) && !occupied.contains(q);
+        let Pos(x, y, z) = p;
+        (-1..=1)
+            .flat_map(move |dx| (-1..=1).map(move |dy| (dx, dy)))
+            .filter_map(move |(dx, dy)| {
+                let next = Pos(x + dx, y + dy, z);
+                if next == p || !clear(&next) {
+                    return None;
+                }
+                if dx * dy == 0 {
+                    return Some((next, 4));
+                }
+                (clear(&Pos(x + dx, y, z)) && clear(&Pos(x, y + dy, z))).then_some((next, 6))
+            })
+            .chain(self.links.get(&p).copied().filter(clear).map(|q| (q, 20)))
+    }
+
+    /// Return the cheapest legal route. A diagonal over open ground costs six.
+    pub fn route(&self, start: Pos, end: Pos, occupied: &Cells) -> Option<Route> {
+        if !self.floor.contains(&start) || !self.floor.contains(&end) || occupied.contains(&end) {
+            return None;
+        }
+        let mut queue = BinaryHeap::from([Reverse((0, 0, start))]);
+        let mut costs = BTreeMap::from([(start, 0)]);
+        let mut previous = BTreeMap::new();
+        while let Some(Reverse((_, cost, p))) = queue.pop() {
+            if costs.get(&p) != Some(&cost) {
+                continue;
+            }
+            if p == end {
+                return trace(&previous, start, end, cost);
+            }
+            let candidates = self
+                .edges(p, occupied)
+                .filter(|(next, price)| costs.get(next).is_none_or(|known| *known > cost + price))
+                .collect::<Vec<_>>();
+            for (next, price) in candidates {
+                let total = cost + price;
+                costs.insert(next, total);
+                previous.insert(next, p);
+                queue.push(Reverse((total + next.estimate(end), total, next)));
+            }
+        }
+        None
+    }
+
+    /// A solid obstruction blocks the shot even if both end cells are visible.
+    pub fn sight(&self, a: Pos, b: Pos) -> bool {
+        let dx = b.0 - a.0;
+        let dy = b.1 - a.1;
+        let n = dx.abs().max(dy.abs());
+        if a.2 != b.2 {
+            return self.links.get(&a) == Some(&b);
+        }
+        let offset = |delta: i32, i: i32| (delta * i + n.div_euclid(2)).div_euclid(n);
+        (1..n).all(|i| {
+            !self
+                .cover
+                .contains(&Pos(a.0 + offset(dx, i), a.1 + offset(dy, i), a.2))
+        })
+    }
+}
+
+/// Reconstruct an accepted route without exposing search bookkeeping.
+fn trace(previous: &BTreeMap<Pos, Pos>, start: Pos, end: Pos, ap: i32) -> Option<Route> {
+    let mut steps = vec![end];
+    let mut cursor = end;
+    while cursor != start {
+        cursor = *previous.get(&cursor)?;
+        steps.push(cursor);
+    }
+    steps.reverse();
+    Some(Route { steps, ap })
+}

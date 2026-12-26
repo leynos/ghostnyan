@@ -33,7 +33,7 @@ case 3 11 0
 -door 7 -3 0
 -ward 7 -1 0
 -brick 7 1 0
-post 7 3 0
+post 8 3 0
 -rail 12 -5 0 1 8
 deck 11 -6 0 1 9
 lamp 10 -1 0

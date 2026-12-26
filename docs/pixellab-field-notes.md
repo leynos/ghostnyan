@@ -647,3 +647,25 @@ across all five scenes.
    Compare a crop outside the rain strip to confirm that the actor moved. The
    rooftop beacons, pool highlights and foundry sparks also have independent
    loop tests on a dry background.
+
+## Taking the kit to 29 playable locations
+
+The [starting boards](production/operations.jpg) use a batch of 32 PixFlux
+generations. Each returned a cost of one generation. Start with a distinctive
+silhouette. For the municipal baths the diving platform reads from a distance,
+whereas extra blue tiles could just as easily belong to a hospital.
+
+For the fountain, ask for a circular two-tier ornate stone mall fountain with
+splashing illuminated turquoise water and a stone rim. Use a 232-pixel square,
+a low top-down view, south-east direction, isometric projection, highly
+detailed shading and a transparent background. Keep the shared description of
+New York at night with muted dark colours and warm amber highlights. Grade and
+resize each isolated result before placing it beside an existing actor.
+
+Review the output twice. A contact sheet of props catches unexpected camera
+angles. A second sheet with actors, labels and the grid catches problems that
+are invisible on transparency. A tree hid a stair marker and the foundry vessel
+obscured a squad member. Moving these towards the perimeter helped more than
+shrinking the entire kit. Check the hard footprint separately. A perfectly
+aligned illustration of a cabinet can still be walkable if its
+[dressing entry](../examples/tenement/play/dressing) lacks the blocking prefix.

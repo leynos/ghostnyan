@@ -37,3 +37,8 @@ rustflags = ["-Zthreads=8", "-Clink-arg=-fuse-ld=mold"]
 # rustc metadata flags; they broke build scripts.
 [unstable]
 embed-metadata = false
+
+[env]
+# DBSP's bundled mimalloc 1.7 assumes pre-C23 C atomics.
+CFLAGS_aarch64_unknown_linux_gnu = "-std=gnu11"
+CFLAGS_x86_64_unknown_linux_gnu = "-std=gnu11"

@@ -26,6 +26,7 @@ pub(crate) struct Motion {
 /// Select motion artwork separately from the architectural palette.
 fn animation(key: &str) -> Result<Option<&'static [u8]>> {
     match key {
+        "tenant" | "shield" => Ok(Some(assets::piece(key)?)),
         "patrol" => Ok(Some(assets::piece("forward")?)),
         "sparks" | "glints" | "pulse" | "signal" | "scope" | "lift" | "ascend" | "recon" => {
             Ok(Some(assets::piece(key)?))
@@ -41,6 +42,7 @@ fn pose(key: &str, tick: u32) -> (u32, i64, i64, bool) {
     let phase = tick.rem_euclid(96);
 
     match key {
+        "tenant" | "shield" => (0, 0, 0, false),
         "sparks" | "glints" | "pulse" => (tick.rem_euclid(16), 0, 0, false),
         "patrol" => {
             let back = phase >= 48;
@@ -163,7 +165,8 @@ impl Motion {
                     return;
                 };
                 let size = strip.height();
-                let body = imageops::crop_imm(strip, frame * size, 0, size, size);
+                let width = strip.width().min(size);
+                let body = imageops::crop_imm(strip, frame * width, 0, width, size);
                 let bottom = match key {
                     "sparks" => -24,
                     "pulse" => -50,
@@ -173,7 +176,7 @@ impl Motion {
                 canvas.blit(
                     &*body,
                     (
-                        x - i64::from(size.midpoint(0)),
+                        x - i64::from(width.midpoint(0)),
                         y + bottom - i64::from(size),
                     ),
                     mirror,
@@ -301,5 +304,30 @@ mod tests {
             expected,
             "{name} must reach its anchor with the expected facing at tick {tick}"
         );
+    }
+}
+
+impl Motion {
+    /// Refresh game actors, e.g. leave the baked cover intact after a move.
+    pub(crate) fn cast(&mut self, actors: &[(&str, [i32; 3])]) -> Result<()> {
+        self.actors
+            .retain(|a| matches!(a.name.as_str(), "sparks" | "glints" | "pulse"));
+        for &(name, [x, y, z]) in actors {
+            if !self.place(name, Cell { x, y, z })? {
+                return Err(format!("missing actor {name}").into());
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Motion {
+    /// Offset a moving squad member from its destination, including the depth test.
+    pub(crate) fn shift(&mut self, skin: &str, (dx, dy, depth): (i32, i32, i32)) {
+        if let Some(actor) = self.actors.iter_mut().find(|actor| actor.name == skin) {
+            actor.origin.0 += i64::from(dx);
+            actor.origin.1 += i64::from(dy);
+            actor.distance += i64::from(depth);
+        }
     }
 }

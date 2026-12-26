@@ -3,6 +3,60 @@
 This guide explains how to use the generated project after rendering it from
 the template.
 
+## Play a tactical operation
+
+Run this from the checkout with the pinned Rust toolchain. On Linux, install
+pkg-config and the ALSA development package first, such as `libasound2-dev` on
+Debian. The first build fetches the pinned Skyjoust test harness and compiles
+the simulation dependencies.
+
+```sh
+cargo run --locked --example tenement -- play 1 0
+```
+
+![No Hot Water, with rescue markers and the upper gallery](production/operation.jpg)
+
+The two numbers select a [mission](location-guide.md) from 1 to 29 and a seed.
+For a short first run, try `play 2 0`. Press **3** for Copper. Click the gold
+**TAKE** diamond on the upper deck, review the route, then press **Enter**.
+Press **Space** for the enemy phase. Click **EXIT** and confirm. In mission 1,
+also finish moves on both **SAVE** diamonds with any operative. The carrier
+must be at the exit by the end of round ten. A fallen carrier drops the package.
+
+| Input                                   | Effect                                                            |
+| --------------------------------------- | ----------------------------------------------------------------- |
+| 1–4 or click ally                       | Select an operative.                                              |
+| Hover, click, then Enter or click again | Preview, pin and commit a move or attack. Aim at the tile centre. |
+| A                                       | Cycle snapshot, aimed shot, weapon, drive and sensor.             |
+| P                                       | Cycle standard, surge, pistol, baton and quiet.                   |
+| G                                       | Toggle a 20 action point (AP) reserve for one reaction shot.      |
+| V, H, L, S                              | Vent once per turn, use a medkit, reload or deploy smoke.         |
+| Space                                   | Spend unreserved AP on cooling and let defenders act.             |
+| Q, E                                    | Pan the wider maps produced by seeds 1 and 2.                     |
+| Left, Right                             | Start the previous or next operation at the same seed.            |
+| R, N                                    | Restart or start again at the next seed. Progress is discarded.   |
+| M, Escape                               | Toggle audio or close the window.                                 |
+
+A step costs 4 AP, a diagonal 6 and a climb 20. Finishing a move on **POWER**
+adds 40 AP to the preview and shuts down the loader. Each operative begins the
+phase with 100 AP. A snapshot costs 20, aiming costs 30 and targeting equipment
+costs 40. Compare hit probability and damage before committing. Disabling a
+drive stops movement. A broken sensor reduces hostile accuracy. A destroyed gun
+prevents fire.
+
+A shot that reaches 100 heat locks the carbine. Venting helps, but the lock
+clears at the next phase start with heat at 60 or below. Use the pistol or an
+orthogonally adjacent baton strike while locked. The pistol shares the carbine
+magazine in this prototype. The baton consumes no ammunition.
+
+These are stand-alone retrieval encounters. Each enemy moves one step or fires
+once per phase. Visibility uses range, cover and smoke, with shots between
+floors restricted to linked endpoints. The conservatory has shorter sight
+lines. Rescues resolve on arrival. Facing, fog of war, persistent casualties
+and the full [campaign objectives](Ghost-Nyan-Campaign-Guide.md) remain design
+goals. Movement plays back along the accepted route using the existing sprite
+loops. A new command skips the remaining animation.
+
 ## First Steps After Rendering
 
 Initialize version control and stage the rendered files, then install the

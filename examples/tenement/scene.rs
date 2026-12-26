@@ -10,7 +10,7 @@ type Atlas = HashMap<String, Arc<Vec<RgbaImage>>>;
 pub(super) struct Scene {
     base: RgbaImage,
     rain: bool,
-    district: Option<crate::district::Motion>,
+    pub(super) district: Option<crate::district::Motion>,
     stamps: Vec<Stamp>,
 }
 
