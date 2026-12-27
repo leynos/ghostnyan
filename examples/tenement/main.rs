@@ -234,7 +234,16 @@ fn layout(name: &str) -> Result<Scene> {
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let mut scene = match args.next().as_deref() {
+    let mode = args.next();
+    match mode.as_deref() {
+        Some("replay-check") => play::verify_demo(),
+        name => present(name, args),
+    }
+}
+
+/// Run an interactive viewer or export a requested frame.
+fn present(command: Option<&str>, mut args: impl ExactSizeIterator<Item = String>) -> Result<()> {
+    let mut scene = match command {
         Some(mode @ ("play" | "voxels")) => {
             let id = args.next().map_or(Ok(1), |v| v.parse())?;
             let seed = args.next().map_or(Ok(0), |v| v.parse())?;

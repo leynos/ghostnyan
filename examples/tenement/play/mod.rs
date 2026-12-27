@@ -5,10 +5,11 @@ mod battle;
 mod board;
 mod combat;
 mod district;
+mod feedback;
 mod hud;
 mod travel;
 
-use battle::{Aim, Battle, Order};
+use battle::{Aim, Battle, Order, Utility};
 use board::Pos;
 use district::District;
 use travel::Travel;
@@ -80,9 +81,9 @@ impl Game {
 
     fn sound(&mut self) -> Result<()> {
         if let Some(device) = &mut self.audio {
-            device.play(self.battle.cue)?;
+            device.play(self.battle.notice.sound())?;
         }
-        self.battle.cue = "";
+
         Ok(())
     }
 
@@ -91,7 +92,7 @@ impl Game {
         let id = self.battle.map.id;
         let seed = self.battle.map.seed;
         self.skip();
-        self.battle.cue = "select";
+        self.battle.notice = battle::Notice::Quiet;
         match key {
             Key::Named(NamedKey::ArrowLeft) => {
                 self.restart(if id == 1 { 29 } else { id - 1 }, seed)?;
@@ -124,7 +125,12 @@ impl Game {
                 }
                 "p" => self.battle.output = self.battle.output.next(),
                 k @ ("1" | "2" | "3" | "4") => self.battle.select(k.parse::<usize>()? - 1),
-                action => self.battle.utility(action),
+                "g" => self.battle.utility(Utility::Guard),
+                "s" => self.battle.utility(Utility::Smoke),
+                "h" => self.battle.utility(Utility::Heal),
+                "l" => self.battle.utility(Utility::Reload),
+                "v" => self.battle.utility(Utility::Vent),
+                _ => return Ok(()),
             },
             _ => return Ok(()),
         }
@@ -178,11 +184,11 @@ impl Game {
     }
     fn execute(&mut self, p: Pos) -> Result<()> {
         self.skip();
-        if let Order::Walk(route) = self.battle.preview(p) {
+        if let Some(route) = self.battle.act(p)? {
             self.travel.start(&route, p);
         }
         self.hover = None;
-        self.battle.act(p)
+        Ok(())
     }
 
     /// Confirm on the second click. Selecting a friendly unit is immediate.
@@ -201,7 +207,7 @@ impl Game {
             self.confirm = None;
         } else {
             self.confirm = Some(pos);
-            self.battle.cue = "select";
+            self.battle.notice = battle::Notice::Quiet;
         }
         self.sound()
     }
@@ -244,6 +250,21 @@ pub(super) fn export(id: usize, seed: u32) -> Result<()> {
         "{}",
         District::generate(id, seed)?.voxels()
     )?;
+    Ok(())
+}
+
+/// Check a complete recorded extraction without graphics or audio.
+pub(super) fn verify_demo() -> Result<()> {
+    let mut b = Battle::new(District::generate(2, 0)?)?;
+    b.record();
+    b.select(2);
+    b.act(b.map.cache)?;
+    b.end()?;
+    b.act(district::EXIT)?;
+    let replay = b.tape.ok_or("missing recording")?.replay()?;
+    if replay.status != battle::Status::Won {
+        return Err("extraction failed".into());
+    }
     Ok(())
 }
 

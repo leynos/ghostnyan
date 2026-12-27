@@ -153,7 +153,7 @@ fn fire_control_forgets_hits_between_steps(
 #[test]
 fn reserve_and_preview() -> TestResult<()> {
     let mut b = Battle::new(District::generate(1, 0)?)?;
-    b.utility("g");
+    b.utility(crate::play::Utility::Guard);
     let before = b.unit(0);
     let _ = b.preview(SWITCH);
     b.act(Pos(55, 66, 7))?;
@@ -200,7 +200,7 @@ fn escaped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
             b.status,
             Status::Won,
             "extract from start {CREW:?} with {}",
-            b.message
+            b.notice.text()
         );
     });
 }
