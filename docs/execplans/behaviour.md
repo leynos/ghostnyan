@@ -33,7 +33,7 @@ development headers. Keep logs under a dated scratch task.
 5. [x] Coordinate reservations and support. Demonstrate two defenders
    contesting a destination and replanning when the winner can no longer move.
    Check exclusive claims and order independence.
-6. [ ] Bound tactical search, prune safely, and compare with exhaustive
+6. [x] Bound tactical search, prune safely, and compare with exhaustive
    tiny cases. Run instrumented self-play over campaign seeds, report work and
    utility loss, and replay an interesting decision in the game.
 
@@ -100,3 +100,17 @@ The conflict fixture gives both defenders the only empty approach. Removing the
 shield drive between proposal and commitment restores the guard's retreat.
 Grants last one decision. Replaying the resulting order requires no persistent
 reservation state.
+
+The planner uses two movement decisions on a frozen observed board. It
+deduplicates identical moves and bounds progress even at stair links. The audit
+compares the recorded evaluation with exhaustive continuation values. Use
+`audit 9`, `audit 1` and `audit 0` with identical seeds. The first sweep showed
+that an immediate extraction gave the defenders little opportunity. Pair each
+run with a six-round delay. Visual inspection of a replay also exposed the
+previous player-only phase label. Store the next defender in the frame and
+reject repeated activations.
+
+The in-memory demo reproduces a command prefix from a seed. It supports
+headless frame export, with no persisted cross-version file format. The
+single-worker implementation is a functional experiment. No release-mode speed
+advantage over direct evaluation has been established.

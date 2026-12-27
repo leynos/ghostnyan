@@ -535,6 +535,9 @@ Failure concerns what the squad can still accomplish and whom it can recover.
 
 ### 9. Factions and enemy behaviour
 
+The playable example implements a subset of these rules. See the
+[defender decision record](adrs/adr-0002-defender-decisions.md).
+
 **Ghost Nyan** is the player’s small field cell. Its advantage is flexibility,
 local relationships and the willingness to use infrastructure in ways its
 owners did not intend.

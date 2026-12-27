@@ -28,7 +28,7 @@ reject() {
 }
 
 timeout --kill-after=5s 45s "$binary" self-play 2 0 > "$out/match.txt"
-grep -Fxq "mission=2 seed=0 status=Won round=2 replay=verified" "$out/match.txt"
+grep -Eq '^mission=2 seed=0 status=Won round=2 replay=verified work=Work ' "$out/match.txt"
 
 timeout --kill-after=5s 45s "$binary" replay-check > "$out/replay.stdout"
 test ! -s "$out/replay.stdout"

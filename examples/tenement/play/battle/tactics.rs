@@ -120,7 +120,7 @@ impl Battle {
         if !self.offline && u.sensor > 0 {
             enabled.insert((i, 3));
         }
-        let mut offers = self.opportunities(i, u)?;
+        let (mut offers, known, route_attempts) = self.opportunities(i, u)?;
         enabled.extend(
             self.tactics
                 .facts
@@ -138,11 +138,20 @@ impl Battle {
                 .copied(),
         );
         self.tactics.update(enabled, offers)?;
-        Ok(self
-            .tactics
-            .candidates(i)
-            .max_by_key(|(score, intent)| (*score, std::cmp::Reverse(*intent)))
-            .map_or(Intent::Wait, |(_, intent)| intent))
+        let goal = self.protect(i).or_else(|| self.goal(i)).unwrap_or(u.pos);
+        let mut choices = self.tactics.candidates(i).collect::<Vec<_>>();
+        choices.sort_by_key(|&(score, intent)| (intent, std::cmp::Reverse(score)));
+        choices.dedup_by_key(|(_, intent)| *intent);
+        let search = super::planner::Search {
+            board: &self.map.board,
+            goal,
+            occupied: &known,
+        };
+        let (decision, mut call) = search.plan(&choices, (self.budget, self.tape.is_some()));
+        call.candidates = choices.len();
+        call.routes = route_attempts;
+        self.work.accumulate(call);
+        Ok(decision)
     }
 
     /// A disarmed pursuer can follow a detour without entering the target cell.
@@ -158,7 +167,7 @@ impl Battle {
     }
 
     /// Generate offers from sightings. Low health favours distance over firing.
-    fn opportunities(&self, i: usize, u: Unit) -> Result<BTreeSet<Row>> {
+    fn opportunities(&self, i: usize, u: Unit) -> Result<(BTreeSet<Row>, super::Cells, usize)> {
         let mut rows = BTreeSet::from([(i, 0, (0, 0, 0), 0)]);
         let visible = self.sightings(u.pos);
         let known = self.obstacles(i, &visible);
@@ -169,9 +178,12 @@ impl Battle {
         if let Some(n) = self.recipient(i) {
             rows.insert((i, 3, (i32::try_from(n)?, 0, 0), 90));
         }
-        if visible.is_empty()
-            && let Some(Pos(x, y, z)) = self.investigate(i, u.pos, &known)
-        {
+        let (investigation, attempted) = if visible.is_empty() {
+            self.investigate(i, u.pos, &known)
+        } else {
+            (None, false)
+        };
+        if let Some(Pos(x, y, z)) = investigation {
             rows.insert((i, 2, (x, y, z), 5));
         }
         for &(id, a) in &visible {
@@ -181,7 +193,7 @@ impl Battle {
             self.response_steps(u, &visible, &known)
                 .map(|(p, score)| (i, 2, (p.0, p.1, p.2), score)),
         );
-        Ok(rows)
+        Ok((rows, known, usize::from(attempted)))
     }
 }
 

@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Exercise search and replay CLI commands with an already-built example.
+set -euo pipefail
+
+binary=${1:?Supply the built tenement example}
+scratch=${2:?Supply an existing scratch directory}
+[[ -x $binary && -d $scratch ]] || { echo 'Binary or scratch directory missing' >&2; exit 2; }
+out=$(mktemp -d -- "$scratch/search-cli.XXXXXXXX")
+printf 'Search CLI evidence in %s\n' "$out"
+
+reject() {
+    local label=$1 message=$2 status
+    shift 2
+    if timeout --kill-after=5s 45s "$binary" "$@" > "$out/$label.stdout" 2> "$out/$label.stderr"; then
+        printf '%s unexpectedly succeeded\n' "$label" >&2
+        return 1
+    else
+        status=$?
+    fi
+    [[ $status -ne 124 && $status -ne 137 ]] || { printf '%s timed out\n' "$label" >&2; return 1; }
+    grep -Fq -- "$message" "$out/$label.stderr"
+}
+
+timeout --kill-after=5s 5m "$binary" audit 1 > "$out/audit.csv"
+python3 - "$out/audit.csv" <<'PY'
+import csv
+import sys
+
+with open(sys.argv[1], newline='', encoding='utf-8') as stream:
+    rows = list(csv.reader(stream))
+assert rows[0] == [
+    'mission', 'seed', 'budget', 'outcome', 'setup_us', 'play_us',
+    'replay_us', 'candidates', 'routes', 'expanded', 'pruned',
+    'omitted', 'regret', 'hold', 'decisions',
+], rows[0]
+assert len(rows) == 175, len(rows)
+assert all(len(row) == 15 and row[2] == '1' for row in rows[1:])
+assert {(int(row[0]), int(row[1]), int(row[13])) for row in rows[1:]} == {
+    (mission, seed, hold)
+    for mission in range(1, 30)
+    for seed in range(3)
+    for hold in (0, 6)
+}
+PY
+
+timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/decision.png"
+[[ $(identify -format '%wx%h' "$out/decision.png") == 1440x980 ]]
+timeout --kill-after=5s 2m "$binary" self-play 2 0 > "$out/self-play.txt"
+grep -Eq '^mission=2 seed=0 status=Won round=[0-9]+ replay=verified work=Work ' "$out/self-play.txt"
+reject invalid-prefix 'decision outside recording' review 2 0 999999 "$out/invalid.png"
+reject missing-review-arg 'missing output path' review 2 0 8
+[[ ! -e $out/invalid.png ]] || { echo 'Invalid review emitted an image' >&2; exit 1; }
+printf 'Search CLI checks passed\n'

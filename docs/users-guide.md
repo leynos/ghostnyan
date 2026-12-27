@@ -559,3 +559,27 @@ An online shield moves to protect a living rifle guard at 20 HP or less when
 the shield is mobile and more than one tile away. If both want the same tile,
 the shield takes priority. Disabling its drive can free the approach for the
 guard to retreat.
+
+### Inspect a self-play decision
+
+Run these commands from the checkout. Replace `decision.png` with a path in
+your scratch directory.
+
+```sh
+cargo run --locked --example tenement -- self-play 2 0
+cargo run --locked --example tenement -- review 2 0 8 decision.png
+cargo run --locked --example tenement -- audit 9
+```
+
+The first command plays the housing estate. The second recreates the game
+screen after eight recorded commands, including the second defender’s response.
+Decision zero shows deployment. The viewer rejects a decision beyond the end of
+the recording. Both commands work without a display.
+
+The audit prints comma-separated rows for 29 locations and seeds zero to two.
+Each case runs once immediately and once after holding for six rounds. Try a
+budget of one per planner search, or zero to omit movement continuations from
+each search. Compare the same location and seed across runs. A proven prune
+cannot change the winning value. A budget cut can. Regret adds up the missed
+utility across the searches in that match. A zero value still allows a
+different tied choice when the budget runs out.

@@ -137,7 +137,9 @@ impl Hud {
             ((560, 39), 19, PAPER),
             &format!("SEED {}   /   PAN {pan}+{}", m.seed, m.extra - pan),
         );
-        let phase = if b.status == Status::Live {
+        let phase = if b.defender.is_some() {
+            "ENEMY PHASE"
+        } else if b.status == Status::Live {
             "PLAYER PHASE"
         } else {
             "DEBRIEF"
@@ -374,3 +376,6 @@ impl Hud {
         Ok(im)
     }
 }
+
+#[cfg(test)]
+mod tests;

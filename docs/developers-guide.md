@@ -573,3 +573,39 @@ losing actor takes the best unclaimed alternative. Each grant expires when the
 call returns. The phase commits immediately, validates physical occupancy and
 recomputes before the next slot. No claims cross recording boundaries. Cutting
 power disables coordination.
+
+### Audit defender planning
+
+Use `battle/planner.rs` only on an immutable board with observer-specific
+blockers. Its score and pruning argument are in
+[ADR 0002](adrs/adr-0002-defender-decisions.md). The planner receives
+deduplicated proposals after the DBSP join. The arbitration pass can take a
+reactive fallback when another unit wins a tile.
+
+`audit 9` counts proposals, hostile investigation routes, expanded first steps,
+safe prunes and budget omissions. Each call gets its own budget, including bids
+made while resolving conflicts. Recording enables exhaustive comparison. The
+`matches` adapter returns a verified summary and exposes one `AuditCase` at a
+time. The CLI uses its private `reports` module for CSV output and timing
+around preparation, play and replay. Observer queries return candidate rows and
+route attempts without changing counters; the decision path accumulates the
+work after a planner call. This keeps the same counters in self-play and audit.
+Playback verifies state without running the planner. Timings in microseconds
+separate deployment, recorded play with the oracle and replay. They exclude
+compilation and rendering. For performance comparisons build once with
+`cargo build --release --locked --example tenement` and repeat
+`target/release/examples/tenement audit 9` and the smaller budget on the same
+host. Keep the raw rows in scratch. Compare median and 95th percentile by
+phase, alongside the number of decisions and terminal outcomes. After building
+the example, run
+`bash tools/preview/check_search_cli.sh target/debug/examples/tenement <scratch>`
+with an existing scratch directory. The bounded check exercises full audit
+output, decision rendering, self-play and invalid replay prefixes without
+running Cargo inside the test.
+
+Use `Tape::through(count)` to inspect a verified prefix: zero returns the
+deployment, and a count beyond the recording fails. Each intermediate frame
+retains the next defender slot, so a player command cannot interrupt a hostile
+phase. A changed frame also fails replay even when the recording has the
+expected number of commands. Keep recordings local to this build and never
+accept a tape as an unvalidated external save format.
