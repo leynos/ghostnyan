@@ -557,3 +557,11 @@ results, and reads only that slot. Board edges supply legal neighbours to both
 routing and tactics. Use `play/matches.rs` for headless policy tests. The
 runner fixes the activation order and caps play at ten rounds. It uses the
 mission seed for deployment and rolls and has no policy randomness.
+
+Use `Battle::observed` for squad policies, sprites, hit testing and previews.
+Only sensors and execution may consult enemy positions directly. The prototype
+assumes known terrain and friendly positions on each side. `battle/intel.rs`
+stores the latest contact per defender and refreshes sight at phase entry and
+after each hostile order. A report consumes the sender's slot. Investigation
+can use remembered locations, while a shot requires current sight. Recordings
+include contacts and remain privileged.

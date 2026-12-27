@@ -12,6 +12,7 @@ use super::{
 };
 use crate::Result;
 
+mod intel;
 mod model;
 mod record;
 mod tactics;
@@ -42,6 +43,8 @@ pub(super) struct Battle {
     pub notice: Notice,
     pub cue: &'static str,
     pub tape: Option<Tape>,
+    contacts: [Option<intel::Contact>; 7],
+    seen: Cells,
     random: u32,
 }
 
@@ -83,6 +86,8 @@ impl Battle {
             Cells::new()
         };
         Ok(Self {
+            contacts: [None; 7],
+            seen: Cells::new(),
             random: map.seed,
             world,
             ids,
@@ -143,7 +148,7 @@ impl Battle {
         let Some(actor) = self.unit(self.selected) else {
             return Order::Denied(Rejection::Actor);
         };
-        if let Some((i, unit)) = self.living().find(|(_, u)| u.pos == p) {
+        if let Some((i, unit)) = self.observed().find(|(_, u)| u.pos == p) {
             return if i < 4 {
                 Order::Select(i)
             } else {
@@ -158,7 +163,7 @@ impl Battle {
         match self
             .map
             .board
-            .route(actor.pos, p, &self.occupied(self.selected))
+            .route(actor.pos, p, &self.known(self.selected))
             .map(|mut route| {
                 if p == SWITCH && !self.offline {
                     route.ap += 40;
@@ -181,7 +186,11 @@ impl Battle {
                 self.select(id);
                 self.cue = "select";
             }
+            Order::Walk(route) if !self.clear(&route) => {
+                self.emit(Notice::Denied(Rejection::Blocked));
+            }
             Order::Walk(route) => {
+                self.remember();
                 self.edit(i, |u| {
                     u.pos = p;
                     u.ap -= route.ap;
@@ -203,6 +212,11 @@ impl Battle {
                     (power, self.aim.armour(target), chance),
                     self.aim,
                 )?;
+                if !matches!(weapon, Weapon::Baton | Weapon::Quiet)
+                    && let Some(actor) = self.unit(i)
+                {
+                    self.noise(actor.pos);
+                }
                 if weapon == Weapon::Baton {
                     self.emit(Notice::Strike);
                 }
@@ -275,6 +289,9 @@ impl Battle {
             damage,
             roll,
         });
+        if let Some(dead) = self.unit(target).filter(|u| u.hp == 0) {
+            self.seen.remove(&dead.pos);
+        }
         if let Some(pos) = self.fallen_carrier(target) {
             self.map.cache = pos;
             self.emit(Notice::Drop);

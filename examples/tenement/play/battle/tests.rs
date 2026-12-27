@@ -151,6 +151,7 @@ fn retracted_winner() -> TestResult<()> {
     b.edit(4, |u| {
         u.gun = 0;
         u.drive = 0;
+        u.sensor = 0;
     });
     assert_eq!(b.choose(4)?, super::Intent::Wait, "stale shot must retract");
     Ok(())
@@ -199,3 +200,91 @@ fn stopped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 
 #[scenario(path="examples/tenement/play/extraction.feature",index=1,harness=BevyHarness,attributes=BevyAttributePolicy)]
 fn interruption() {}
+
+#[test]
+fn unseen_guard_is_not_a_target() -> TestResult<()> {
+    let mut b = Battle::new(District::generate(18, 0)?)?;
+    let hidden = Pos(-2, 3, 0);
+    b.edit(4, |u| u.pos = hidden);
+    b.smoke = Some(hidden);
+    assert!(!b.sees(super::CREW[0], hidden), "smoke must hide the guard");
+    assert!(
+        matches!(b.preview(hidden), Order::Walk(_)),
+        "preview must match an empty tile"
+    );
+    let before = b.unit(0);
+    assert!(b.act(hidden)?.is_none(), "the real guard blocks execution");
+    assert_eq!(
+        before,
+        b.unit(0),
+        "blocked route must leave position and AP intact"
+    );
+    Ok(())
+}
+
+#[test]
+fn unseen_guard_is_absent_from_picker_and_render() -> TestResult<()> {
+    use winit::dpi::{PhysicalPosition, PhysicalSize};
+
+    let hidden = Pos(-2, 3, 0);
+    let mut game = super::super::Game::start(18, 0, false)?;
+    game.battle.edit(4, |unit| unit.pos = hidden);
+    game.battle.smoke = Some(hidden);
+    assert!(
+        game.battle.map.board.floor.contains(&hidden),
+        "the hidden tile must be walkable"
+    );
+    assert!(
+        !game.battle.observed().any(|(id, _)| id == 4),
+        "smoke must hide the guard from the squad"
+    );
+
+    let mut without_guard = super::super::Game::start(18, 0, false)?;
+    without_guard.battle.edit(4, |unit| {
+        unit.pos = hidden;
+        unit.hp = 0;
+    });
+    without_guard.battle.smoke = Some(hidden);
+    game.prepare_frame(0)?;
+    without_guard.prepare_frame(0)?;
+    assert!(
+        game.draw(0)? == without_guard.draw(0)?,
+        "rendering must not disclose a hidden actor"
+    );
+
+    let (x, y) = hidden.screen(0);
+    let size = PhysicalSize::new(super::super::CANVAS.0, super::super::CANVAS.1);
+    game.pointer(PhysicalPosition::new(x.try_into()?, y.try_into()?), size);
+    assert_eq!(
+        game.hover,
+        Some(hidden),
+        "the hidden floor remains selectable"
+    );
+    assert!(
+        matches!(game.battle.preview(hidden), Order::Walk(_)),
+        "the cursor must offer movement rather than a hidden target"
+    );
+    game.pointer(
+        PhysicalPosition::new(x.try_into()?, (y - 70).try_into()?),
+        size,
+    );
+    assert_ne!(
+        game.hover,
+        Some(hidden),
+        "the invisible body must not be pickable"
+    );
+    game.hover = without_guard.hover;
+    game.battle.smoke = None;
+    without_guard.battle.smoke = None;
+    assert!(
+        game.battle.observed().any(|(id, _)| id == 4),
+        "the same guard must be visible when smoke clears"
+    );
+    game.prepare_frame(1)?;
+    without_guard.prepare_frame(1)?;
+    assert!(
+        game.draw(1)? != without_guard.draw(1)?,
+        "a visible guard must change the rendered frame"
+    );
+    Ok(())
+}

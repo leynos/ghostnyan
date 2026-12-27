@@ -50,13 +50,18 @@ clears at the next phase start with heat at 60 or below. Use the pistol or an
 orthogonally adjacent baton strike while locked. The pistol shares the carbine
 magazine in this prototype. The baton consumes no ammunition.
 
-These are stand-alone retrieval encounters. Each enemy moves one step or fires
-once per phase. Visibility uses range, cover and smoke, with shots between
-floors restricted to linked endpoints. The conservatory has shorter sight
-lines. Rescues resolve on arrival. Facing, fog of war, persistent casualties
-and the full [campaign objectives](Ghost-Nyan-Campaign-Guide.md) remain design
-goals. Movement plays back along the accepted route using the existing sprite
-loops. A new command skips the remaining animation.
+These are stand-alone retrieval encounters. Each enemy moves one step, fires
+once, or reports a sighting per phase. Visibility uses range, cover and smoke,
+with shots between floors restricted to linked endpoints. The conservatory has
+shorter sight lines. Guards outside every operative's current sight are omitted
+from the display and cannot be selected as targets. The floor remains
+selectable, but an unseen guard can block a confirmed move without spending AP.
+See [defender decisions](#watch-the-defenders-decide) for noise and remembered
+contacts. Rescues resolve on arrival. Facing, unexplored-terrain fog of war,
+persistent casualties and the full
+[campaign objectives](Ghost-Nyan-Campaign-Guide.md) remain design goals.
+Movement plays back along the accepted route using the existing sprite loops. A
+new command skips the remaining animation.
 
 ## First Steps After Rendering
 
@@ -537,3 +542,15 @@ select the location and seed. The command runs without a display, replays both
 sides and prints the outcome. Use `replay-check` for a short scripted
 extraction. In live play a wounded defender can withdraw from a visible
 operative. Destroying its drive blocks that option.
+
+Smoke and distance can hide a defender. A route through an unseen obstacle can
+fail on confirmation without spending AP. Loud shots can draw guards to the
+surrounding three-by-three area. A defender can spend its action reporting a
+sighting. Cutting the circuit stops further reports. Previous contacts remain
+useful for two more rounds.
+
+An armed defender with a direct sighting chooses a shot over a radio report:
+the farthest visible shot scores 91, while a report scores 90. A defender with
+a disabled gun can choose to report instead. When offers have equal scores, the
+current order is shot, movement, report, then wait; lower target numbers or
+tile coordinates break ties within each action type.

@@ -45,6 +45,7 @@ impl Tactics {
                 let intent = match kind {
                     1 => Intent::Shoot(usize::try_from(x).unwrap_or_default()),
                     2 => Intent::Step(Pos(x, y, z)),
+                    3 => Intent::Report(usize::try_from(x).unwrap_or_default()),
                     _ => Intent::Wait,
                 };
                 (score, intent)
@@ -79,6 +80,9 @@ impl Battle {
         }
         if u.drive > 0 {
             enabled.insert((i, 2));
+        }
+        if !self.offline && u.sensor > 0 {
+            enabled.insert((i, 3));
         }
         let mut offers = self.opportunities(i, u)?;
         enabled.extend(
@@ -120,19 +124,20 @@ impl Battle {
     /// Generate offers from sightings. Low health favours distance over firing.
     fn opportunities(&self, i: usize, u: Unit) -> Result<BTreeSet<Row>> {
         let mut rows = BTreeSet::from([(i, 0, (0, 0, 0), 0)]);
-        let visible = self
-            .living()
-            .filter(|(id, a)| *id < 4 && self.sees(u.pos, a.pos))
-            .collect::<Vec<_>>();
+        let visible = self.sightings(u.pos);
+        let known = self.obstacles(i, &visible);
+        if let Some(n) = self.recipient(i) {
+            rows.insert((i, 3, (i32::try_from(n)?, 0, 0), 90));
+        }
+        if visible.is_empty()
+            && let Some(Pos(x, y, z)) = self.investigate(i, u.pos, &known)
+        {
+            rows.insert((i, 2, (x, y, z), 5));
+        }
         for &(id, a) in &visible {
             rows.insert((i, 1, (i32::try_from(id)?, 0, 0), 100 - u.pos.planar(a.pos)));
         }
         if let Some((_, target)) = visible.iter().min_by_key(|(_, a)| u.pos.planar(a.pos)) {
-            let known = self
-                .living()
-                .filter(|(id, a)| *id != i && (*id >= 4 || self.sees(u.pos, a.pos)))
-                .map(|(_, a)| a.pos)
-                .collect();
             let pursuit = self.pursuit(u, target.pos, &known);
             for (step, _) in self.map.board.edges(u.pos, &known) {
                 let delta = target.pos.planar(step) - target.pos.planar(u.pos);
@@ -205,6 +210,7 @@ mod tests {
         battle.edit(4, |guard| {
             guard.pos = start;
             guard.gun = 0;
+            guard.sensor = 0;
         });
         battle.edit(0, |unit| unit.pos = target);
         let board = &mut battle.map.board;

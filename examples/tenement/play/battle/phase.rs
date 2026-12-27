@@ -89,6 +89,7 @@ impl Battle {
         if unit.ap - unit.reserve < 20 || self.smoke.is_some() {
             return Notice::Denied(Rejection::Unavailable);
         }
+        self.remember();
         self.smoke = Some(unit.pos);
         self.edit(i, |current| current.ap -= 20);
         Notice::Use(Utility::Smoke)
@@ -151,8 +152,10 @@ impl Battle {
         match intent {
             Intent::Shoot(target) => self.resolve_shot(i, target, u)?,
             Intent::Step(step) => self.resolve_step(i, step, u)?,
+            Intent::Report(n) => self.report_to(i, n),
             Intent::Wait => {}
         }
+        self.observe();
         if i == 6 {
             self.finish();
         }
@@ -189,6 +192,8 @@ impl Battle {
     }
     pub(super) fn begin(&mut self) {
         self.prepare();
+        self.seen.clear();
+        self.observe();
         self.emit(Notice::Quiet);
         self.checkpoint(Command::End(self.selected));
     }
