@@ -578,3 +578,19 @@ those commands and illustrates the loader's hidden step. Compare any changed
 The HUD owns transient feedback. Only the existing animation tick advances
 travel and cursor interpolation. Immediate redraws preserve the current sample.
 A new command discards unfinished effects and leaves committed state untouched.
+
+### Export full stages
+
+Use `tools/atlas.py` for publication. Pass `--game` to select a compiled
+example other than the default development binary. The internal command
+`tenement atlas 1 0` writes UTF-8 lines followed by a blank line and one PNG.
+The first line contains the name, location and objective separated by pipes.
+Each remaining line carries a role, three board coordinates and the projected
+pixel centre. The renderer and depth buffer share the same canvas dimensions.
+The atlas translates both axes by multiples of four to preserve texture phase.
+Only authored board sizes control allocation.
+
+The exporter checks every projected tile and requires markers to occupy
+walkable cells. It replaces files by stage and writes the index last. Use an
+empty scratch directory, discard incomplete output on failure and publish only
+a complete export. Keep this omniscient view separate from the player HUD.

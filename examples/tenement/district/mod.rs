@@ -138,11 +138,14 @@ impl<'map> Builder<'map> {
 }
 
 /// Bake a layout, e.g. `assemble("@district\ndeck 0 0 1")` makes a raised landing.
-pub(super) fn assemble(map: &str) -> Result<(RgbaImage, Motion)> {
+pub(super) fn assemble(map: &str) -> Result<(RgbaImage, Motion)> { assemble_at(map, (1440, 810)) }
+
+/// Bake a district at a trusted canvas size, e.g. the full campaign stage.
+pub(super) fn assemble_at(map: &str, size: (u32, u32)) -> Result<(RgbaImage, Motion)> {
     let mut builder = Builder {
-        base: RgbaImage::from_pixel(1440, 810, Rgba([12, 13, 20, 255])),
+        base: RgbaImage::from_pixel(size.0, size.1, Rgba([12, 13, 20, 255])),
         atlas: Atlas::new(),
-        motion: Motion::new()?,
+        motion: Motion::new(size)?,
         pieces: Vec::new(),
         count: 0,
     };

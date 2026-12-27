@@ -75,11 +75,11 @@ fn pose(key: &str, tick: u32) -> (u32, i64, i64, bool) {
 
 impl Motion {
     /// Start a blank mask for a district canvas, e.g. before placing its first deck.
-    pub(super) fn new() -> Result<Self> {
+    pub(super) fn new(size: (u32, u32)) -> Result<Self> {
         Ok(Self {
             beam: image::load_from_memory(crate::catalogue::artwork("beam")?)?.into_rgba8(),
             shadow: image::load_from_memory(crate::catalogue::artwork("contact")?)?.into_rgba8(),
-            depth: Depth::from_pixel(1440, 810, Luma([i64::MIN])),
+            depth: Depth::from_pixel(size.0, size.1, Luma([i64::MIN])),
             actors: Vec::new(),
             strips: HashMap::new(),
         })
