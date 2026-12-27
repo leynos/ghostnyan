@@ -20,7 +20,7 @@ mod planner;
 mod record;
 mod tactics;
 mod team;
-pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility};
+pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Side, Status, Unit, Utility};
 use record::Command;
 pub(in crate::play) use record::{CapBlock, PolicyIdentity, Terminal};
 pub(super) use record::{Decision, Tape};
@@ -58,6 +58,14 @@ pub(super) struct Battle {
 }
 
 impl Battle {
+    /// Classify a roster slot by the deployment boundary used to build it.
+    pub const fn side(i: usize) -> Side {
+        if i < CREW.len() {
+            Side::Crew
+        } else {
+            Side::Defender
+        }
+    }
     /// Spawn four operatives and three defenders for a campaign location.
     pub fn new(map: District) -> Result<Self> { Self::with_tactics(map, tactics::Tactics::new()?) }
 

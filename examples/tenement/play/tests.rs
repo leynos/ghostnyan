@@ -9,7 +9,7 @@ use rstest_bdd_macros::{given, scenario, then, when};
 
 use super::{
     battle::{Battle, Status},
-    board::{Board, Cells, Pos},
+    board::{Board, Cells, LinkKind, Pos},
     combat::{Ballistics, FireControl},
     district::{CREW, District, EXIT, SWITCH},
 };
@@ -64,10 +64,11 @@ proptest! {
         let board=&map.board;
         prop_assert!(board.floor.is_disjoint(&board.cover));
         prop_assert_eq!(board.links.len(),4);
-        for (&p,&q) in &board.links{
-            prop_assert_eq!(board.links.get(&q),Some(&p));
+        for (&p,link) in &board.links{
+            prop_assert_eq!(board.links.get(&link.destination).map(|back| back.destination),Some(p));
+            prop_assert_eq!(board.links.get(&link.destination).map(|back| back.kind),Some(link.kind));
             prop_assert!(board.floor.contains(&p));
-            prop_assert_eq!(board.route(p,q,&Cells::new()).map(|r|r.ap),Some(20));
+            prop_assert_eq!(board.route(p,link.destination,&Cells::new()).map(|r|r.ap),Some(20));
         }
         let other=District::generate(id,seed).expect("same seed");
         prop_assert_eq!(super::projection::map(&map,0).expect("first scene"),super::projection::map(&other,0).expect("repeated scene"));
@@ -97,11 +98,14 @@ fn reject_invalid_links() -> TestResult<()> {
     let base = Pos(0, 0, 0);
     let top = Pos(0, -1, 1);
     b.floor.insert(base);
-    assert!(b.link(base, top).is_err(), "no floating ladder");
-    b.floor.insert(top);
-    b.link(base, top)?;
     assert!(
-        b.link(base, top).is_err(),
+        b.link(base, top, LinkKind::Ladder).is_err(),
+        "no floating ladder"
+    );
+    b.floor.insert(top);
+    b.link(base, top, LinkKind::Ladder)?;
+    assert!(
+        b.link(base, top, LinkKind::Ladder).is_err(),
         "do not overwrite an occupied landing"
     );
     assert!(

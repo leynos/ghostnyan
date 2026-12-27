@@ -280,9 +280,10 @@ once per redraw to synchronize the cast, consuming at most one travel sample
 per tick. The immutable `draw` method composites the prepared scene and HUD.
 The map format is local to this example.
 
-The controller, voxel exporter and tests use `play::projection`. It borrows
-district data to encode camera-relative scene text or a VoxelForge block list.
-Navigation and combat operate on board cells without parsing either format.
+The controller, atlas, voxel exporter and tests use `play::projection`. It
+borrows district data to encode camera-relative scene text or a VoxelForge
+block list. Navigation and combat operate on board cells without parsing either
+format.
 
 After `cargo build --locked --example tenement`, run
 `tools/preview/check_cli.sh target/debug/examples/tenement "$scratch"` with an
@@ -700,3 +701,37 @@ The HUD owns transient feedback. Only the existing animation tick advances
 travel and cursor interpolation. Immediate redraws preserve the current sample.
 An accepted order discards unfinished effects and leaves committed state
 untouched. Changing a presentation option does not erase an active impact.
+
+### Export full stages
+
+Use `tools/atlas.py` for publication. Pass `--game` to select a compiled
+example other than the default development binary. The internal command
+`tenement atlas 1 0` writes UTF-8 lines followed by a blank line and one PNG.
+The first line contains the name, location and objective separated by pipes.
+Each remaining line carries a role, three board coordinates and the projected
+pixel centre. The renderer and depth buffer share the same canvas dimensions.
+The atlas translates both axes by multiples of four to preserve texture phase.
+Only authored board sizes control allocation.
+
+Install `uv` and use Python 3.14. The script pins Pillow 12.3.0 and Cuprum
+0.2.0b2 in its header. Keep `tools/preview/media/DMMono_400Regular.ttf`
+available to draw labels and markers. Build the example before exporting; the
+default game path is `target/debug/examples/tenement` in the current checkout.
+To use another checkout's binary, pass its path with `--game`. Check the
+consumer with `uv run --script tools/test_atlas.py` and pass that binary as the
+final argument to include the producer-to-consumer test. Both local `make test`
+and hosted `make test-preview` include `make test-atlas`. This prerequisite
+builds the example with the locked dependencies and development compiler and
+linker flags before running the Python suite. The tests receive the executable
+path and never invoke Cargo.
+
+The board records each vertical link's stair or ladder kind when authored; the
+HUD and atlas read that shared kind. Battle classifies roster slots at the crew
+deployment boundary; the HUD and atlas use that classification for their
+markers. Neither exporter infers a label from landing distance or a magic slot
+number.
+
+The exporter checks every projected tile and requires markers to occupy
+walkable cells. It replaces files by stage and writes the index last. Use an
+empty scratch directory, discard incomplete output on failure and publish only
+a complete export. Keep this omniscient view separate from the player HUD.

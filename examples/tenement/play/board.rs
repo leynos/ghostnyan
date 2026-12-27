@@ -10,6 +10,18 @@ use std::{
 pub(super) struct Pos(pub i32, pub i32, pub i32);
 pub(super) type Cells = BTreeSet<Pos>;
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum LinkKind {
+    Stairs,
+    Ladder,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) struct Link {
+    pub destination: Pos,
+    pub kind: LinkKind,
+}
+
 impl Pos {
     /// Manhattan distance on one storey, e.g. (1,1) is two steps from zero.
     pub const fn planar(self, b: Self) -> i32 { (self.0 - b.0).abs() + (self.1 - b.1).abs() }
@@ -31,7 +43,7 @@ pub(super) struct Board {
     searches: Option<AtomicUsize>,
     pub floor: Cells,
     pub cover: Cells,
-    pub links: BTreeMap<Pos, Pos>,
+    pub links: BTreeMap<Pos, Link>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -52,7 +64,7 @@ impl Board {
     }
 
     /// Reserve both landings together, e.g. a ladder costs 20 AP either way.
-    pub fn link(&mut self, a: Pos, b: Pos) -> crate::Result<()> {
+    pub fn link(&mut self, a: Pos, b: Pos, kind: LinkKind) -> crate::Result<()> {
         let open = [a, b]
             .iter()
             .all(|p| self.floor.contains(p) && !self.links.contains_key(p));
@@ -60,8 +72,20 @@ impl Board {
         if !open || !valid_geometry {
             return Err(format!("invalid landings {a:?} and {b:?}").into());
         }
-        self.links.insert(a, b);
-        self.links.insert(b, a);
+        self.links.insert(
+            a,
+            Link {
+                destination: b,
+                kind,
+            },
+        );
+        self.links.insert(
+            b,
+            Link {
+                destination: a,
+                kind,
+            },
+        );
         Ok(())
     }
 
@@ -85,7 +109,13 @@ impl Board {
                 }
                 (clear(&Pos(x + dx, y, z)) && clear(&Pos(x, y + dy, z))).then_some((next, 6))
             })
-            .chain(self.links.get(&p).copied().filter(clear).map(|q| (q, 20)))
+            .chain(
+                self.links
+                    .get(&p)
+                    .map(|link| link.destination)
+                    .filter(clear)
+                    .map(|q| (q, 20)),
+            )
     }
 
     /// Validate a single edge against current physical occupancy.
@@ -140,7 +170,7 @@ impl Board {
         let dy = b.1 - a.1;
         let n = dx.abs().max(dy.abs());
         if a.2 != b.2 {
-            return self.links.get(&a) == Some(&b);
+            return self.links.get(&a).is_some_and(|link| link.destination == b);
         }
         let offset = |delta: i32, i: i32| (delta * i + n.div_euclid(2)).div_euclid(n);
         (1..n).all(|i| {

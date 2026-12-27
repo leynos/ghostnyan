@@ -25,7 +25,7 @@ fn unreachable(map: &District, floor: &Cells) -> Cells {
             Pos(x, y + 1, z),
             Pos(x, y - 1, z),
         ]);
-        stack.extend(map.board.links.get(&p).copied());
+        stack.extend(map.board.links.get(&p).map(|link| link.destination));
     }
     remaining
 }

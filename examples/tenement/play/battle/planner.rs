@@ -150,7 +150,7 @@ mod tests {
         fn exact_ordering(mask in any::<u16>(),x in -3..4_i32,y in -3..4_i32,limit in 0..10_usize){
             let mut board=grid();
             board.floor.insert(Pos(3,0,1));
-            board.link(Pos(1,0,0),Pos(3,0,1)).expect("stair");
+            board.link(Pos(1,0,0),Pos(3,0,1), crate::play::board::LinkKind::Stairs).expect("stair");
             let occupied=(0..16_i32).filter(|i|mask & (1<<i)!=0).map(|i|Pos(i.rem_euclid(4)-2,i.div_euclid(4)-2,0)).collect();
             let search=Search{board:&board,occupied:&occupied,goal:Pos(x,y,0)};
             let choices=board.edges(Pos(0,0,0),&occupied).map(|(p,cost)|(-cost,Intent::Step(p))).collect::<Vec<_>>();

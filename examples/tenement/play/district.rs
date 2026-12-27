@@ -1,6 +1,6 @@
 //! Seeded campaign layouts. Render stamps and navigation share one placement pass.
 
-use super::board::{Board, Cells, Pos};
+use super::board::{Board, Cells, LinkKind, Pos};
 use crate::Result;
 
 pub(super) const EXIT: Pos = Pos(-3, 5, 0);
@@ -137,10 +137,16 @@ impl District {
         self.stamp("stairs", foot);
         self.stamp("banister", foot);
         self.stamp("ladder", Pos(5 + s, edge, 0));
-        self.board
-            .link(Pos(stair, edge + 4, 0), Pos(stair, edge - 1, 1))?;
-        self.board
-            .link(Pos(5 + s, edge, 0), Pos(5 + s, edge - 1, 1))
+        self.board.link(
+            Pos(stair, edge + 4, 0),
+            Pos(stair, edge - 1, 1),
+            LinkKind::Stairs,
+        )?;
+        self.board.link(
+            Pos(5 + s, edge, 0),
+            Pos(5 + s, edge - 1, 1),
+            LinkKind::Ladder,
+        )
     }
 
     /// Apply authored changes after seeding. Refuse conflicts with protected cells.

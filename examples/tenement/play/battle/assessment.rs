@@ -50,7 +50,9 @@ fn shield_takes_detour(#[case] upstairs: bool, #[case] expected: Pos) -> Result<
     let guard = if upstairs {
         let guard = Pos(0, 0, 1);
         b.map.board.floor = [Pos(0, 0, 0), expected, guard].into();
-        b.map.board.link(Pos(0, 0, 0), expected)?;
+        b.map
+            .board
+            .link(Pos(0, 0, 0), expected, crate::play::board::LinkKind::Ladder)?;
         guard
     } else {
         Pos(2, 0, 0)

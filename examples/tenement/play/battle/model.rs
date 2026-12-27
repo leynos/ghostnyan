@@ -1,6 +1,11 @@
 //! Plain simulation commands, effects and unit values.
 use super::{Pos, Route};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in crate::play) enum Side {
+    Crew,
+    Defender,
+}
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(in crate::play) struct Unit {
     pub pos: Pos,
     pub hp: i32,

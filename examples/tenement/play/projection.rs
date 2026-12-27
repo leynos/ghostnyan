@@ -5,10 +5,13 @@ use super::{District, Pos};
 use crate::Result;
 
 /// Emit a camera-relative district for the painter, e.g. `map(&district, 0)` for the initial view.
-pub(super) fn map(layout: &District, pan: i32) -> Result<String> {
+pub(super) fn map(layout: &District, pan: i32) -> Result<String> { translated(layout, pan, 0) }
+
+/// Shift both axes for export. For example, (-8, -4) leaves room for rooftops.
+pub(super) fn translated(layout: &District, pan: i32, row: i32) -> Result<String> {
     let mut text = String::from("@district\n");
     for (name, Pos(x, y, z), w, h) in &layout.stamps {
-        writeln!(text, "{name} {} {y} {z} {w} {h}", x - pan)?;
+        writeln!(text, "{name} {} {} {z} {w} {h}", x - pan, y - row)?;
     }
     Ok(text)
 }

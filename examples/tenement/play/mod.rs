@@ -1,5 +1,6 @@
 //! Interactive operation controller for the shared pixels window.
 
+pub(super) mod atlas;
 mod audio;
 mod battle;
 mod board;
