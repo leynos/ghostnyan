@@ -105,7 +105,9 @@ impl Hud {
         }
     }
 
-    fn header(&self, im: &mut RgbaImage, b: &Battle, pan: i32) {
+    fn header(&self, im: &mut RgbaImage, g: &Game) {
+        let b = &g.battle;
+        let pan = g.pan;
         let m = &b.map;
         bar(im, (0, 0), (1440, 76), DARK);
         for y in 0..76 {
@@ -117,7 +119,11 @@ impl Hud {
         self.text(
             im,
             ((560, 39), 19, PAPER),
-            &format!("SEED {}   /   PAN {pan}+{}", m.seed, m.extra - pan),
+            &if m.expanded {
+                format!("F{} / 3   QWED PAN  PG UP/DN  HOME", g.level + 1)
+            } else {
+                format!("SEED {}   /   PAN {pan}+{}", m.seed, m.extra - pan)
+            },
         );
         let phase = if b.defender.is_some() {
             "ENEMY PHASE"
@@ -151,29 +157,29 @@ impl Hud {
 
     fn board(&self, im: &mut RgbaImage, g: &Game) {
         let b = &g.battle;
-        for &p in &b.map.board.floor {
-            diamond(im, p.screen(g.pan), 55, [172, 206, 232, 46]);
+        for &p in b.map.board.floor.iter().filter(|p| g.visible(**p)) {
+            diamond(im, g.screen(p), 55, [172, 206, 232, 46]);
         }
         for (&p, q) in &b.map.board.links {
             let tag = if p.planar(*q) > 1 { "STAIR" } else { "LADDER" };
-            self.marker(im, p.screen(g.pan), (tag, PAPER));
+            self.marker(im, g.screen(p), (tag, PAPER));
         }
         if !b.offline {
-            self.marker(im, SWITCH.screen(g.pan), ("POWER", GREEN));
+            self.marker(im, g.screen(SWITCH), ("POWER", GREEN));
         }
         if !b.observed().any(|(_, u)| u.cargo) {
-            self.marker(im, b.map.cache.screen(g.pan), ("TAKE", GOLD));
+            self.marker(im, g.screen(b.map.cache), ("TAKE", GOLD));
         }
         for p in &b.rescues {
-            self.marker(im, p.screen(g.pan), ("SAVE", GOLD));
+            self.marker(im, g.screen(*p), ("SAVE", GOLD));
         }
-        self.marker(im, EXIT.screen(g.pan), ("EXIT", GREEN));
+        self.marker(im, g.screen(EXIT), ("EXIT", GREEN));
         self.health(im, g);
     }
     fn health(&self, im: &mut RgbaImage, g: &Game) {
         let b = &g.battle;
         for (i, u) in b.observed() {
-            let (mut x, mut y) = u.pos.screen(g.pan);
+            let (mut x, mut y) = g.screen(u.pos);
             if let Some((dx, dy, _)) = g.moving.filter(|_| i == b.selected) {
                 x += dx;
                 y += dy;
@@ -199,7 +205,7 @@ impl Hud {
             }
         }
         if let Some(p) = b.smoke {
-            self.marker(im, p.screen(g.pan), ("SMOKE", PAPER));
+            self.marker(im, g.screen(p), ("SMOKE", PAPER));
         }
     }
 
@@ -208,7 +214,7 @@ impl Hud {
         let Some(p) = g.confirm.or(g.hover) else {
             return b.notice.text();
         };
-        let xy = p.screen(g.pan);
+        let xy = g.screen(p);
         signals::focus(im, g, xy);
         let prefix = if g.confirm.is_some() {
             "ENTER"
@@ -354,7 +360,7 @@ impl Hud {
         self.board(&mut im, g);
         signals::impact(&mut im, g);
         let hint = Self::preview(&mut im, g);
-        self.header(&mut im, &g.battle, g.pan);
+        self.header(&mut im, g);
         self.footer(&mut im, g, &hint)?;
         if g.battle.status != Status::Live {
             bar(&mut im, (0, 302), (1440, 170), GOLD);

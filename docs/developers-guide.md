@@ -577,3 +577,42 @@ The exporter checks every projected tile and requires markers to occupy
 walkable cells. It replaces files by stage and writes the index last. Use an
 empty scratch directory, discard incomplete output on failure and publish only
 a complete export. Keep this omniscient view separate from the player HUD.
+
+### Sculpt the vertical campaign
+
+Use the Python environment containing the installed Voxel Forge package. From
+the main checkout, run the following with that interpreter.
+
+```sh
+git scratch create active districts --purpose "Review three-storey models"
+out=../ghostnyan.scratch/active/districts
+python tools/sculpt.py "$out"
+cmp "$out/sections" examples/tenement/play/sections
+```
+
+The script builds native Voxel Forge scenes with Y vertical and four voxel
+units per storey. It writes 29 MagicaVoxel files for inspection. Its portable
+runtime export comes from the same visible blocks. Edit the recipes in
+`tools/sculpt.py` and regenerate. External changes to VOX files do not flow
+back into the recipes. Review the section diff before copying the replacement
+into `examples/tenement/play/sections`. Keep stages in venue order and assign
+one matching sprite key per line in `play/landmarks`. The game embeds these
+files. Players need neither Python nor a service account.
+
+Each section has three groups of 21 rows and 29 columns. Dashes are voids, dots
+are floors and equals signs are steel decks. Capital S and H mark the lower
+stair and ladder ends. A caret reserves a stair shaft. Water uses a tilde. A
+hash reserves a fenced yard. W and w share a two-cell partition. The letters a
+through i reserve equipment bases. Seeds vary utility props and simulation
+randomness while preserving the sculpted footprint.
+
+The district adapter owns section decoding, link validation and art selection.
+Use its board for orders and its slice for both the camera and `deck 1 2`
+exports. Negative relative elevations are painted first and dimmed between
+layers. The compositor clears their depth before adding the next floor so a
+lower wall cannot hide an active unit. A compact scene uses nonnegative
+elevations and keeps the original depth rules.
+
+Run `cargo test --example tenement play::view` to exercise all-stage flood
+fill, size bounds, A* validation and both player ascents. Inspect the atlas at
+each elevation. Reachability alone cannot detect a badly anchored sprite.

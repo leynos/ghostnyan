@@ -11,36 +11,50 @@ use super::{
 use crate::Result;
 
 /// Match the atlas translation in the district map, preserving texture phase.
-fn cell(text: &mut String, kind: &str, p: Pos) -> Result<()> {
-    let (sx, sy) = Pos(p.0 + 8, p.1 + 4, p.2).screen(0);
+fn cell(text: &mut String, kind: &str, p: Pos, floor: Option<i32>) -> Result<()> {
+    if floor.is_some_and(|z| p.2 != z) {
+        return Ok(());
+    }
+    let (sx, sy) = if floor.is_some() {
+        Pos(p.0 + 18, p.1 + 4, 0)
+    } else {
+        Pos(p.0 + 8, p.1 + 4, p.2)
+    }
+    .screen(0);
     writeln!(text, "{kind} {} {} {} {sx} {sy}", p.0, p.1, p.2)?;
     Ok(())
 }
 
-fn describe(b: &Battle) -> Result<String> {
+fn describe(b: &Battle, floor: Option<i32>) -> Result<String> {
     let map = &b.map;
     let mut text = format!("{}|{}|{}\n", map.name, map.area, map.item);
     for &p in &map.board.floor {
-        cell(&mut text, "floor", p)?;
+        cell(&mut text, "floor", p, floor)?;
     }
     for &p in &map.board.cover {
-        cell(&mut text, "blocked", p)?;
+        cell(&mut text, "blocked", p, floor)?;
     }
     for (&p, &q) in &map.board.links {
         cell(
             &mut text,
             if p.planar(q) > 1 { "stairs" } else { "ladder" },
             p,
+            floor,
         )?;
     }
     for &p in &b.rescues {
-        cell(&mut text, "resident", p)?;
+        cell(&mut text, "resident", p, floor)?;
     }
     for (kind, p) in [("exit", EXIT), ("power", SWITCH), ("cache", map.cache)] {
-        cell(&mut text, kind, p)?;
+        cell(&mut text, kind, p, floor)?;
     }
     for (i, u) in b.living() {
-        cell(&mut text, if i < 4 { "crew" } else { "defender" }, u.pos)?;
+        cell(
+            &mut text,
+            if i < 4 { "crew" } else { "defender" },
+            u.pos,
+            floor,
+        )?;
     }
     Ok(text)
 }
@@ -51,9 +65,29 @@ pub(crate) fn write(id: usize, seed: u32, out: &mut impl Write) -> Result<()> {
     let map = &b.map;
     let extra = u32::try_from(map.extra)?;
     let size = (2016 + 56 * extra, 1260 + 28 * extra);
-    let (mut im, motion) = crate::district::assemble_at(&map.layout(-8, -4)?, size)?;
+    render(&b, None, (&map.layout(-8, -4)?, size), out)
+}
+
+/// Write an isolated floor and its world-space pins, e.g. deck 1 2.
+pub(crate) fn deck(id: usize, z: i32, out: &mut impl Write) -> Result<()> {
+    let b = Battle::new(District::tower(id, 0)?)?;
+    render(
+        &b,
+        Some(z),
+        (&b.map.slice(Pos(-18, -4, z))?, (3040, 1800)),
+        out,
+    )
+}
+
+fn render(
+    b: &Battle,
+    floor: Option<i32>,
+    (layout, size): (&str, (u32, u32)),
+    out: &mut impl Write,
+) -> Result<()> {
+    let (mut im, motion) = crate::district::assemble_at(layout, size)?;
     motion.draw(&mut im, 0);
-    let text = describe(&b)?;
+    let text = describe(b, floor)?;
     writeln!(out, "{text}")?;
     image::codecs::png::PngEncoder::new(out).write_image(
         im.as_raw(),
@@ -77,7 +111,7 @@ mod tests {
     #[case(29, 2)]
     fn geometry(#[case] id: usize, #[case] seed: u32) -> crate::Result<()> {
         let b = Battle::new(District::generate(id, seed)?)?;
-        let data = describe(&b)?;
+        let data = describe(&b, None)?;
         let count = |key: &str| data.lines().filter(|l| l.starts_with(key)).count();
         assert_eq!(
             count("floor "),

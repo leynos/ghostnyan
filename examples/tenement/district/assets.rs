@@ -105,7 +105,7 @@ fn surface(key: &str) -> Result<&'static [u8]> {
         "plank7" => include_bytes!("art/plank7.png"),
         "plank8" => include_bytes!("art/plank8.png"),
         "plank9" => include_bytes!("art/plank9.png"),
-        _ => return Err(format!("unknown district piece {key}").into()),
+        _ => return skyline(key),
     };
     Ok(bytes)
 }
@@ -192,6 +192,53 @@ fn campaign(key: &str) -> Result<&'static [u8]> {
         "shield" => include_bytes!("art/shield.png"),
         "tenant" => include_bytes!("art/tenant.png"),
         _ => surface(key)?,
+    };
+    Ok(bytes)
+}
+
+fn skyline(key: &str) -> Result<&'static [u8]> {
+    let bytes: &[u8] = match key {
+        "bollard" => include_bytes!("skyline/bollard.png"),
+        "brace" => include_bytes!("skyline/brace.png"),
+        "burner" => include_bytes!("skyline/burner.png"),
+        "caged" => include_bytes!("skyline/caged.png"),
+        "chute" => include_bytes!("skyline/chute.png"),
+        "cistern" => include_bytes!("skyline/cistern.png"),
+        "compass" => include_bytes!("skyline/compass.png"),
+        "derrick" => include_bytes!("skyline/derrick.png"),
+        "docket" => include_bytes!("skyline/docket.png"),
+        "drying" => include_bytes!("skyline/drying.png"),
+        "ducts" => include_bytes!("skyline/ducts.png"),
+        "escalator" => include_bytes!("skyline/escalator.png"),
+        "filter" => include_bytes!("skyline/filter.png"),
+        "fish" => include_bytes!("skyline/fish.png"),
+        "fork" => include_bytes!("skyline/fork.png"),
+        "fossil" => include_bytes!("skyline/fossil.png"),
+        "genbox" => include_bytes!("skyline/genbox.png"),
+        "halfpipe" => include_bytes!("skyline/halfpipe.png"),
+        "hoist" => include_bytes!("skyline/hoist.png"),
+        "ladle" => include_bytes!("skyline/ladle.png"),
+        "lifeguard" => include_bytes!("skyline/lifeguard.png"),
+        "news" => include_bytes!("skyline/news.png"),
+        "phones" => include_bytes!("skyline/phones.png"),
+        "pipeset" => include_bytes!("skyline/pipeset.png"),
+        "popcorn" => include_bytes!("skyline/popcorn.png"),
+        "press" => include_bytes!("skyline/press.png"),
+        "pylon" => include_bytes!("skyline/pylon.png"),
+        "railhead" => include_bytes!("skyline/railhead.png"),
+        "rocket" => include_bytes!("skyline/rocket.png"),
+        "shrine" => include_bytes!("skyline/shrine.png"),
+        "skipbin" => include_bytes!("skyline/skipbin.png"),
+        "stacks" => include_bytes!("skyline/stacks.png"),
+        "stands" => include_bytes!("skyline/stands.png"),
+        "ticket" => include_bytes!("skyline/ticket.png"),
+        "toolbox" => include_bytes!("skyline/toolbox.png"),
+        "trellis" => include_bytes!("skyline/trellis.png"),
+        "triage" => include_bytes!("skyline/triage.png"),
+        "turnstile" => include_bytes!("skyline/turnstile.png"),
+        "vents" => include_bytes!("skyline/vents.png"),
+        "winch" => include_bytes!("skyline/winch.png"),
+        _ => return Err(format!("unknown district piece {key}").into()),
     };
     Ok(bytes)
 }

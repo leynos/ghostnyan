@@ -81,7 +81,11 @@ pub(super) fn focus(im: &mut RgbaImage, g: &Game, xy: Point) {
 
 /// Trace the exact preview, retaining a distinct end cap even without motion.
 pub(super) fn route(im: &mut RgbaImage, g: &Game, path: &Route) {
-    let mut points = path.steps.iter().map(|p| p.screen(g.pan));
+    let mut points = path
+        .steps
+        .iter()
+        .filter(|p| g.visible(**p))
+        .map(|p| g.screen(*p));
     let Some(mut start) = points.next() else {
         return;
     };
@@ -121,7 +125,7 @@ pub(super) fn aim(im: &mut RgbaImage, g: &Game, (x, y): Point) {
     let t = phase(g);
     wash(im, (x, y), RED);
     if let Some(actor) = g.battle.unit(g.battle.selected) {
-        let (end_x, end_y) = actor.pos.screen(g.pan);
+        let (end_x, end_y) = g.screen(actor.pos);
         stroke(im, (end_x, end_y - 50), (x, y - 50), (RED, t));
     }
     let radius = if g.confirm.is_some() { 35 } else { 41 };
@@ -140,7 +144,7 @@ pub(super) fn impact(im: &mut RgbaImage, g: &Game) {
     let Some(&alpha) = [255, 192, 112, 48].get(elapsed) else {
         return;
     };
-    let (x, y) = p.screen(g.pan);
+    let (x, y) = g.screen(p);
     let distance = if g.feedback.reduced {
         36
     } else {
