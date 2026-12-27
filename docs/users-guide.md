@@ -570,3 +570,16 @@ location and seed across runs. A proven prune cannot change the winning value.
 A budget cut can. Regret adds up the missed utility across the searches in that
 match. A zero value still allows a different tied choice when the budget runs
 out.
+
+### Read the movement and attack overlays
+
+Gold light follows an affordable route. The solid white edge and centre square
+identify the destination. The moving rim is decorative. Red brackets frame a
+visible target and tighten on confirmation preview. A white impact mark means
+damage. Press **F** to alternate full and reduced motion. Reduced motion skips
+travel, edge jitter and moving highlights while preserving the preview and
+impact fade. Press **M** independently to mute audio.
+
+Run `cargo run --locked --example tenement -- trace` for a privileged self-play
+log of No Hot Water, seed two. The last loader turn shows a remembered contact
+from round one.

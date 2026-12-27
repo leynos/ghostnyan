@@ -140,3 +140,31 @@ impl Tape {
         Ok(battle)
     }
 }
+
+impl Tape {
+    /// A film can follow a defender while retaining the player visibility mask.
+    pub fn focus(&self, n: usize) -> Option<Pos> {
+        let frame = self.frames.get(n.checked_sub(1)?)?;
+        let Command::Defender(i, _) = frame.command else {
+            return None;
+        };
+        frame.units.get(i)?.map(|u| u.pos)
+    }
+    /// Print a one-based decision with the acting defender's pre-order evidence.
+    pub fn describe(&self, n: usize, out: &mut impl std::io::Write) -> Result<()> {
+        let index = n.checked_sub(1).ok_or("deployment has no order")?;
+        let f = self.frames.get(index).ok_or("missing frame")?;
+        let evidence = if let Command::Defender(slot, _) = f.command {
+            index
+                .checked_sub(1)
+                .and_then(|k| self.frames.get(k))
+                .and_then(|prev| prev.contacts.get(slot))
+                .copied()
+                .flatten()
+        } else {
+            None
+        };
+        writeln!(out, "{n} {:?} {:?} {:?}", f.command, evidence, f.events)?;
+        Ok(())
+    }
+}

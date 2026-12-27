@@ -558,3 +558,23 @@ compilation and rendering. For performance comparisons build once with
 `target/release/examples/tenement audit 9` and the smaller budget on the same
 host. Keep the raw rows in scratch. Compare median and 95th percentile by
 phase, alongside the number of decisions and terminal outcomes.
+
+### Rebuild the presentation reels
+
+From the repository root, set `out` to an existing scratch task and run
+`bash tools/preview/render.sh "$out"` for the concept trailer. Then run
+`bash tools/preview/reels.sh "$out"` for the stage and inference films. Both
+scripts use the bundled soundtrack, effects and voice takes. They require uv,
+Python and the example's build prerequisites. The second uses Cargo's
+development dependencies with optimization level two on the example itself,
+retaining the checkout's compiler and linker settings.
+
+The stage timeline drives the controller and checks extraction through replay.
+The inference timeline uses verified command prefixes. The compositor explains
+those commands and illustrates the loader's hidden step. Compare any changed
+`trace` diagnostics with the captions before updating
+`tools/preview/inference.trace`. The exporter rejects drift.
+
+The HUD owns transient feedback. Only the existing animation tick advances
+travel and cursor interpolation. Immediate redraws preserve the current sample.
+A new command discards unfinished effects and leaves committed state untouched.

@@ -137,6 +137,7 @@ impl Viewer {
                 self.pointer = Some(position.cast());
                 if let Presentation::Game(game) = &mut self.scene {
                     game.pointer(position.cast(), window.inner_size());
+                    window.request_redraw();
                 }
             }
             WindowEvent::CursorLeft { .. } => self.pointer = None,
@@ -147,6 +148,7 @@ impl Viewer {
             } => {
                 if let Presentation::Game(game) = &mut self.scene {
                     game.click()?;
+                    window.request_redraw();
                 }
                 if let (Presentation::Demo(tour), Some(pointer)) = (&mut self.scene, self.pointer)
                     && let Some(action) = tour::hit(pointer, window.inner_size())
@@ -236,6 +238,10 @@ fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let mode = args.next();
     match mode.as_deref() {
+        Some("stage-film") => play::capture::stage(&mut std::io::stdout().lock()),
+        Some(name @ ("inference-film" | "trace")) => {
+            play::capture::inference(&mut std::io::stdout().lock(), name == "inference-film")
+        }
         Some("audit") => play::matches::audit(args.next().map_or(Ok(9), |v| v.parse())?),
         Some("review") => {
             let id = args.next().ok_or("missing mission")?.parse()?;

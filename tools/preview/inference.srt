@@ -1,0 +1,7 @@
+1
+00:00:06,480 --> 00:00:09,480
+Package secure. Heading for extraction.
+
+2
+00:00:41,040 --> 00:00:43,140
+Everybody's out. Good work.

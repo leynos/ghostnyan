@@ -1,0 +1,15 @@
+1
+00:00:02,500 --> 00:00:05,600
+We're in. Find the package and get everyone home.
+
+2
+00:00:13,600 --> 00:00:15,100
+Covering your move.
+
+3
+00:00:39,840 --> 00:00:42,240
+Package secure. Heading for extraction.
+
+4
+00:00:50,410 --> 00:00:52,240
+Everybody's out. Good work.
