@@ -539,3 +539,22 @@ ties. A losing actor takes the best unclaimed alternative. Each grant expires
 when the call returns. The phase commits immediately, validates physical
 occupancy and recomputes before the next slot. No claims cross recording
 boundaries. Cutting power disables coordination.
+
+### Audit defender planning
+
+Use `battle/planner.rs` only on an immutable board with observer-specific
+blockers. Its score and pruning argument are in
+[ADR 0002](adrs/adr-0002-defender-decisions.md). The planner receives
+deduplicated proposals after the DBSP join. The arbitration pass can take a
+reactive fallback when another unit wins a tile.
+
+`audit 9` counts proposals, hostile investigation routes, expanded first steps,
+safe prunes and budget omissions. Each call gets its own budget, including bids
+made while resolving conflicts. Recording enables exhaustive comparison.
+Playback verifies state without running the planner. Timings in microseconds
+separate deployment, recorded play with the oracle and replay. They exclude
+compilation and rendering. For performance comparisons build once with
+`cargo build --release --locked --example tenement` and repeat
+`target/release/examples/tenement audit 9` and the smaller budget on the same
+host. Keep the raw rows in scratch. Compare median and 95th percentile by
+phase, alongside the number of decisions and terminal outcomes.

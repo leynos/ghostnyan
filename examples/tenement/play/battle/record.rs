@@ -30,6 +30,7 @@ pub(super) struct Frame {
     contacts: [Option<super::intel::Contact>; 7],
     random: u32,
     turn: i32,
+    defender: Option<usize>,
     status: Status,
     offline: bool,
     smoke: Option<Pos>,
@@ -81,6 +82,7 @@ impl Battle {
                 contacts: self.contacts,
                 random: self.random,
                 turn: self.turn,
+                defender: self.defender,
                 status: self.status,
                 offline: self.offline,
                 smoke: self.smoke,
@@ -113,14 +115,23 @@ impl Battle {
 }
 
 impl Tape {
+    /// Count completed commands, including defender decisions.
+    pub const fn len(&self) -> usize { self.length }
+
     /// Reject truncated or divergent traces at the earliest differing command.
-    pub fn replay(&self) -> Result<Battle> {
+    pub fn replay(&self) -> Result<Battle> { self.through(self.length) }
+
+    /// Verify a prefix for the game viewer. Zero means deployment.
+    pub fn through(&self, count: usize) -> Result<Battle> {
+        if count > self.length {
+            return Err("decision outside recording".into());
+        }
         if self.length != self.frames.len() {
             return Err("truncated recording".into());
         }
         let mut battle = Battle::new(District::generate(self.mission, self.seed)?)?;
         battle.record();
-        for (n, frame) in self.frames.iter().enumerate() {
+        for (n, frame) in self.frames.iter().take(count).enumerate() {
             battle.playback(frame.command)?;
             if battle.tape.as_ref().and_then(|t| t.frames.get(n)) != Some(frame) {
                 return Err(format!("replay diverged at decision {n}").into());

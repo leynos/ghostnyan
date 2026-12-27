@@ -3,7 +3,7 @@ use super::{Aim, Battle, Command, Intent, Notice, Pos, Rejection, Result, Status
 impl Battle {
     /// Use a utility only when it can change the selected unit's state.
     pub fn utility(&mut self, key: Utility) {
-        if self.status != Status::Live {
+        if self.status != Status::Live || self.defender.is_some() {
             return;
         }
         let i = self.selected;
@@ -93,6 +93,9 @@ impl Battle {
         })
     }
     pub(super) fn resolve(&mut self, i: usize, intent: Intent) -> Result<()> {
+        if self.defender != Some(i) {
+            return Err("out-of-order defender".into());
+        }
         let u = self.unit(i).ok_or("missing actor")?;
         let chance = if u.sensor == 0 { 30 } else { 65 };
         match intent {
@@ -113,6 +116,7 @@ impl Battle {
             _ => {}
         }
         self.observe();
+        self.defender = (i < 6).then_some(i + 1);
         if i == 6 {
             self.finish();
         }
@@ -120,6 +124,7 @@ impl Battle {
         Ok(())
     }
     pub(super) fn begin(&mut self) {
+        self.defender = Some(4);
         self.prepare();
         self.seen.clear();
         self.observe();
@@ -128,7 +133,7 @@ impl Battle {
     }
     /// Resolve one choice at a time so a recording can supply each order.
     pub fn end(&mut self) -> Result<()> {
-        if self.status == Status::Live {
+        if self.status == Status::Live && self.defender.is_none() {
             self.begin();
             for i in 4..7 {
                 let intent = self.coordinated(i)?;

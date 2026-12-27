@@ -119,8 +119,11 @@ impl Battle {
         }
     }
 
+    /// Only a remembered goal may guide future movement.
+    pub(super) fn goal(&self, i: usize) -> Option<Pos> { self.contacts.get(i)?.map(|c| c.pos) }
+
     /// Route to the closest accessible point in a remembered region.
-    pub(super) fn investigate(&self, i: usize, from: Pos, known: &Cells) -> Option<Pos> {
+    pub(super) fn investigate(&mut self, i: usize, from: Pos, known: &Cells) -> Option<Pos> {
         let contact = self.contacts.get(i)?.as_ref()?;
         let goal = self
             .map
@@ -129,6 +132,7 @@ impl Battle {
             .iter()
             .filter(|p| p.2 == contact.pos.2 && !known.contains(p))
             .min_by_key(|p| p.planar(contact.pos))?;
+        self.work.routes += 1;
         self.map
             .board
             .route(from, *goal, known)?
@@ -152,6 +156,7 @@ mod tests {
         b.edit(5, |u| u.pos = Pos(-1, -2, 0));
         b.observe();
         assert_eq!(b.recipient(4), Some(5), "shield should lack a contact");
+        b.begin();
         b.resolve(4, super::super::Intent::Report(5))?;
         let delivered = b.contacts[5].ok_or("no report")?;
         assert_eq!(delivered.source, Source::Radio(4), "retain provenance");

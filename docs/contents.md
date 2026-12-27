@@ -46,6 +46,7 @@ documentation set.
 - [Geometry and combat decision](adrs/adr-0001-operation-geometry.md).
 - [In-memory DBSP](adrs/adr-0008-in-memory-dbsp.md) explains the two
   stream operations and the [audit plan](execplans/audit-pr8.md).
+- [Defender decisions](adrs/adr-0002-defender-decisions.md).
 - [Playable prototype ExecPlan](execplans/tactics.md).
 
 ## Scene artwork

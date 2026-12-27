@@ -78,7 +78,7 @@ impl Battle {
         if !self.offline && u.sensor > 0 {
             enabled.insert((i, 3));
         }
-        let mut offers = self.opportunities(i, u)?;
+        let (mut offers, known) = self.opportunities(i, u)?;
         enabled.extend(
             self.tactics
                 .facts
@@ -96,15 +96,21 @@ impl Battle {
                 .copied(),
         );
         self.tactics.update(enabled, offers)?;
-        Ok(self
-            .tactics
-            .candidates(i)
-            .max_by_key(|(score, intent)| (*score, std::cmp::Reverse(*intent)))
-            .map_or(Intent::Wait, |(_, intent)| intent))
+        let goal = self.protect(i).or_else(|| self.goal(i)).unwrap_or(u.pos);
+        let mut choices = self.tactics.candidates(i).collect::<Vec<_>>();
+        choices.sort_by_key(|&(score, intent)| (intent, std::cmp::Reverse(score)));
+        choices.dedup_by_key(|(_, intent)| *intent);
+        self.work.candidates += choices.len();
+        let search = super::planner::Search {
+            board: &self.map.board,
+            goal,
+            occupied: &known,
+        };
+        Ok(search.plan(&choices, (self.budget, self.tape.is_some()), &mut self.work))
     }
 
     /// Generate offers from sightings. Low health favours distance over firing.
-    fn opportunities(&self, i: usize, u: Unit) -> Result<BTreeSet<Row>> {
+    fn opportunities(&mut self, i: usize, u: Unit) -> Result<(BTreeSet<Row>, super::Cells)> {
         let mut rows = BTreeSet::from([(i, 0, (0, 0, 0), 0)]);
         let visible = self.sightings(u.pos);
         let known = self.obstacles(i, &visible);
@@ -136,7 +142,7 @@ impl Battle {
                 rows.insert((i, 2, (step.0, step.1, step.2), score));
             }
         }
-        Ok(rows)
+        Ok((rows, known))
     }
 }
 

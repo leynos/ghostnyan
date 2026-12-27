@@ -14,6 +14,7 @@ use crate::Result;
 
 mod intel;
 mod model;
+mod planner;
 mod record;
 mod tactics;
 mod team;
@@ -38,6 +39,7 @@ pub(super) struct Battle {
     pub aim: Aim,
     pub output: Weapon,
     pub rescues: Cells,
+    pub defender: Option<usize>,
     pub status: Status,
     pub smoke: Option<Pos>,
     pub offline: bool,
@@ -45,6 +47,8 @@ pub(super) struct Battle {
     pub tape: Option<Tape>,
     contacts: [Option<intel::Contact>; 7],
     seen: Cells,
+    pub budget: usize,
+    pub work: planner::Work,
     random: u32,
 }
 
@@ -88,6 +92,8 @@ impl Battle {
         Ok(Self {
             contacts: [None; 7],
             seen: Cells::new(),
+            budget: 9,
+            work: planner::Work::default(),
             random: map.seed,
             world,
             ids,
@@ -99,6 +105,7 @@ impl Battle {
             aim: Aim::Snap,
             output: Weapon::Standard,
             rescues,
+            defender: None,
             status: Status::Live,
             smoke: None,
             offline: false,
@@ -141,7 +148,7 @@ impl Battle {
 
     /// Preview without spending AP. Committing always revalidates the same order.
     pub fn preview(&self, p: Pos) -> Order {
-        if self.status != Status::Live {
+        if self.status != Status::Live || self.defender.is_some() {
             return Order::Denied(Rejection::Ended);
         }
         let Some(actor) = self.unit(self.selected) else {
