@@ -25,7 +25,7 @@ frames() {
 frames | uv run --script film.py | "$encoder" -v error \
     -f rawvideo -pix_fmt rgb24 -s 1440x810 -r 25 -i pipe:0 \
     -i "$work/mix.wav" -i radio.srt -map 0:v -map 1:a -map 2:s \
-    -threads 4 -c:v libx264 -preset veryfast -crf 16 -pix_fmt yuv420p -g 50 \
+    -threads 4 -c:v libx264 -preset veryfast -crf 21 -pix_fmt yuv420p -g 50 \
     -c:a aac -b:a 192k -c:s mov_text -metadata:s:s:0 language=eng \
     -disposition:s:0 0 -movflags +faststart "$work/film.mp4"
 mv -f -- "$work/film.mp4" "$out/ghost-nyan.mp4"

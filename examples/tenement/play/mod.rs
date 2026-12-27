@@ -3,6 +3,7 @@
 mod audio;
 mod battle;
 mod board;
+pub(super) mod capture;
 mod combat;
 mod district;
 mod feedback;
@@ -26,6 +27,7 @@ pub(super) const CANVAS: (u32, u32) = (1440, 980);
 pub(super) struct Game {
     battle: Battle,
     scene: Scene,
+    feedback: hud::signals::Feedback,
     travel: Travel,
     moving: Option<(i32, i32, i32)>,
     last_tick: Option<usize>,
@@ -49,6 +51,7 @@ impl Game {
         Ok(Self {
             battle,
             scene,
+            feedback: hud::signals::Feedback::default(),
             travel: Travel::default(),
             moving: None,
             last_tick: None,
@@ -106,6 +109,7 @@ impl Game {
                 }
             }
             Key::Character(c) => match c.to_lowercase().as_str() {
+                "f" => self.feedback.reduced = !self.feedback.reduced,
                 "r" => self.restart(id, seed)?,
                 "n" => self.restart(id, seed.wrapping_add(1))?,
                 "m" => {
@@ -180,14 +184,19 @@ impl Game {
     }
 
     fn skip(&mut self) {
+        self.feedback.cancel();
         self.travel = Travel::default();
         self.moving = None;
     }
     fn execute(&mut self, p: Pos) -> Result<()> {
         self.skip();
-        if let Some(route) = self.battle.act(p)? {
+        if let Some(route) = self.battle.act(p)?
+            && !self.feedback.reduced
+        {
             self.travel.start(&route, p);
         }
+        self.feedback
+            .commit(p, self.battle.notice, self.last_tick.unwrap_or_default());
         self.hover = None;
         Ok(())
     }
@@ -216,6 +225,8 @@ impl Game {
     /// Draw the board before the overlay so map depth still clips the actors.
     pub fn draw(&mut self, tick: usize) -> Result<image::RgbaImage> {
         if self.last_tick != Some(tick) {
+            self.feedback
+                .track(self.confirm.or(self.hover).map(|p| p.screen(self.pan)));
             self.moving = self.travel.next();
             self.last_tick = Some(tick);
         }
