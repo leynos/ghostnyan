@@ -60,10 +60,13 @@ impl District {
     }
 
     /// Emit a camera-relative district for the existing painter.
-    pub fn map(&self, pan: i32) -> Result<String> {
+    pub fn map(&self, pan: i32) -> Result<String> { self.layout(pan, 0) }
+
+    /// Translate both axes for export, e.g. (-8, -4) leaves space for rooftops.
+    pub(super) fn layout(&self, pan: i32, row: i32) -> Result<String> {
         let mut text = String::from("@district\n");
         for (name, Pos(x, y, z), w, h) in &self.stamps {
-            writeln!(text, "{name} {} {y} {z} {w} {h}", x - pan)?;
+            writeln!(text, "{name} {} {} {z} {w} {h}", x - pan, y - row)?;
         }
         Ok(text)
     }

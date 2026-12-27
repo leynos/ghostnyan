@@ -238,6 +238,11 @@ fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let mode = args.next();
     match mode.as_deref() {
+        Some("atlas") => play::atlas::write(
+            args.next().ok_or("missing mission")?.parse()?,
+            args.next().map_or(Ok(0), |s| s.parse())?,
+            &mut std::io::stdout().lock(),
+        ),
         Some("stage-film") => play::capture::stage(&mut std::io::stdout().lock()),
         Some(name @ ("inference-film" | "trace")) => {
             play::capture::inference(&mut std::io::stdout().lock(), name == "inference-film")
