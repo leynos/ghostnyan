@@ -153,7 +153,7 @@ fn fire_control_forgets_hits_between_steps(
 #[test]
 fn reserve_and_preview() -> TestResult<()> {
     let mut b = Battle::new(District::generate(1, 0)?)?;
-    b.utility("g");
+    b.utility(crate::play::Utility::Guard);
     let before = b.unit(0);
     let _ = b.preview(SWITCH);
     b.act(Pos(55, 66, 7))?;
@@ -200,7 +200,7 @@ fn escaped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
             b.status,
             Status::Won,
             "extract from start {CREW:?} with {}",
-            b.message
+            b.notice.text()
         );
     });
 }
@@ -286,6 +286,29 @@ fn escaped_with_controls(#[from(rstest_bdd_harness_context)] scenario: &BevyScen
 
 #[scenario(path="examples/tenement/play/extraction.feature",index=1,harness=BevyHarness,attributes=BevyAttributePolicy)]
 fn extraction_with_controls() {}
+
+#[test]
+fn friendly_click_plays_selection_without_replacing_notice() -> TestResult<()> {
+    let mut game = super::Game::start(2, 0, false)?;
+    let friendly = game.battle.unit(1).ok_or("friendly operative")?.pos;
+    game.battle.notice = super::battle::Notice::Pickup;
+    game.hover = Some(friendly);
+    game.click()?;
+    assert_eq!(
+        game.battle.selected, 1,
+        "click should select the friendly operative"
+    );
+    assert_eq!(
+        game.battle.notice,
+        super::battle::Notice::Pickup,
+        "selection should preserve the HUD message"
+    );
+    assert_eq!(
+        game.battle.cue, "select",
+        "selection should play its own cue"
+    );
+    Ok(())
+}
 
 #[test]
 fn wider_operations() -> TestResult<()> {

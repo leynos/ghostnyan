@@ -1,5 +1,5 @@
 //! Utility orders, reactions and opposing phase.
-use super::{Aim, Battle, Pos, Result, Status, Unit};
+use super::{Aim, Battle, Command, Intent, Notice, Pos, Rejection, Result, Status, Unit, Utility};
 
 /// The two one-use kit actions that change an operative's own state.
 #[derive(Clone, Copy)]
@@ -32,18 +32,18 @@ impl Care {
         }
     }
 
-    /// Describe the effect that was actually applied.
-    const fn label(self) -> &'static str {
+    /// Return the typed utility represented by this kit action.
+    const fn key(self) -> Utility {
         match self {
-            Self::Vent => "Vented",
-            Self::Heal => "Medkit used",
+            Self::Vent => Utility::Vent,
+            Self::Heal => Utility::Heal,
         }
     }
 }
 
 impl Battle {
     /// Use a utility only when it can change the selected unit's state.
-    pub fn utility(&mut self, key: &str) {
+    pub fn utility(&mut self, key: Utility) {
         if self.status != Status::Live {
             return;
         }
@@ -51,57 +51,58 @@ impl Battle {
         let Some(u) = self.unit(i) else {
             return;
         };
-        self.cue = "metal";
-        self.message = match key {
-            "v" => self.care(i, u, Care::Vent),
-            "h" => self.care(i, u, Care::Heal),
-            "l" => self.reload(i, u),
-            "s" => self.deploy_smoke(i, u),
-            "g" => self.guard(i, u),
-            _ => "Unavailable",
-        }
-        .into();
+
+        let event = match key {
+            Utility::Vent => self.care(i, u, Care::Vent),
+            Utility::Heal => self.care(i, u, Care::Heal),
+            Utility::Reload => self.reload(i, u),
+            Utility::Smoke => self.deploy_smoke(i, u),
+            Utility::Guard => self.guard(i, u),
+        };
+        self.emit(event);
+        self.checkpoint(Command::Use(i, key));
     }
 
-    /// Use one self-care kit only when it can change the operative.
-    fn care(&mut self, i: usize, unit: Unit, action: Care) -> &'static str {
+    /// Use a self-care kit only when it can change the operative.
+    fn care(&mut self, i: usize, unit: Unit, action: Care) -> Notice {
         if !action.ready(unit) {
-            return "Unavailable";
+            return Notice::Denied(Rejection::Unavailable);
         }
         self.edit(i, |current| action.apply(current));
-        action.label()
+        Notice::Use(action.key())
     }
 
-    /// Refill a partly spent magazine when enough unreserved AP remains.
-    fn reload(&mut self, i: usize, u: Unit) -> &'static str {
-        if u.ap - u.reserve < 12 || u.rounds >= 6 {
-            return "Unavailable";
+    /// Refill a partly spent magazine with unreserved AP.
+    fn reload(&mut self, i: usize, unit: Unit) -> Notice {
+        if unit.ap - unit.reserve < 12 || unit.rounds >= 6 {
+            return Notice::Denied(Rejection::Unavailable);
         }
-        self.edit(i, |v| {
-            v.ap -= 12;
-            v.rounds = 6;
+        self.edit(i, |current| {
+            current.ap -= 12;
+            current.rounds = 6;
         });
-        "Reloaded"
+        Notice::Use(Utility::Reload)
     }
 
-    /// Place one smoke marker on the selected operative's tile.
-    fn deploy_smoke(&mut self, i: usize, u: Unit) -> &'static str {
-        if u.ap - u.reserve < 20 || self.smoke.is_some() {
-            return "Unavailable";
+    /// Place one smoke marker at the selected operative's position.
+    fn deploy_smoke(&mut self, i: usize, unit: Unit) -> Notice {
+        if unit.ap - unit.reserve < 20 || self.smoke.is_some() {
+            return Notice::Denied(Rejection::Unavailable);
         }
-        self.smoke = Some(u.pos);
-        self.edit(i, |v| v.ap -= 20);
-        "Smoke deployed"
+        self.smoke = Some(unit.pos);
+        self.edit(i, |current| current.ap -= 20);
+        Notice::Use(Utility::Smoke)
     }
 
     /// Toggle the short reaction reserve with sufficient total AP.
-    fn guard(&mut self, i: usize, u: Unit) -> &'static str {
-        if u.ap < 20 {
-            return "Unavailable";
+    fn guard(&mut self, i: usize, unit: Unit) -> Notice {
+        if unit.ap < 20 {
+            return Notice::Denied(Rejection::Unavailable);
         }
-        self.cue = "guard";
-        self.edit(i, |v| v.reserve = if v.reserve == 0 { 20 } else { 0 });
-        "Cover order changed"
+        self.edit(i, |current| {
+            current.reserve = if current.reserve == 0 { 20 } else { 0 }
+        });
+        Notice::Use(Utility::Guard)
     }
     fn prepare(&mut self) {
         for i in 0..4 {
@@ -125,7 +126,7 @@ impl Battle {
             })
             .map(|(i, _)| i);
         if let Some(i) = shooter {
-            self.fire(enemy, (32, Aim::Snap.armour(enemy), 70), Aim::Snap)?;
+            self.fire((i, enemy), (32, Aim::Snap.armour(enemy), 70), Aim::Snap)?;
             self.edit(i, |u| {
                 u.reserve = 0;
                 u.heat += 18;
@@ -135,22 +136,27 @@ impl Battle {
         }
         Ok(())
     }
-    fn hostile(&mut self, i: usize) -> Result<()> {
+    fn choose(&self, i: usize) -> Intent {
         let Some(u) = self.unit(i).filter(|u| u.hp > 0) else {
-            return Ok(());
+            return Intent::Wait;
         };
         if i == 6 && self.offline {
-            return Ok(());
+            return Intent::Wait;
         }
         let Some((target, actor)) = self.hostile_target(u.pos) else {
-            return Ok(());
+            return Intent::Wait;
         };
         if u.gun > 0 && self.sees(u.pos, actor.pos) {
-            self.hostile_fire(i, target, u)?;
-        } else if u.drive > 0 {
-            self.hostile_advance(i, u.pos, actor.pos)?;
+            return Intent::Shoot(target);
         }
-        Ok(())
+        let mut occupied = self.occupied(i);
+        occupied.remove(&actor.pos);
+        self.map
+            .board
+            .route(u.pos, actor.pos, &occupied)
+            .and_then(|r| r.steps.get(1).copied())
+            .filter(|p| *p != actor.pos && u.drive > 0)
+            .map_or(Intent::Wait, Intent::Step)
     }
 
     /// Prefer a visible squad member before the nearest uncertain contact.
@@ -160,42 +166,73 @@ impl Battle {
             .min_by_key(|(_, actor)| (!self.sees(pos, actor.pos), pos.planar(actor.pos)))
     }
 
-    /// Resolve one defender shot after a possible prepared reaction.
-    fn hostile_fire(&mut self, i: usize, target: usize, unit: Unit) -> Result<()> {
-        let chance = if unit.sensor == 0 { 30 } else { 65 };
+    fn eligible(&self, i: usize, target: usize) -> bool {
+        self.unit(i).is_some_and(|u| {
+            u.hp > 0
+                && u.gun > 0
+                && target < 4
+                && self
+                    .unit(target)
+                    .is_some_and(|a| a.hp > 0 && self.sees(u.pos, a.pos))
+        })
+    }
+    pub(super) fn resolve(&mut self, i: usize, intent: Intent) -> Result<()> {
+        let u = self.unit(i).ok_or("missing actor")?;
+        match intent {
+            Intent::Shoot(target) => self.resolve_shot(i, target, u)?,
+            Intent::Step(step) => self.resolve_step(i, step, u)?,
+            Intent::Wait => {}
+        }
+        if i == 6 {
+            self.finish();
+        }
+        self.checkpoint(Command::Defender(i, intent));
+        Ok(())
+    }
+
+    /// A disabled loader and a downed defender cannot execute an intent.
+    const fn defender_active(&self, i: usize, unit: Unit) -> bool {
+        unit.hp > 0 && (i != 6 || !self.offline)
+    }
+
+    /// Interrupt a shot before rechecking whether its target is still legal.
+    fn resolve_shot(&mut self, i: usize, target: usize, unit: Unit) -> Result<()> {
+        if !self.defender_active(i, unit) || !self.eligible(i, target) {
+            return Ok(());
+        }
         self.interrupt(i, unit.pos)?;
-        if self.unit(i).is_some_and(|enemy| enemy.hp > 0) {
-            self.fire(target, (24, 10, chance), Aim::Snap)?;
+        if self.eligible(i, target) {
+            let chance = if unit.sensor == 0 { 30 } else { 65 };
+            self.fire((i, target), (24, 10, chance), Aim::Snap)?;
         }
         Ok(())
     }
 
-    /// Move only to the next unoccupied route cell, then offer an interrupt.
-    fn hostile_advance(&mut self, i: usize, from: Pos, target: Pos) -> Result<()> {
-        let mut occupied = self.occupied(i);
-        occupied.remove(&target);
-        let next_cell = self
-            .map
-            .board
-            .route(from, target, &occupied)
-            .and_then(|path| path.steps.get(1).copied())
-            .filter(|step| *step != target);
-        if let Some(step) = next_cell {
-            self.edit(i, |enemy| enemy.pos = step);
-            self.interrupt(i, step)?;
+    /// Move one legal edge, then allow the prepared squad reaction.
+    fn resolve_step(&mut self, i: usize, step: Pos, unit: Unit) -> Result<()> {
+        let legal = unit.drive > 0 && self.map.board.can_step(unit.pos, step, &self.occupied(i));
+        if !self.defender_active(i, unit) || !legal {
+            return Ok(());
+        }
+        self.edit(i, |enemy| enemy.pos = step);
+        self.interrupt(i, step)
+    }
+    pub(super) fn begin(&mut self) {
+        self.prepare();
+        self.emit(Notice::Quiet);
+        self.checkpoint(Command::End);
+    }
+    /// Resolve one choice at a time so a recording can supply each order.
+    pub fn end(&mut self) -> Result<()> {
+        if self.status == Status::Live {
+            self.begin();
+            for i in 4..7 {
+                self.resolve(i, self.choose(i))?;
+            }
         }
         Ok(())
     }
-    /// End a turn once, including reactions, cooling and the ten-round deadline.
-    pub fn end(&mut self) -> Result<()> {
-        if self.status != Status::Live {
-            return Ok(());
-        }
-        self.prepare();
-        self.message = "No contact".into();
-        for i in 4..7 {
-            self.hostile(i)?;
-        }
+    fn finish(&mut self) {
         self.smoke = None;
         self.turn += 1;
         for i in 0..4 {
@@ -209,13 +246,11 @@ impl Battle {
         }
         if self.turn > 10 || !self.living().any(|(id, _)| id < 4) {
             self.status = Status::Lost;
-            self.cue = "lost";
-            self.message = "Extraction failed".into();
+            self.emit(Notice::Loss);
         } else if self.unit(self.selected).is_some_and(|u| u.hp == 0) {
             for i in 0..4 {
                 self.select(i);
             }
         }
-        Ok(())
     }
 }

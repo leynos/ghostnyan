@@ -5,11 +5,12 @@ mod battle;
 mod board;
 mod combat;
 mod district;
+mod feedback;
 mod hud;
 mod projection;
 mod travel;
 
-use battle::{Aim, Battle, Order};
+use battle::{Aim, Battle, Order, Utility};
 use board::Pos;
 use district::District;
 use travel::Travel;
@@ -83,7 +84,7 @@ impl Game {
         if let Some(device) = &mut self.audio {
             device.play(self.battle.cue)?;
         }
-        self.battle.cue = "";
+
         Ok(())
     }
 
@@ -92,6 +93,7 @@ impl Game {
         let id = self.battle.map.id;
         let seed = self.battle.map.seed;
         self.skip();
+        self.battle.notice = battle::Notice::Quiet;
         self.battle.cue = "select";
         match key {
             Key::Named(NamedKey::ArrowLeft) => {
@@ -104,15 +106,19 @@ impl Game {
                     self.execute(p)?;
                 }
             }
-            Key::Character(c) => self.character(c, id, seed)?,
+            Key::Character(c) => {
+                if !self.character(c, id, seed)? {
+                    return Ok(());
+                }
+            }
             _ => return Ok(()),
         }
         self.confirm = None;
         self.sound()
     }
 
-    /// Dispatch typed operation shortcuts while the main key path owns confirmation.
-    fn character(&mut self, c: &str, id: usize, seed: u32) -> Result<()> {
+    /// Apply a recognized character shortcut and report whether it was handled.
+    fn character(&mut self, c: &str, id: usize, seed: u32) -> Result<bool> {
         match c.to_lowercase().as_str() {
             "r" => self.restart(id, seed)?,
             "n" => self.restart(id, seed.wrapping_add(1))?,
@@ -134,9 +140,14 @@ impl Game {
             }
             "p" => self.battle.output = self.battle.output.next(),
             k @ ("1" | "2" | "3" | "4") => self.battle.select(k.parse::<usize>()? - 1),
-            action => self.battle.utility(action),
+            "g" => self.battle.utility(Utility::Guard),
+            "s" => self.battle.utility(Utility::Smoke),
+            "h" => self.battle.utility(Utility::Heal),
+            "l" => self.battle.utility(Utility::Reload),
+            "v" => self.battle.utility(Utility::Vent),
+            _ => return Ok(false),
         }
-        Ok(())
+        Ok(true)
     }
 
     /// Hit test the same projected foot positions used by the compositor.
@@ -185,11 +196,11 @@ impl Game {
     }
     fn execute(&mut self, p: Pos) -> Result<()> {
         self.skip();
-        if let Order::Walk(route) = self.battle.preview(p) {
+        if let Some(route) = self.battle.act(p)? {
             self.travel.start(&route, p);
         }
         self.hover = None;
-        self.battle.act(p)
+        Ok(())
     }
 
     /// Confirm on the second click. Selecting a friendly unit is immediate.
@@ -208,6 +219,7 @@ impl Game {
             self.confirm = None;
         } else {
             self.confirm = Some(pos);
+            self.battle.notice = battle::Notice::Quiet;
             self.battle.cue = "select";
         }
         self.sound()
@@ -256,6 +268,21 @@ pub(super) fn export(id: usize, seed: u32) -> Result<()> {
         "{}",
         projection::voxels(&District::generate(id, seed)?)
     )?;
+    Ok(())
+}
+
+/// Check a complete recorded extraction without graphics or audio.
+pub(super) fn verify_demo() -> Result<()> {
+    let mut b = Battle::new(District::generate(2, 0)?)?;
+    b.record();
+    b.select(2);
+    b.act(b.map.cache)?;
+    b.end()?;
+    b.act(district::EXIT)?;
+    let replay = b.tape.ok_or("missing recording")?.replay()?;
+    if replay.status != battle::Status::Won {
+        return Err("extraction failed".into());
+    }
     Ok(())
 }
 

@@ -273,7 +273,34 @@ fn layout(name: &str) -> Result<Scene> {
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let mut scene = match args.next().as_deref() {
+    let mode = args.next();
+    dispatch(mode.as_deref(), args)
+}
+
+/// Route a requested example mode without opening a display for replay checks.
+fn dispatch(mode: Option<&str>, args: impl ExactSizeIterator<Item = String>) -> Result<()> {
+    match mode {
+        Some("replay-check") => play::verify_demo(),
+        name => present(name, args),
+    }
+}
+
+#[cfg(test)]
+mod cli_tests {
+    //! Check the headless replay command at the example's dispatch boundary.
+
+    use super::dispatch;
+
+    #[test]
+    fn replay_check_exits_successfully() {
+        dispatch(Some("replay-check"), std::iter::empty())
+            .expect("the replay-check command should complete without a display");
+    }
+}
+
+/// Run an interactive viewer or export a requested frame.
+fn present(command: Option<&str>, mut args: impl ExactSizeIterator<Item = String>) -> Result<()> {
+    let mut scene = match command {
         Some(mode @ ("play" | "voxels")) => {
             let id = args.next().map_or(Ok(1), |v| v.parse())?;
             let seed = args.next().map_or(Ok(0), |v| v.parse())?;

@@ -1,8 +1,8 @@
 //! Fire modes and target selection shared by the order ribbon and resolution.
-use super::{Aim, Battle, Order, Unit};
+use super::{Aim, Battle, Order, Rejection, Unit};
 use crate::play::combat::damage;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::play) enum Weapon {
     Quiet,
     Standard,
@@ -84,19 +84,19 @@ impl Battle {
         }
     }
 
-    /// Check the rig, ammunition, component and available AP before geometry.
-    fn equipment_denial(&self, actor: Unit, mut enemy: Unit, cost: i32) -> Option<&'static str> {
+    /// Check rig, ammunition, component and AP before attack geometry.
+    fn equipment_denial(&self, actor: Unit, mut enemy: Unit, cost: i32) -> Option<Rejection> {
         if self.thermal_limit(actor) {
-            return Some("Thermal limit / P for pistol");
+            return Some(Rejection::Hot);
         }
         if self.output != Weapon::Baton && actor.rounds == 0 {
-            return Some("Reload first");
+            return Some(Rejection::Empty);
         }
         if *self.aim.pool(&mut enemy) == 0 {
-            return Some("Already disabled");
+            return Some(Rejection::Broken);
         }
         if actor.ap - actor.reserve < cost {
-            return Some("Insufficient AP");
+            return Some(Rejection::Ap);
         }
         None
     }
@@ -108,14 +108,14 @@ impl Battle {
     }
 
     /// Check the attack family's reach and line of sight.
-    fn geometry_denial(&self, actor: Unit, enemy: Unit) -> Option<&'static str> {
+    fn geometry_denial(&self, actor: Unit, enemy: Unit) -> Option<Rejection> {
         let contact = self.output == Weapon::Baton;
         let is_adjacent = actor.pos.planar(enemy.pos) == 1 && actor.pos.2 == enemy.pos.2;
         if contact && !is_adjacent {
-            return Some("Baton requires adjacent target");
+            return Some(Rejection::Reach);
         }
         if !contact && !self.sees(actor.pos, enemy.pos) {
-            return Some("No clear line of fire");
+            return Some(Rejection::Sight);
         }
         None
     }

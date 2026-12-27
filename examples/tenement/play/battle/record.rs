@@ -1,0 +1,156 @@
+//! Optional in-memory decision log. Playback never asks the original policy.
+use super::{
+    Aim,
+    Battle,
+    Cells,
+    District,
+    Intent,
+    Notice,
+    Pos,
+    Result,
+    Status,
+    Unit,
+    Utility,
+    Weapon,
+};
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Command {
+    Target(usize, Pos, Aim, Weapon),
+    Use(usize, Utility),
+    End,
+    Defender(usize, Intent),
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Frame {
+    command: Command,
+    units: [Option<Unit>; 7],
+    random: u32,
+    turn: i32,
+    status: Status,
+    offline: bool,
+    smoke: Option<Pos>,
+    cache: Pos,
+    residents: Cells,
+    events: Vec<Notice>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub(in crate::play) struct Tape {
+    mission: usize,
+    seed: u32,
+    length: usize,
+    pending: Vec<Notice>,
+    pub(super) frames: Vec<Frame>,
+}
+
+impl Battle {
+    /// Enable capture on a freshly deployed match.
+    pub fn record(&mut self) {
+        self.tape = Some(Tape {
+            mission: self.map.id,
+            seed: self.map.seed,
+            length: 0,
+            pending: Vec::new(),
+            frames: Vec::new(),
+        });
+    }
+
+    /// Publish every effect in order even when the UI shows only the last one.
+    pub(super) fn emit(&mut self, event: Notice) {
+        self.notice = event;
+        self.cue = event.sound();
+        if let Some(log) = &mut self.tape {
+            log.pending.push(event);
+        }
+    }
+
+    /// Only the recording path copies the seven slots and objective markers.
+    pub(super) fn checkpoint(&mut self, command: Command) {
+        if self.tape.is_none() {
+            return;
+        }
+        let units = std::array::from_fn(|i| self.unit(i));
+        if let Some(log) = &mut self.tape {
+            log.frames.push(Frame {
+                command,
+                units,
+                random: self.random,
+                turn: self.turn,
+                status: self.status,
+                offline: self.offline,
+                smoke: self.smoke,
+                cache: self.map.cache,
+                residents: self.rescues.clone(),
+                events: std::mem::take(&mut log.pending),
+            });
+            log.length += 1;
+        }
+    }
+
+    /// Drive the same validators during playback, including each defender slot.
+    fn playback(&mut self, command: Command) -> Result<()> {
+        match command {
+            Command::Target(i, p, aim, output) => {
+                self.select(i);
+                self.aim = aim;
+                self.output = output;
+                self.act(p)?;
+            }
+            Command::Use(i, key) => {
+                self.select(i);
+                self.utility(key);
+            }
+            Command::End => self.begin(),
+            Command::Defender(i, intent) => self.resolve(i, intent)?,
+        }
+        Ok(())
+    }
+}
+
+impl Tape {
+    /// Reject truncated or divergent traces at the earliest differing command.
+    pub fn replay(&self) -> Result<Battle> {
+        if self.length != self.frames.len() {
+            return Err("truncated recording".into());
+        }
+        let mut battle = Battle::new(District::generate(self.mission, self.seed)?)?;
+        battle.record();
+        for (n, frame) in self.frames.iter().enumerate() {
+            battle.playback(frame.command)?;
+            if battle.tape.as_ref().and_then(|t| t.frames.get(n)) != Some(frame) {
+                return Err(format!("replay diverged at decision {n}").into());
+            }
+        }
+        Ok(battle)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! Reject recordings whose length is valid but whose state was altered.
+
+    use super::{Battle, Command, District, Result};
+
+    #[test]
+    fn replay_rejects_same_length_divergence() -> Result<()> {
+        let mut battle = Battle::new(District::generate(2, 0)?)?;
+        battle.record();
+        battle.select(2);
+        battle.act(battle.map.cache)?;
+        let mut tape = battle.tape.take().ok_or("missing recording")?;
+        assert_eq!(tape.frames.len(), 1, "movement must record one decision");
+        assert!(
+            matches!(tape.frames[0].command, Command::Target(..)),
+            "the recorded decision should be movement"
+        );
+        tape.frames[0].turn += 1;
+        let error = tape.replay().err().ok_or("tampered replay should fail")?;
+        assert!(
+            error.to_string().contains("replay diverged"),
+            "a same-length state mismatch must fail frame comparison: {error}"
+        );
+        Ok(())
+    }
+}
