@@ -8,3 +8,13 @@ Feature: A squad shares one operation
     Given a wounded guard facing a reserved carbine
     When the guard commits a shot
     Then only the reaction consumes a roll
+
+  Scenario: Release a contested step
+    Given a guard and a shield sharing one approach
+    When the shield loses its drive before commitment
+    Then the guard can withdraw into the released tile
+
+  Scenario: Protect a contested approach during the hostile phase
+    Given a guard and a shield sharing one approach
+    When the defenders complete the contested phase
+    Then the shield keeps the contested tile

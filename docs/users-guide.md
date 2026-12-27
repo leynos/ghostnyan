@@ -554,3 +554,8 @@ the farthest visible shot scores 91, while a report scores 90. A defender with
 a disabled gun can choose to report instead. When offers have equal scores, the
 current order is shot, movement, report, then wait; lower target numbers or
 tile coordinates break ties within each action type.
+
+An online shield moves to protect a living rifle guard at 20 HP or less when
+the shield is mobile and more than one tile away. If both want the same tile,
+the shield takes priority. Disabling its drive can free the approach for the
+guard to retreat.

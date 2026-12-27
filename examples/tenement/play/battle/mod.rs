@@ -16,6 +16,7 @@ mod intel;
 mod model;
 mod record;
 mod tactics;
+mod team;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility};
 use record::{Command, Tape};
 

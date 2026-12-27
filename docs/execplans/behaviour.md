@@ -30,7 +30,7 @@ development headers. Keep logs under a dated scratch task.
 4. [x] Restrict targeting to local observations. Exercise sound, last known
    positions and explicit reports across a switchable link. Two worlds with the
    same observations must yield identical intentions.
-5. [ ] Coordinate reservations and support. Demonstrate two defenders
+5. [x] Coordinate reservations and support. Demonstrate two defenders
    contesting a destination and replanning when the winner can no longer move.
    Check exclusive claims and order independence.
 6. [ ] Bound tactical search, prune safely, and compare with exhaustive
@@ -95,3 +95,8 @@ The rescue regression exposed a lost sighting. Onyx saw a guard before reaching
 the first resident, then tried to cut across its corner on the second route.
 Retain observed blockers until the next hostile phase or confirmed death.
 Remembering a blocker grants no targeting information.
+
+The conflict fixture gives both defenders the only empty approach. Removing the
+shield drive between proposal and commitment restores the guard's retreat.
+Grants last one decision. Replaying the resulting order requires no persistent
+reservation state.

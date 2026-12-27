@@ -1,0 +1,174 @@
+//! Allocate exclusive steps for the remaining slots in one decision.
+//! The grant expires at commitment. Physical occupancy carries forward.
+use std::collections::BTreeMap;
+
+use super::{Battle, Intent, Pos, Result};
+
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
+struct Bid {
+    support: bool,
+    priority: std::cmp::Reverse<usize>,
+}
+
+#[derive(Default)]
+struct Claims(BTreeMap<Pos, Bid>);
+
+impl Claims {
+    fn submit(&mut self, p: Pos, bid: Bid) {
+        let old = self.0.entry(p).or_insert(bid);
+        *old = (*old).max(bid);
+    }
+
+    fn owns(&self, i: usize, p: Pos) -> bool { self.0.get(&p).is_some_and(|b| b.priority.0 == i) }
+}
+
+impl Battle {
+    /// A mobile shield closes the gap to an injured rifle guard.
+    pub(super) fn protect(&self, i: usize) -> Option<Pos> {
+        if i != 5 || self.offline {
+            return None;
+        }
+        let shield = self.unit(i)?;
+        let guard = self.unit(4)?;
+        (guard.hp > 0
+            && guard.hp <= 20
+            && shield.drive > 0
+            && shield.hp > 0
+            && shield.pos.planar(guard.pos) > 1)
+            .then_some(guard.pos)
+    }
+
+    fn bid(&self, i: usize) -> Bid {
+        Bid {
+            support: self.protect(i).is_some(),
+            priority: std::cmp::Reverse(i),
+        }
+    }
+
+    /// Recompute from current evidence after each commitment or cancellation.
+    pub(super) fn coordinated(&mut self, i: usize) -> Result<Intent> {
+        let first = self.choose(i)?;
+        let Intent::Step(p) = first else {
+            return Ok(first);
+        };
+        if self.offline {
+            return Ok(first);
+        }
+        let mut claims = Claims::default();
+        claims.submit(p, self.bid(i));
+        for other in i + 1..7 {
+            if let Intent::Step(q) = self.choose(other)? {
+                claims.submit(q, self.bid(other));
+            }
+        }
+        if claims.owns(i, p) {
+            return Ok(first);
+        }
+        Ok(self
+            .tactics
+            .candidates(i)
+            .filter(|(_, intent)| match intent {
+                Intent::Step(q) => !claims.0.contains_key(q),
+                _ => true,
+            })
+            .max_by_key(|(score, intent)| (*score, std::cmp::Reverse(*intent)))
+            .map_or(Intent::Wait, |(_, intent)| intent))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+    use rstest::rstest;
+
+    use super::{Battle, Bid, Claims, Pos};
+    use crate::{Result, play::district::District};
+
+    #[rstest]
+    #[case::dead(0, false)]
+    #[case::barely_alive(1, true)]
+    #[case::critical_limit(20, true)]
+    #[case::above_limit(21, false)]
+    fn protection_requires_a_living_critical_guard(
+        #[case] hp: i32,
+        #[case] expected: bool,
+    ) -> Result<()> {
+        let mut battle = Battle::new(District::generate(1, 0)?)?;
+        let guard = Pos(1, 0, 0);
+        battle.edit(4, |unit| {
+            unit.hp = hp;
+            unit.pos = guard;
+        });
+        battle.edit(5, |unit| unit.pos = Pos(3, 0, 0));
+        assert_eq!(
+            battle.protect(5),
+            expected.then_some(guard),
+            "shield support requires a living guard at or below 20 HP"
+        );
+        assert_eq!(battle.protect(4), None, "only the shield can protect");
+        Ok(())
+    }
+
+    #[rstest]
+    #[case::available(false, 75, 24, true)]
+    #[case::offline(true, 75, 24, false)]
+    #[case::dead_shield(false, 0, 24, false)]
+    #[case::broken_drive(false, 75, 0, false)]
+    #[case::minimum_positive(false, 1, 1, true)]
+    fn protection_requires_a_mobile_living_shield(
+        #[case] offline: bool,
+        #[case] hp: i32,
+        #[case] drive: i32,
+        #[case] expected: bool,
+    ) -> Result<()> {
+        let mut battle = Battle::new(District::generate(1, 0)?)?;
+        let guard = Pos(1, 0, 0);
+        battle.edit(4, |unit| {
+            unit.hp = 20;
+            unit.pos = guard;
+        });
+        battle.edit(5, |unit| {
+            unit.hp = hp;
+            unit.drive = drive;
+            unit.pos = Pos(3, 0, 0);
+        });
+        battle.offline = offline;
+        assert_eq!(
+            battle.protect(5),
+            expected.then_some(guard),
+            "shield support requires power, health, drive and separation"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn adjacent_shield_has_no_gap_to_close() -> Result<()> {
+        let mut battle = Battle::new(District::generate(1, 0)?)?;
+        battle.edit(4, |unit| {
+            unit.hp = 20;
+            unit.pos = Pos(1, 0, 0);
+        });
+        battle.edit(5, |unit| unit.pos = Pos(2, 0, 0));
+        assert_eq!(
+            battle.protect(5),
+            None,
+            "adjacent shield has no approach to close"
+        );
+        Ok(())
+    }
+
+    proptest! {
+        #[test]
+        fn grants_do_not_depend_on_arrival(order in any::<[u8;3]>(), support in any::<bool>()){
+            let p=Pos(1,1,0);
+            let mut slots=[4_usize,5,6];
+            slots.sort_by_key(|i|order[*i-4]);
+            let mut grants=Claims::default();
+            for i in slots{
+                grants.submit(p,Bid{support:support && i==5,priority:std::cmp::Reverse(i)});
+            }
+            prop_assert_eq!(slots.into_iter().filter(|&i|grants.owns(i,p)).count(),1);
+            let winner=if support{5}else{4};prop_assert!(grants.owns(winner,p),"priority must decide the winner");
+        }
+    }
+}
