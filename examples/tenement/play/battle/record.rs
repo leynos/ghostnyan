@@ -26,6 +26,8 @@ pub(super) enum Command {
 pub(super) struct Frame {
     command: Command,
     units: [Option<Unit>; 7],
+    seen: Cells,
+    contacts: [Option<super::intel::Contact>; 7],
     random: u32,
     turn: i32,
     status: Status,
@@ -75,6 +77,8 @@ impl Battle {
             log.frames.push(Frame {
                 command,
                 units,
+                seen: self.seen.clone(),
+                contacts: self.contacts,
                 random: self.random,
                 turn: self.turn,
                 status: self.status,

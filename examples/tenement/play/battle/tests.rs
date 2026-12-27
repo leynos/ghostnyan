@@ -108,6 +108,7 @@ fn retracted_winner() -> TestResult<()> {
     b.edit(4, |u| {
         u.gun = 0;
         u.drive = 0;
+        u.sensor = 0;
     });
     assert_eq!(b.choose(4)?, super::Intent::Wait, "stale shot must retract");
     Ok(())
@@ -156,3 +157,24 @@ fn stopped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 
 #[scenario(path="examples/tenement/play/extraction.feature",index=1,harness=BevyHarness,attributes=BevyAttributePolicy)]
 fn interruption() {}
+
+#[test]
+fn unseen_guard_is_not_a_target() -> TestResult<()> {
+    let mut b = Battle::new(District::generate(18, 0)?)?;
+    let hidden = Pos(-2, 3, 0);
+    b.edit(4, |u| u.pos = hidden);
+    b.smoke = Some(hidden);
+    assert!(!b.sees(super::CREW[0], hidden), "smoke must hide the guard");
+    assert!(
+        matches!(b.preview(hidden), Order::Walk(_)),
+        "preview must match an empty tile"
+    );
+    let before = b.unit(0);
+    assert!(b.act(hidden)?.is_none(), "the real guard blocks execution");
+    assert_eq!(
+        before,
+        b.unit(0),
+        "blocked route must leave position and AP intact"
+    );
+    Ok(())
+}

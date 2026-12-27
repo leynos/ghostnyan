@@ -536,3 +536,9 @@ select the location and seed. The command runs without a display, replays both
 sides and prints the outcome. Use `replay-check` for a short scripted
 extraction. In live play a wounded defender can withdraw from a visible
 operative. Destroying its drive blocks that option.
+
+Smoke and distance can hide a defender. A route through an unseen obstacle can
+fail on confirmation without spending AP. Loud shots can draw guards to the
+surrounding three-by-three area. A defender can spend its action reporting a
+sighting. Cutting the circuit stops further reports. Previous contacts remain
+useful for two more rounds.

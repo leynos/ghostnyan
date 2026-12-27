@@ -36,6 +36,7 @@ impl Battle {
                 Notice::Use(key)
             }
             Utility::Smoke if u.ap - u.reserve >= 20 && self.smoke.is_none() => {
+                self.remember();
                 self.smoke = Some(u.pos);
                 self.edit(i, |v| v.ap -= 20);
                 Notice::Use(key)
@@ -102,6 +103,7 @@ impl Battle {
                     self.fire((i, target), (24, 10, chance), Aim::Snap)?;
                 }
             }
+            Intent::Report(n) => self.report_to(i, n),
             Intent::Step(step)
                 if u.drive > 0 && self.map.board.can_step(u.pos, step, &self.occupied(i)) =>
             {
@@ -110,6 +112,7 @@ impl Battle {
             }
             _ => {}
         }
+        self.observe();
         if i == 6 {
             self.finish();
         }
@@ -118,6 +121,8 @@ impl Battle {
     }
     pub(super) fn begin(&mut self) {
         self.prepare();
+        self.seen.clear();
+        self.observe();
         self.emit(Notice::Quiet);
         self.checkpoint(Command::End);
     }
