@@ -81,32 +81,6 @@ impl Battle {
         }
         Ok(())
     }
-    fn choose(&self, i: usize) -> Intent {
-        let Some(u) = self.unit(i).filter(|u| u.hp > 0) else {
-            return Intent::Wait;
-        };
-        if i == 6 && self.offline {
-            return Intent::Wait;
-        }
-        let Some((target, actor)) = self
-            .living()
-            .filter(|(id, _)| *id < 4)
-            .min_by_key(|(_, a)| (!self.sees(u.pos, a.pos), u.pos.planar(a.pos)))
-        else {
-            return Intent::Wait;
-        };
-        if u.gun > 0 && self.sees(u.pos, actor.pos) {
-            return Intent::Shoot(target);
-        }
-        let mut occupied = self.occupied(i);
-        occupied.remove(&actor.pos);
-        self.map
-            .board
-            .route(u.pos, actor.pos, &occupied)
-            .and_then(|r| r.steps.get(1).copied())
-            .filter(|p| *p != actor.pos && u.drive > 0)
-            .map_or(Intent::Wait, Intent::Step)
-    }
     fn eligible(&self, i: usize, target: usize) -> bool {
         self.unit(i).is_some_and(|u| {
             u.hp > 0
@@ -152,7 +126,8 @@ impl Battle {
         if self.status == Status::Live {
             self.begin();
             for i in 4..7 {
-                self.resolve(i, self.choose(i))?;
+                let intent = self.choose(i)?;
+                self.resolve(i, intent)?;
             }
         }
         Ok(())

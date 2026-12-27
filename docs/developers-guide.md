@@ -500,3 +500,10 @@ loading external data.
 Run `cargo run --locked --example tenement -- replay-check` for a headless
 extraction and replay check. Success is silent. A divergent replay exits with
 an error. A recording is privileged debugging data.
+
+The tenement example owns one tactics circuit per battle. At each hostile
+decision, `battle/tactics.rs` updates the acting slot, integrates signed join
+results, and reads only that slot. Board edges supply legal neighbours to both
+routing and tactics. Use `play/matches.rs` for headless policy tests. The
+runner fixes the activation order and caps play at ten rounds. It uses the
+mission seed for deployment and rolls and has no policy randomness.
