@@ -507,3 +507,20 @@ loading external data.
 Run `cargo run --locked --example tenement -- replay-check` for a headless
 extraction and replay check. Success is silent. A divergent replay exits with
 an error. A recording is privileged debugging data.
+
+The private `ActionJoin` boundary connects `battle/tactics.rs` to
+[the eligibility operator](../examples/tenement/play/combat/eligibility/mod.rs).
+The battle retains the last successful inputs and the ordered output. The
+operator uses the actor and capability prefix of an ordered row to find the
+affected proposals. The [join identity](adrs/adr-0008-in-memory-dbsp.md)
+combines additions and retractions before any output changes. For example,
+removing a rifle on the same step as proposing a shot produces no new shot. Run
+`cargo test --locked --example tenement eligibility` to check the signed
+changes and the response to an inconsistent prior set.
+
+The tenement example owns one tactics circuit per battle. At each hostile
+decision, `battle/tactics.rs` updates the acting slot, integrates signed join
+results, and reads only that slot. Board edges supply legal neighbours to both
+routing and tactics. Use `play/matches.rs` for headless policy tests. The
+runner fixes the activation order and caps play at ten rounds. It uses the
+mission seed for deployment and rolls and has no policy randomness.

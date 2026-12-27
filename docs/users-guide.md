@@ -527,3 +527,12 @@ displays illustrate proposed gameplay. The film starts each operation with a
 portrait and a mission title. Skip to 4 seconds for the tenement, 12 for the
 exchange, 20 for the hospital, 28 for the foundry, 36 for the conservatory or
 44 for the market.
+
+### Watch the defenders decide
+
+Run `cargo run --locked --example tenement -- self-play 2 0` to send Copper
+after the objective while the squad reserves reaction fire. The two numbers
+select the location and seed. The command runs without a display, replays both
+sides and prints the outcome. Use `replay-check` for a short scripted
+extraction. In live play a wounded defender can withdraw from a visible
+operative. Destroying its drive blocks that option.

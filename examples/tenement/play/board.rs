@@ -55,7 +55,11 @@ impl Board {
     }
 
     /// Test diagonal clearance on both sides of a corner.
-    fn edges<'a>(&'a self, p: Pos, occupied: &'a Cells) -> impl Iterator<Item = (Pos, i32)> + 'a {
+    pub(super) fn edges<'a>(
+        &'a self,
+        p: Pos,
+        occupied: &'a Cells,
+    ) -> impl Iterator<Item = (Pos, i32)> + 'a {
         let clear = move |q: &Pos| self.floor.contains(q) && !occupied.contains(q);
         let Pos(x, y, z) = p;
         (-1..=1)

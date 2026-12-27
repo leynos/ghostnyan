@@ -7,6 +7,7 @@ mod combat;
 mod district;
 mod feedback;
 mod hud;
+pub(super) mod matches;
 mod travel;
 
 use battle::{Aim, Battle, Order, Utility};

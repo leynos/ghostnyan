@@ -237,6 +237,10 @@ fn main() -> Result<()> {
     let mode = args.next();
     match mode.as_deref() {
         Some("replay-check") => play::verify_demo(),
+        Some("self-play") => play::matches::report(
+            args.next().map_or(Ok(1), |v| v.parse())?,
+            args.next().map_or(Ok(0), |v| v.parse())?,
+        ),
         name => present(name, args),
     }
 }
