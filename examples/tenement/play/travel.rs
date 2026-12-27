@@ -34,6 +34,9 @@ impl Travel {
         }
     }
 
+    /// Show the departure point on a redraw before the first clock sample.
+    pub fn first(&self) -> Option<(i32, i32, i32)> { self.samples.front().copied() }
+
     /// Consume at most one sample per animation tick.
     pub fn next(&mut self) -> Option<(i32, i32, i32)> { self.samples.pop_front() }
 }

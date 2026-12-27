@@ -8,8 +8,9 @@ pub(super) enum Source {
     Noise,
 }
 
+/// Dated observer evidence retained for replay and typed presentation queries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Contact {
+pub(in crate::play) struct Contact {
     pos: Pos,
     turn: i32,
     source: Source,

@@ -175,13 +175,17 @@ impl Viewer {
             && let Presentation::Game(game) = &mut self.scene
         {
             game.pointer(position.cast(), window.inner_size());
+            window.request_redraw();
         }
     }
 
     /// Route a left click to the active presentation.
     fn left_click(&mut self) -> Result<()> {
-        if let Presentation::Game(game) = &mut self.scene {
+        if let Presentation::Game(game) = &mut self.scene
+            && let Some((window, _)) = &self.display
+        {
             game.click()?;
+            window.request_redraw();
         }
         let hit = match (&self.scene, self.pointer, &self.display) {
             (Presentation::Demo(_), Some(pointer), Some((window, _))) => {
@@ -281,6 +285,10 @@ fn main() -> Result<()> {
 fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Write) -> Result<()> {
     let mode = args.next();
     match mode.as_deref() {
+        Some("stage-film") => play::capture::stage(out, &mut std::io::stderr().lock()),
+        Some(name @ ("inference-film" | "trace")) => {
+            play::capture::inference(out, &mut std::io::stderr().lock(), name == "inference-film")
+        }
         Some("audit") => reports::audit(args.next().map_or(Ok(9), |v| v.parse())?, out),
         Some("audit-policy") => {
             let policy = args.next().ok_or("missing squad policy")?.parse()?;

@@ -176,6 +176,7 @@ def bracket(
     for i in (-1, 1):
         for j in (-1, 1):
             a, b = x + i * r, y + j * r
+            pen.line([(a - i * 17, b), (a, b), (a, b - j * 17)], colour + "44", 11)
             pen.line([(a - i * 17, b), (a, b), (a, b - j * 17)], colour, 4)
     width = lettering(text, 22, colour, True).width + 24
     left = x + r + 23 if x + r + width + 23 < 1420 else x - r - width - 23
@@ -192,10 +193,14 @@ def route(im, points, t, colour):
         if t < i:
             break
         end = tuple(a + (b - a) * ramp(t - i) for a, b in zip(p, q))
-        pen.line((p, end), INK, 9)
+        pen.line((p, end), INK, 10)
+        for width, alpha in ((21, "22"), (13, "44")):
+            pen.line((p, end), colour + alpha, width)
         pen.line((p, end), colour, 5)
         pen.circle(p, 6, colour)
+        pen.circle(end, 13, colour + "55")
         pen.circle(end, 7, colour)
+        pen.circle(end, 3, PAPER)
 
 
 @lru_cache

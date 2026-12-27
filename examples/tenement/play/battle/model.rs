@@ -81,6 +81,7 @@ pub(in crate::play) enum Notice {
     Quiet,
     Drop,
     Strike,
+    Swing,
     Moved(i32),
     Use(Utility),
     Denied(Rejection),

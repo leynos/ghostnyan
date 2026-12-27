@@ -362,3 +362,5 @@ fn shield_wins(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 
 #[scenario(path="examples/tenement/play/extraction.feature",index=3,harness=BevyHarness,attributes=BevyAttributePolicy)]
 fn coordinated_phase() {}
+
+mod impact;

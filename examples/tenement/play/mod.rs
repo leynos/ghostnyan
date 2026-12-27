@@ -3,6 +3,7 @@
 mod audio;
 mod battle;
 mod board;
+pub(super) mod capture;
 mod combat;
 mod district;
 mod feedback;
@@ -24,9 +25,19 @@ use crate::{Result, Scene};
 
 pub(super) const CANVAS: (u32, u32) = (1440, 980);
 
+/// Restarting a scene or ending the phase supersedes the prior impact.
+fn cancels_impact(key: &Key) -> bool {
+    match key {
+        Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight | NamedKey::Space) => true,
+        Key::Character(c) => matches!(c.to_lowercase().as_str(), "r" | "n"),
+        _ => false,
+    }
+}
+
 pub(super) struct Game {
     battle: Battle,
     scene: Scene,
+    feedback: hud::signals::Feedback,
     travel: Travel,
     moving: Option<(i32, i32, i32)>,
     last_tick: Option<usize>,
@@ -50,6 +61,7 @@ impl Game {
         Ok(Self {
             battle,
             scene,
+            feedback: hud::signals::Feedback::default(),
             travel: Travel::default(),
             moving: None,
             last_tick: None,
@@ -93,6 +105,7 @@ impl Game {
     pub fn key(&mut self, key: &Key) -> Result<()> {
         let id = self.battle.map.id;
         let seed = self.battle.map.seed;
+        let should_cancel_impact = cancels_impact(key);
         self.skip();
         self.battle.notice = battle::Notice::Quiet;
         self.battle.cue = "select";
@@ -114,6 +127,14 @@ impl Game {
             }
             _ => return Ok(()),
         }
+        self.finish_key(should_cancel_impact)
+    }
+
+    /// Retire an old impact only when the key committed a new action.
+    fn finish_key(&mut self, should_cancel_impact: bool) -> Result<()> {
+        if should_cancel_impact || matches!(self.battle.notice, battle::Notice::Use(_)) {
+            self.feedback.cancel();
+        }
         self.confirm = None;
         self.sound()
     }
@@ -121,6 +142,7 @@ impl Game {
     /// Apply a recognized character shortcut and report whether it was handled.
     fn character(&mut self, c: &str, id: usize, seed: u32) -> Result<bool> {
         match c.to_lowercase().as_str() {
+            "f" => self.feedback.reduced = !self.feedback.reduced,
             "r" => self.restart(id, seed)?,
             "n" => self.restart(id, seed.wrapping_add(1))?,
             "m" => {
@@ -197,8 +219,15 @@ impl Game {
     }
     fn execute(&mut self, p: Pos) -> Result<()> {
         self.skip();
-        if let Some(route) = self.battle.act(p)? {
+        if let Some(route) = self.battle.act(p)?
+            && !self.feedback.reduced
+        {
             self.travel.start(&route, p);
+            self.moving = self.travel.first();
+        }
+        if !matches!(self.battle.notice, battle::Notice::Denied(_)) {
+            self.feedback
+                .commit(p, self.battle.notice, self.last_tick.unwrap_or_default());
         }
         self.hover = None;
         Ok(())
@@ -210,25 +239,37 @@ impl Game {
             self.confirm = None;
             return Ok(());
         };
-        if self.confirm == Some(pos)
-            || matches!(
-                self.battle.preview(pos),
-                Order::Select(_) | Order::Denied(_)
-            )
-        {
-            self.execute(pos)?;
-            self.confirm = None;
-        } else {
-            self.confirm = Some(pos);
-            self.battle.notice = battle::Notice::Quiet;
-            self.battle.cue = "select";
+        match self.battle.preview(pos) {
+            Order::Select(_) => {
+                self.skip();
+                self.battle.act(pos)?;
+                self.feedback.cancel();
+                self.hover = None;
+                self.confirm = None;
+            }
+            Order::Denied(_) => self.confirm_order(pos)?,
+            _ if self.confirm == Some(pos) => self.confirm_order(pos)?,
+            _ => {
+                self.confirm = Some(pos);
+                self.battle.notice = battle::Notice::Quiet;
+                self.battle.cue = "select";
+            }
         }
         self.sound()
+    }
+
+    /// Consume the preview after executing or rejecting the confirmed target.
+    fn confirm_order(&mut self, pos: Pos) -> Result<()> {
+        self.execute(pos)?;
+        self.confirm = None;
+        Ok(())
     }
 
     /// Prepare a frame. Repeating tick 12 preserves its travel sample.
     pub fn prepare_frame(&mut self, tick: usize) -> Result<()> {
         if self.last_tick != Some(tick) {
+            self.feedback
+                .track(self.confirm.or(self.hover).map(|p| p.screen(self.pan)));
             self.moving = self.travel.next();
             self.last_tick = Some(tick);
         }

@@ -1,5 +1,6 @@
 //! Print-style operation masthead, on-map markers and contextual command ribbon.
 
+pub(super) mod signals;
 use ab_glyph::{Font, FontRef, ScaleFont, point};
 use image::{Pixel, Rgba, RgbaImage, imageops};
 use num_traits::ToPrimitive;
@@ -61,22 +62,17 @@ fn diamond(im: &mut RgbaImage, (x, y): (i32, i32), r: i32, c: Ink) {
     }
 }
 
-fn ring(im: &mut RgbaImage, pos: (i32, i32), colour: Ink) {
-    for r in 49..54 {
-        diamond(im, pos, r, colour);
-    }
-}
 impl Hud {
     /// Decode the same type and portraits used in the film.
     pub fn new() -> crate::Result<Self> {
         let title = FontRef::try_from_slice(include_bytes!(
-            "../../../tools/preview/media/Oswald_700Bold.ttf"
+            "../../../../tools/preview/media/Oswald_700Bold.ttf"
         ))?;
         let mono = FontRef::try_from_slice(include_bytes!(
-            "../../../tools/preview/media/DMMono_400Regular.ttf"
+            "../../../../tools/preview/media/DMMono_400Regular.ttf"
         ))?;
         let unit =
-            image::load_from_memory(include_bytes!("../../../tools/preview/media/unit.png"))?;
+            image::load_from_memory(include_bytes!("../../../../tools/preview/media/unit.png"))?;
         let faces = unit
             .resize_exact(540, 360, imageops::FilterType::Lanczos3)
             .to_rgba8();
@@ -205,7 +201,7 @@ impl Hud {
                 colour,
             );
             if i == b.selected {
-                ring(im, (x, y), GOLD);
+                signals::selected(im, (x, y));
             }
         }
         if let Some(p) = b.smoke {
@@ -219,7 +215,7 @@ impl Hud {
             return b.notice.text();
         };
         let xy = p.screen(g.pan);
-        diamond(im, xy, 50, PAPER);
+        signals::focus(im, g, xy);
         let prefix = if g.confirm.is_some() {
             "ENTER"
         } else {
@@ -229,9 +225,7 @@ impl Hud {
             Order::Select(i) => format!("Select {}", NAMES.get(i).unwrap_or(&"")),
             Order::Denied(reason) => reason.text().into(),
             Order::Walk(route) => {
-                for cell in &route.steps {
-                    ring(im, cell.screen(g.pan), GOLD);
-                }
+                signals::route(im, g, &route);
                 let ap = b.unit(b.selected).map_or(0, |u| u.ap - route.ap);
                 format!("{prefix}   MOVE   -{} AP    /   {ap} LEFT", route.ap)
             }
@@ -241,7 +235,7 @@ impl Hud {
                 chance,
             } => {
                 let name = NAMES.get(target).unwrap_or(&"");
-                ring(im, xy, RED);
+                signals::aim(im, g, xy);
                 let hp = b.unit(target).map_or(0, |mut u| *b.aim.pool(&mut u));
                 let hit = b.forecast(target);
                 format!("{prefix}  {name} {hp} HP  /  {chance}%  {hit} DMG  -{cost} AP")
@@ -348,7 +342,14 @@ impl Hud {
         } else {
             "OFF"
         };
-        self.text(im,((203,939),21,PAPER),&format!("LEFT / RIGHT   MISSION      N   NEW SEED      Q / E   PAN      R   RETRY      M   SOUND {sound}"));
+        self.text(
+            im,
+            ((203, 939), 21, PAPER),
+            &format!(
+                "LEFT/RIGHT MISSION   N SEED   Q/E PAN   R RETRY   M SOUND {sound}   F MOTION {}",
+                if g.feedback.reduced { "LOW" } else { "FULL" }
+            ),
+        );
         Ok(())
     }
 
@@ -357,6 +358,7 @@ impl Hud {
         let mut im = RgbaImage::new(super::CANVAS.0, super::CANVAS.1);
         imageops::replace(&mut im, frame, 0, 0);
         self.board(&mut im, g);
+        signals::impact(&mut im, g);
         let hint = Self::preview(&mut im, g);
         self.header(&mut im, &g.battle, g.pan);
         self.footer(&mut im, g, &hint)?;

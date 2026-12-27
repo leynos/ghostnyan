@@ -66,6 +66,7 @@ impl Notice {
                 };
             }
             Self::Strike => "Baton strike",
+            Self::Swing => "Baton  /  MISS",
             Self::Drop => "Package dropped",
         }
         .into()
