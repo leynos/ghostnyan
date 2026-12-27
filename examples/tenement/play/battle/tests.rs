@@ -225,3 +225,31 @@ fn released(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 
 #[scenario(path="examples/tenement/play/extraction.feature",index=2,harness=BevyHarness,attributes=BevyAttributePolicy)]
 fn coordination() {}
+
+#[test]
+fn replay_prefix() -> TestResult<()> {
+    let b = crate::play::matches::run(2, 0)?;
+    let log = b.tape.as_ref().ok_or("no tape")?;
+    let after = log.through(1)?;
+    let mut response = log.through(7)?;
+    assert_eq!(response.defender, Some(5), "first defender has acted");
+    assert!(
+        response.resolve(4, super::Intent::Wait).is_err(),
+        "cannot act twice"
+    );
+    assert!(
+        matches!(response.preview(super::EXIT), Order::Denied(_)),
+        "player cannot interrupt replay"
+    );
+    assert!(
+        after.unit(2).is_some_and(|u| u.cargo),
+        "decision one picks up the cache"
+    );
+    assert!(
+        log.through(log.frames.len() + 1).is_err(),
+        "missing frame cannot be replayed"
+    );
+    assert!(b.work.pruned > 0, "a legal shot should bound movement");
+    assert_eq!(b.work.regret, 0, "exact mode must match exhaustive search");
+    Ok(())
+}

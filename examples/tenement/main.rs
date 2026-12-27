@@ -236,6 +236,17 @@ fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let mode = args.next();
     match mode.as_deref() {
+        Some("audit") => play::matches::audit(args.next().map_or(Ok(9), |v| v.parse())?),
+        Some("review") => {
+            let id = args.next().ok_or("missing mission")?.parse()?;
+            let seed = args.next().ok_or("missing seed")?.parse()?;
+            let decision = args.next().ok_or("missing decision")?.parse()?;
+            let path = args.next().ok_or("missing output path")?;
+            play::matches::review(id, seed, decision)?
+                .draw(0)?
+                .save(path)?;
+            Ok(())
+        }
         Some("replay-check") => play::verify_demo(),
         Some("self-play") => play::matches::report(
             args.next().map_or(Ok(1), |v| v.parse())?,

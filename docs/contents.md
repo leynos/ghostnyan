@@ -44,6 +44,7 @@ documentation set.
 - [Play an operation](users-guide.md#play-a-tactical-operation).
 - [Author and check maps](developers-guide.md#playable-operations).
 - [Geometry and combat decision](adrs/adr-0001-operation-geometry.md).
+- [Defender decisions](adrs/adr-0002-defender-decisions.md).
 - [Playable prototype ExecPlan](execplans/tactics.md).
 
 ## Scene artwork

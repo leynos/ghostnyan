@@ -30,17 +30,24 @@ fn advance(b: &mut Battle, slot: usize, goal: Pos) -> Result<()> {
 /// Play one bounded mission. The policy never reads upcoming combat rolls.
 pub(super) fn run(id: usize, seed: u32) -> Result<Battle> {
     let mut b = Battle::new(District::generate(id, seed)?)?;
+    encounter(&mut b, 0)?;
+    let recording = b.tape.as_ref().ok_or("recording disabled")?;
+    recording.replay()?;
+    Ok(b)
+}
+
+fn encounter(b: &mut Battle, hold: i32) -> Result<()> {
     b.record();
     for _ in 0..10 {
         if b.status != Status::Live {
             break;
         }
-        squad(&mut b)?;
+        if b.turn > hold {
+            squad(b)?;
+        }
         b.end()?;
     }
-    let recording = b.tape.as_ref().ok_or("recording disabled")?;
-    recording.replay()?;
-    Ok(b)
+    Ok(())
 }
 
 fn squad(b: &mut Battle) -> Result<()> {
@@ -72,11 +79,68 @@ pub(crate) fn report(id: usize, seed: u32) -> Result<()> {
     let b = run(id, seed)?;
     writeln!(
         std::io::stdout().lock(),
-        "mission={id} seed={seed} status={:?} round={} replay=verified",
+        "mission={id} seed={seed} status={:?} round={} replay=verified work={:?}",
         b.status,
-        b.turn.min(10)
+        b.turn.min(10),
+        b.work
     )?;
     Ok(())
+}
+
+/// Compare bounded search against exhaustive continuations on the same evidence.
+pub(crate) fn audit(limit: usize) -> Result<()> {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    writeln!(
+        out,
+        concat!(
+            "mission,seed,budget,outcome,setup_us,play_us,replay_us,candidates,routes,",
+            "expanded,pruned,omitted,regret,hold,decisions"
+        )
+    )?;
+    for (id, hold) in (1..=29).flat_map(|i| [(i, 0), (i, 6)]) {
+        for seed in 0..3 {
+            let start = std::time::Instant::now();
+            let mut b = Battle::new(District::generate(id, seed)?)?;
+            b.budget = limit;
+            let setup = start.elapsed();
+            let play = std::time::Instant::now();
+            encounter(&mut b, hold)?;
+            let elapsed = play.elapsed();
+            let replay = std::time::Instant::now();
+            let tape = b.tape.as_ref().ok_or("no tape")?;
+            tape.replay()?;
+            let w = b.work;
+            writeln!(
+                out,
+                "{id},{seed},{limit},{:?},{},{},{},{},{},{},{},{},{},{hold},{}",
+                b.status,
+                setup.as_micros(),
+                elapsed.as_micros(),
+                replay.elapsed().as_micros(),
+                w.candidates,
+                w.routes,
+                w.expanded,
+                w.pruned,
+                w.omitted,
+                w.regret,
+                tape.len()
+            )?;
+        }
+    }
+    Ok(())
+}
+
+/// Reconstruct a selected decision in the regular game viewer.
+pub(crate) fn review(id: usize, seed: u32, decision: usize) -> Result<super::Game> {
+    let b = run(id, seed)?;
+    let recording = b.tape.as_ref().ok_or("recording disabled")?;
+    let mut game = super::Game::start(id, seed, false)?;
+    game.battle = recording.through(decision)?;
+    if let Some(u) = game.battle.unit(game.battle.selected) {
+        game.camera(u.pos.0)?;
+    }
+    Ok(game)
 }
 
 #[cfg(test)]
@@ -106,4 +170,23 @@ mod tests {
         }
         Ok(())
     }
+}
+
+#[test]
+fn delayed_extraction_replays() -> Result<()> {
+    let mut b = Battle::new(District::generate(1, 2)?)?;
+    b.budget = 0;
+    encounter(&mut b, 6)?;
+    let tape = b.tape.as_ref().ok_or("no recording")?;
+    assert!(
+        tape.len() >= 24,
+        "six rounds must include all defender slots"
+    );
+    assert_eq!(
+        tape.replay()?.status,
+        b.status,
+        "delayed replay must reach the same result"
+    );
+    assert_eq!(b.work.expanded, 0, "zero budget forbids expansion");
+    Ok(())
 }
