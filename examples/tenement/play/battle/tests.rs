@@ -12,7 +12,7 @@ fn compartment_hit(#[case] aim: Aim) -> Result<()> {
     b.aim = aim;
     let hp = b.unit(4).ok_or("guard")?.hp;
     let damage = b.forecast(4);
-    b.fire(4, (32, aim.armour(4), 100), aim)?;
+    b.fire((0, 4), (32, aim.armour(4), 100), aim)?;
     let mut guard = b.unit(4).ok_or("guard")?;
     assert_eq!(damage, 30, "preview should account for component armour");
     assert_eq!(*aim.pool(&mut guard), 0, "standard hit disables {aim:?}");
@@ -27,7 +27,7 @@ fn lock_and_contact() -> Result<()> {
     b.edit(4, |u| u.pos = target);
     b.edit(0, |u| u.heat = 82);
     b.act(target)?;
-    b.utility("v");
+    b.utility(crate::play::Utility::Vent);
     assert!(
         matches!(b.preview(target), Order::Denied(_)),
         "vent cannot bypass a lock"
@@ -56,12 +56,42 @@ fn reserved_points_cannot_cool() -> Result<()> {
         b.edit(i, |u| u.hp = 0);
     }
     b.edit(0, |u| u.heat = 80);
-    b.utility("g");
+    b.utility(crate::play::Utility::Guard);
     b.end()?;
     assert_eq!(
         b.unit(0).ok_or("scout")?.heat,
         45,
         "only 80 AP for rest, then passive cooling"
     );
+    Ok(())
+}
+
+#[test]
+fn replay_choices() -> Result<()> {
+    let mut b = Battle::new(District::generate(2, 0)?)?;
+    b.record();
+    b.select(2);
+    let route = b.act(b.map.cache)?.ok_or("accepted route missing")?;
+    assert_eq!(
+        route.steps.last(),
+        Some(&b.map.cache),
+        "animation should use the accepted path"
+    );
+    b.end()?;
+    b.act(super::EXIT)?;
+    let mut tape = b.tape.take().ok_or("missing recording")?;
+    assert_eq!(
+        tape.frames.len(),
+        6,
+        "move, phase boundary, three defenders and return"
+    );
+    let replay = tape.replay()?;
+    assert_eq!(
+        replay.status,
+        super::Status::Won,
+        "replay should reach extraction"
+    );
+    tape.frames.pop();
+    assert!(tape.replay().is_err(), "truncation must be detected");
     Ok(())
 }

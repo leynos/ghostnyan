@@ -1,8 +1,7 @@
 //! Fire modes and target selection shared by the order ribbon and resolution.
-use super::{Aim, Battle, Order, Unit};
-use crate::play::combat::damage;
+use super::{Aim, Battle, Order, Rejection, Unit, damage};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in crate::play) enum Weapon {
     Quiet,
     Standard,
@@ -71,23 +70,23 @@ impl Battle {
         };
         let (_, heat) = self.output.power();
         if heat > 0 && (actor.locked || actor.heat + heat > 100) {
-            return Order::Denied("Thermal limit / P for pistol");
+            return Order::Denied(Rejection::Hot);
         }
         let contact = self.output == Weapon::Baton;
         if !contact && actor.rounds == 0 {
-            return Order::Denied("Reload first");
+            return Order::Denied(Rejection::Empty);
         }
         if *self.aim.pool(&mut enemy) == 0 {
-            return Order::Denied("Already disabled");
+            return Order::Denied(Rejection::Broken);
         }
         if actor.ap - actor.reserve < cost {
-            return Order::Denied("Insufficient AP");
+            return Order::Denied(Rejection::Ap);
         }
         if contact && (actor.pos.planar(enemy.pos) != 1 || actor.pos.2 != enemy.pos.2) {
-            return Order::Denied("Baton requires adjacent target");
+            return Order::Denied(Rejection::Reach);
         }
         if !contact && !self.sees(actor.pos, enemy.pos) {
-            return Order::Denied("No clear line of fire");
+            return Order::Denied(Rejection::Sight);
         }
         let chance = 70 + bonus - if heat > 0 && actor.heat >= 80 { 10 } else { 0 };
         Order::Shoot {

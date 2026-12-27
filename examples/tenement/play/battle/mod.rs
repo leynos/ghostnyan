@@ -12,47 +12,14 @@ use super::{
 };
 use crate::Result;
 
-#[derive(Component, Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) struct Unit {
-    pub pos: Pos,
-    pub hp: i32,
-    pub heat: i32,
-    pub ap: i32,
-    pub gun: i32,
-    pub drive: i32,
-    pub sensor: i32,
-    pub reserve: i32,
-    pub kit: i32,
-    pub cargo: bool,
-    pub locked: bool,
-    pub rounds: i32,
-}
+mod model;
+mod record;
+pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility, damage};
+use record::{Command, Tape};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Status {
-    Live,
-    Won,
-    Lost,
-}
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Aim {
-    Snap,
-    Aimed,
-    Rifle,
-    Drive,
-    Sensor,
-}
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) enum Order {
-    Walk(Route),
-    Shoot {
-        target: usize,
-        cost: i32,
-        chance: i32,
-    },
-    Select(usize),
-    Denied(&'static str),
-}
+#[derive(Component)]
+struct Actor(Unit);
+
 pub(super) const NAMES: [&str; 7] = [
     "ONYX", "SILVER", "COPPER", "INDIGO", "MILITIA", "SHIELD", "LOADER",
 ];
@@ -70,8 +37,8 @@ pub(super) struct Battle {
     pub status: Status,
     pub smoke: Option<Pos>,
     pub offline: bool,
-    pub message: String,
-    pub cue: &'static str,
+    pub notice: Notice,
+    pub tape: Option<Tape>,
     random: u32,
 }
 
@@ -85,7 +52,7 @@ impl Battle {
             .enumerate()
             .map(|(i, pos)| {
                 world
-                    .spawn(Unit {
+                    .spawn(Actor(Unit {
                         pos,
                         hp: match i {
                             4 => 60,
@@ -103,7 +70,7 @@ impl Battle {
                         cargo: false,
                         locked: false,
                         rounds: 6,
-                    })
+                    }))
                     .id()
             })
             .collect();
@@ -126,21 +93,21 @@ impl Battle {
             status: Status::Live,
             smoke: None,
             offline: false,
-            message: "Secure the gold targets. Bring the package to EXIT.".into(),
-            cue: "ready",
+            notice: Notice::Ready,
+            tape: None,
         })
     }
 
     /// Read a squad slot. Dead units remain in the roster.
     pub fn unit(&self, i: usize) -> Option<Unit> {
-        self.world.get::<Unit>(*self.ids.get(i)?).copied()
+        self.world.get::<Actor>(*self.ids.get(i)?).map(|a| a.0)
     }
 
     fn edit(&mut self, i: usize, change: impl FnOnce(&mut Unit)) {
         if let Some(entity) = self.ids.get(i)
-            && let Some(mut unit) = self.world.get_mut::<Unit>(*entity)
+            && let Some(mut unit) = self.world.get_mut::<Actor>(*entity)
         {
-            change(&mut unit);
+            change(&mut unit.0);
         }
     }
     /// Iterate live actors in stable deployment order.
@@ -166,10 +133,10 @@ impl Battle {
     /// Preview without spending AP. Committing always revalidates the same order.
     pub fn preview(&self, p: Pos) -> Order {
         if self.status != Status::Live {
-            return Order::Denied("R to replay");
+            return Order::Denied(Rejection::Ended);
         }
         let Some(actor) = self.unit(self.selected) else {
-            return Order::Denied("Choose operative");
+            return Order::Denied(Rejection::Actor);
         };
         if let Some((i, unit)) = self.living().find(|(_, u)| u.pos == p) {
             return if i < 4 {
@@ -188,26 +155,28 @@ impl Battle {
                 }
                 route
             }) {
-            None => Order::Denied("Blocked"),
-            Some(path) if path.ap > actor.ap - actor.reserve => Order::Denied("Insufficient AP"),
+            None => Order::Denied(Rejection::Blocked),
+            Some(path) if path.ap > actor.ap - actor.reserve => Order::Denied(Rejection::Ap),
             Some(path) => Order::Walk(path),
         }
     }
 
     /// Apply a destination click or enemy target.
-    pub fn act(&mut self, p: Pos) -> Result<()> {
+    pub fn act(&mut self, p: Pos) -> Result<Option<Route>> {
         let i = self.selected;
-        self.cue = "select";
+        let command = Command::Target(i, p, self.aim, self.output);
         match self.preview(p) {
-            Order::Denied(reason) => self.message = reason.into(),
+            Order::Denied(reason) => self.emit(Notice::Denied(reason)),
             Order::Select(id) => self.select(id),
             Order::Walk(route) => {
                 self.edit(i, |u| {
                     u.pos = p;
                     u.ap -= route.ap;
                 });
-                self.message = format!("Moved  /  -{} AP", route.ap);
+                self.emit(Notice::Moved(route.ap));
                 self.arrive(p);
+                self.checkpoint(command);
+                return Ok(Some(route));
             }
             Order::Shoot {
                 target,
@@ -216,9 +185,13 @@ impl Battle {
             } => {
                 let weapon = self.output;
                 let (power, heat) = weapon.power();
-                self.fire(target, (power, self.aim.armour(target), chance), self.aim)?;
+                self.fire(
+                    (i, target),
+                    (power, self.aim.armour(target), chance),
+                    self.aim,
+                )?;
                 if weapon == Weapon::Baton {
-                    self.cue = "metal";
+                    self.emit(Notice::Strike);
                 }
                 self.edit(i, |u| {
                     u.ap -= cost;
@@ -228,7 +201,8 @@ impl Battle {
                 });
             }
         }
-        Ok(())
+        self.checkpoint(command);
+        Ok(None)
     }
     /// Selection never spends AP or advances the random stream.
     pub fn select(&mut self, i: usize) {
@@ -239,29 +213,25 @@ impl Battle {
     fn arrive(&mut self, p: Pos) {
         let i = self.selected;
         if self.rescues.remove(&p) {
-            self.message = "Resident escorted to safety".into();
-            self.cue = "metal";
+            self.emit(Notice::Rescue);
         }
         if p == self.map.cache && !self.living().any(|(_, u)| u.cargo) {
             self.edit(i, |u| u.cargo = true);
-            self.message = "Package secure  /  Return to EXIT".into();
-            self.cue = "pickup";
+            self.emit(Notice::Pickup);
         }
         if p == SWITCH && !self.offline {
             self.offline = true;
-            self.message = "Circuit cut  /  Loader offline".into();
-            self.cue = "metal";
+            self.emit(Notice::Offline);
         }
         if self.rescues.is_empty() && self.living().any(|(_, u)| u.cargo && u.pos == EXIT) {
             self.status = Status::Won;
-            self.cue = "clear";
-            self.message = "Extraction complete".into();
+            self.emit(Notice::Win);
         }
     }
 
     fn fire(
         &mut self,
-        target: usize,
+        (actor, target): (usize, usize),
         (power, armour, chance): (i32, i32, i32),
         aim: Aim,
     ) -> Result<()> {
@@ -269,32 +239,27 @@ impl Battle {
             .random
             .wrapping_mul(1_664_525)
             .wrapping_add(1_013_904_223);
-        let damage = self.circuit.resolve((
-            power,
-            armour,
-            4,
-            chance,
-            i32::try_from((next >> 12).rem_euclid(100))?,
-        ))?;
+        let roll = i32::try_from((next >> 12).rem_euclid(100))?;
+        let damage = self.circuit.resolve((power, armour, 4, chance, roll))?;
         self.random = next;
-        self.cue = "shot";
+
         self.edit(target, |u| {
             let part = aim.pool(u);
             *part = (*part - damage).max(0);
         });
-        let name = NAMES.get(target).ok_or("missing target")?;
-        self.message = if damage == 0 {
-            format!("{name}  /  MISS")
-        } else if !matches!(aim, Aim::Snap | Aim::Aimed) {
-            format!("{name}  /  {aim:?} hit for {damage}")
-        } else {
-            format!("{name}  /  -{damage} HP")
-        };
+        self.emit(Notice::Fire {
+            actor,
+            target,
+            aim,
+            damage,
+            roll,
+        });
         if let Some(u) = self.unit(target)
             && u.hp == 0
             && u.cargo
         {
             self.map.cache = u.pos;
+            self.emit(Notice::Drop);
             self.edit(target, |v| v.cargo = false);
         }
         Ok(())

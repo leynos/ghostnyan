@@ -478,3 +478,25 @@ the trailer's Audiogen recordings. The HUD uses the film's portrait sheet,
 Oswald and DM Mono, with licences in
 [the film media directory](../tools/preview/media/). No generation service runs
 during play.
+
+### Command recording and playback
+
+The [battle model](../examples/tenement/play/battle/model.rs) owns plain unit
+values, utility choices, rejection reasons and effects. A Bevy component wraps
+each unit. The controller translates keys to choices and the
+[feedback adapter](../examples/tenement/play/feedback.rs) chooses labels and
+sounds. Animation consumes the route returned by the committed move. A new
+click revalidates its destination.
+
+Call `Battle::record` at deployment to collect the ordered decisions and
+effects in an [in-memory tape](../examples/tenement/play/battle/record.rs). Its
+frame index gives the sequence. Playback checks exact post-command state and
+rolls and consumes recorded enemy choices without asking the AI. Keep
+recordings local to this build and bounded by the driving scenario. The
+disabled path skips snapshot construction. A recorder intended for persistent
+interchange will need an explicit format revision and input limits before
+loading external data.
+
+Run `cargo run --locked --example tenement -- replay-check` for a headless
+extraction and replay check. Success is silent. A divergent replay exits with
+an error. A recording is privileged debugging data.

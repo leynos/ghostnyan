@@ -2,7 +2,7 @@
 
 use dbsp::{CircuitHandle, OrdZSet, OutputHandle, RootCircuit, ZSetHandle};
 
-use crate::Result;
+use crate::{Result, play::battle::damage};
 
 /// Input fields are power, protection, penetration, chance and percentile roll.
 type Shot = (i32, i32, i32, i32, i32);
@@ -42,9 +42,4 @@ impl Ballistics {
             .next()
             .unwrap_or_default())
     }
-}
-
-/// Apply penetration before armour, e.g. 32 against 6 with 4 yields 30.
-pub(super) fn damage(power: i32, armour: i32, penetration: i32) -> i32 {
-    (power - (armour - penetration).max(0)).max(0)
 }
