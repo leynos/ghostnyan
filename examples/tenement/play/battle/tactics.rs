@@ -36,7 +36,7 @@ impl Tactics {
         Ok(())
     }
 
-    fn candidates(&self, i: usize) -> impl Iterator<Item = (i32, Intent)> + '_ {
+    pub(super) fn candidates(&self, i: usize) -> impl Iterator<Item = (i32, Intent)> + '_ {
         self.active
             .iter()
             .filter(move |r| r.0 == i)
@@ -108,6 +108,16 @@ impl Battle {
         let mut rows = BTreeSet::from([(i, 0, (0, 0, 0), 0)]);
         let visible = self.sightings(u.pos);
         let known = self.obstacles(i, &visible);
+        if let Some(ally) = self.protect(i) {
+            for (p, _) in self
+                .map
+                .board
+                .edges(u.pos, &known)
+                .filter(|(p, _)| p.planar(ally) < u.pos.planar(ally))
+            {
+                rows.insert((i, 2, (p.0, p.1, p.2), 130 - p.planar(ally)));
+            }
+        }
         if let Some(n) = self.recipient(i) {
             rows.insert((i, 3, (i32::try_from(n)?, 0, 0), 90));
         }

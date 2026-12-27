@@ -542,3 +542,7 @@ fail on confirmation without spending AP. Loud shots can draw guards to the
 surrounding three-by-three area. A defender can spend its action reporting a
 sighting. Cutting the circuit stops further reports. Previous contacts remain
 useful for two more rounds.
+
+An online shield moves to protect a wounded rifle guard. If both want the same
+tile, the shield takes priority. Disabling its drive can free the approach for
+the guard to retreat.
