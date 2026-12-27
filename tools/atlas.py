@@ -6,10 +6,10 @@
 """Build the campaign atlas from a compiled tenement example and a mission seed."""
 
 import argparse
-from io import BytesIO
 import json
-from pathlib import Path
 import subprocess
+from io import BytesIO
+from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -32,10 +32,13 @@ KEYS = {
 }
 
 
-def read(game, mission, seed):
+def read(game, mission, seed, mode="atlas"):
     """Reject a partial stream before writing a map."""
     raw = subprocess.run(
-        [game, "atlas", str(mission), str(seed)], capture_output=True, timeout=120
+        [game, mode, str(mission), str(seed)],
+        capture_output=True,
+        timeout=120,
+        check=False,
     )
     if raw.returncode:
         raise RuntimeError(raw.stderr.decode(errors="replace"))
@@ -56,7 +59,14 @@ def read(game, mission, seed):
         raise ValueError(f"Marker outside floor in {name}")
     return (
         im,
-        dict(id=mission, name=name, area=area, item=item, seed=seed, tiles=len(floor)),
+        {
+            "id": mission,
+            "name": name,
+            "area": area,
+            "item": item,
+            "seed": seed,
+            "tiles": len(floor),
+        },
         cells,
     )
 
@@ -158,6 +168,48 @@ def export(game, out, mission, seed):
     return meta
 
 
+def floor_plan(cells):
+    """Keep a common grid across cutaways so landings can be compared."""
+    im = Image.new("RGB", (1560, 1160), INK)
+    draw = ImageDraw.Draw(im)
+    for k, x, y, _, *_ in cells:
+        a, b = 780 + x * 50, 580 + y * 50
+        if k in KEYS:
+            glyph(draw, (a, b), k, 20)
+        else:
+            colour = "#2b4758" if k == "floor" else "#171e29"
+            draw.rectangle(
+                (a - 24, b - 24, a + 24, b + 24), fill=colour, outline="#476071"
+            )
+            if k == "blocked":
+                draw.line((a - 20, b + 20, a + 20, b - 20), fill="#697886", width=2)
+    return im
+
+
+def city(game, out, mission):
+    """Export one stage with a switchable floor index for the private atlas."""
+    decks = []
+    for level in range(3):
+        im, meta, cells = read(game, mission, level, "deck")
+        if not cells or any(c[3] != level for c in cells):
+            raise ValueError(f"Invalid section {mission}/{level}")
+        key = f"{mission:02}-{level}"
+        im.resize((2128, 1512), Image.Resampling.LANCZOS).save(
+            out / f"{key}-iso.webp", quality=83, method=4
+        )
+        floor_plan(cells).save(out / f"{key}-plan.png")
+        decks.append(
+            {
+                "tiles": meta["tiles"],
+                "width": im.width,
+                "height": im.height,
+                "pins": [(k, u, v) for k, _, _, _, u, v in cells if k in KEYS],
+            }
+        )
+    meta.update(tiles=sum(d["tiles"] for d in decks), decks=decks)
+    return meta
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
@@ -165,9 +217,21 @@ def main():
     parser.add_argument(
         "--game", type=Path, default=ROOT / "target/debug/examples/tenement"
     )
+    parser.add_argument(
+        "--city",
+        action="store_true",
+        help="Export three storeys per stage at seed zero",
+    )
     args = parser.parse_args()
+    if args.city and args.seed:
+        parser.error("--city requires seed zero")
     args.directory.mkdir(exist_ok=True, parents=True)
-    maps = [export(args.game, args.directory, i, args.seed) for i in range(1, 30)]
+    maps = [
+        city(args.game, args.directory, i)
+        if args.city
+        else export(args.game, args.directory, i, args.seed)
+        for i in range(1, 30)
+    ]
     (args.directory / "stages.json").write_text(
         json.dumps(maps, indent=2) + "\n", encoding="utf8"
     )

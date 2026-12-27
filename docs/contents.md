@@ -5,6 +5,9 @@ documentation set.
 
 ## Project guides
 
+- [Vertical stage expansion](execplans/vertical-stages.md) covers the full
+  campaign maps.
+
 - [User guide](users-guide.md) explains how to use the generated project and
   its public build and test commands.
 - [Developer guide](developers-guide.md) explains the local workflow and
