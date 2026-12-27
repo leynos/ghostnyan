@@ -163,7 +163,7 @@ impl Hud {
         if !b.offline {
             self.marker(im, SWITCH.screen(g.pan), ("POWER", GREEN));
         }
-        if !b.living().any(|(_, u)| u.cargo) {
+        if !b.observed().any(|(_, u)| u.cargo) {
             self.marker(im, b.map.cache.screen(g.pan), ("TAKE", GOLD));
         }
         for p in &b.rescues {
@@ -174,7 +174,7 @@ impl Hud {
     }
     fn health(&self, im: &mut RgbaImage, g: &Game) {
         let b = &g.battle;
-        for (i, u) in b.living() {
+        for (i, u) in b.observed() {
             let (mut x, mut y) = u.pos.screen(g.pan);
             if let Some((dx, dy, _)) = g.moving.filter(|_| i == b.selected) {
                 x += dx;
@@ -280,7 +280,7 @@ impl Hud {
     fn orders(&self, im: &mut RgbaImage, b: &Battle, hint: &str) {
         let order = if b.status != Status::Live {
             "OPERATION OVER".into()
-        } else if let Some((i, carrier)) = b.living().find(|(_, u)| u.cargo) {
+        } else if let Some((i, carrier)) = b.observed().find(|(_, u)| u.cargo) {
             if carrier.pos == EXIT {
                 "SAVE RESIDENTS".into()
             } else {
