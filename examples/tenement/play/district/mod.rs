@@ -1,4 +1,5 @@
 //! Seeded campaign layouts. Render stamps and navigation share one placement pass.
+mod towers;
 
 use super::board::{Board, Cells, LinkKind, Pos};
 use crate::Result;
@@ -10,6 +11,7 @@ pub(super) const SWITCH: Pos = Pos(0, 1, 0);
 
 pub(super) struct District {
     pub id: usize,
+    pub expanded: bool,
     pub seed: u32,
     pub name: &'static str,
     pub area: &'static str,
@@ -23,7 +25,7 @@ pub(super) struct District {
 impl District {
     /// Generate an operation. Seed zero keeps the first wing compact.
     pub fn generate(id: usize, seed: u32) -> Result<Self> {
-        let line = include_str!("venues")
+        let line = include_str!("../venues")
             .lines()
             .nth(id.checked_sub(1).ok_or("mission starts at 1")?)
             .ok_or("mission outside 1..29")?;
@@ -40,6 +42,7 @@ impl District {
         let extra = i32::try_from(seed.rem_euclid(3))? * 6;
         let mut plan = Self {
             id,
+            expanded: false,
             seed,
             name,
             area,
@@ -151,7 +154,7 @@ impl District {
 
     /// Apply authored changes after seeding. Refuse conflicts with protected cells.
     fn script(&mut self) -> Result<()> {
-        let row = include_str!("dressing")
+        let row = include_str!("../dressing")
             .lines()
             .filter(|s| !s.starts_with('#'))
             .nth(self.id - 1)
@@ -279,6 +282,9 @@ impl District {
 
     /// Anchor the shield and loader to the moving gallery.
     pub const fn hostiles(&self) -> [Pos; 3] {
+        if self.expanded {
+            return [Pos(-1, -2, 0), Pos(4, 2, 0), Pos(3, -7, 2)];
+        }
         let [guard, mut shield, mut loader] = HOSTILES;
         shield.0 += self.extra;
         loader.0 += self.extra;

@@ -345,6 +345,48 @@ fn upper_floor_covers_wall_cap() -> Result<()> {
     Ok(())
 }
 
+#[test]
+fn cutaway_dims_lower_context_and_clears_its_depth() -> Result<()> {
+    let lower_layout = "@district\nplank 0 0 -1";
+    let upper_layout = "@district\nplank 4 4 0";
+    let (lower, _) = assemble(lower_layout)?;
+    let (upper, upper_motion) = assemble(upper_layout)?;
+    let (combined, motion) = assemble(&format!("{lower_layout}\nplank 4 4 0"))?;
+    let background = Rgba([12, 13, 20, 255]);
+    let (lx, ly, lower_pixel) = lower
+        .enumerate_pixels()
+        .find(|(x, y, pixel)| **pixel != background && *upper.get_pixel(*x, *y) == background)
+        .ok_or("no exposed lower floor pixel")?;
+    let [r, g, b, _] = lower_pixel.0;
+    assert_eq!(
+        *combined.get_pixel(lx, ly),
+        Rgba([r / 2 + 4, g / 2 + 6, b / 2 + 13, 255]),
+        "the exposed lower storey must recede beneath the cut plane"
+    );
+    assert_eq!(
+        *motion.depth.get_pixel(lx, ly),
+        Luma([i64::MIN]),
+        "lower geometry must not occlude later actors"
+    );
+    let (ux, uy, upper_pixel) = upper
+        .enumerate_pixels()
+        .find(|(x, y, pixel)| {
+            **pixel != background && *upper_motion.depth.get_pixel(*x, *y) != Luma([i64::MIN])
+        })
+        .ok_or("no opaque active-floor pixel")?;
+    assert_eq!(
+        combined.get_pixel(ux, uy),
+        upper_pixel,
+        "the active floor must retain its full colour"
+    );
+    assert_eq!(
+        motion.depth.get_pixel(ux, uy),
+        upper_motion.depth.get_pixel(ux, uy),
+        "the active floor must retain depth for its actors"
+    );
+    Ok(())
+}
+
 #[rstest]
 #[case("guard", 865)]
 #[case("-guard", 570)]

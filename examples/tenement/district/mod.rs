@@ -106,7 +106,13 @@ impl<'map> Builder<'map> {
     /// Resolve the static scene once, including occlusion across storeys.
     fn bake(mut self) -> Result<(RgbaImage, Motion)> {
         self.pieces.sort_by_key(Piece::priority);
+        let mut previous = None;
         for piece in self.pieces {
+            let z = piece.priority().0;
+            if previous.is_some_and(|floor| floor < 0 && floor != z) {
+                recede(&mut self.base, &mut self.motion.depth);
+            }
+            previous = Some(z);
             let art = sprite(&mut self.atlas, piece.key())?;
             piece.paint(art, &mut self.base, &mut self.motion.depth);
         }
@@ -161,4 +167,18 @@ pub(super) fn assemble_at(map: &str, size: (u32, u32)) -> Result<(RgbaImage, Mot
         return Err("empty district".into());
     }
     builder.bake()
+}
+
+/// A cutaway retains context below the floor but cannot mask the active units.
+fn recede(base: &mut RgbaImage, depth: &mut Depth) {
+    depth.fill(i64::MIN);
+    for pixel in base.pixels_mut() {
+        let [r, g, b, _] = pixel.0;
+        *pixel = Rgba([
+            r.div_euclid(2) + 4,
+            g.div_euclid(2) + 6,
+            b.div_euclid(2) + 13,
+            255,
+        ]);
+    }
 }

@@ -644,3 +644,30 @@ signs mark squad deployment. Exclamation marks reveal defenders, including
 hidden ones. Use a separate output folder for another seed to preserve earlier
 images. The index in `stages.json` includes objectives, counts and marker
 positions in isometric image pixels.
+
+### Explore the full districts
+
+Run `cargo run --release --example tenement -- city 1 0` for No Hot Water.
+Replace 1 with a stage number through 29. For a headless view, append an output
+PNG path. The original `play` command still opens the compact encounters used
+in the films. The new layouts retain the ten-round prototype rules and the same
+squad and defenders. They have not been tuned for campaign difficulty.
+
+Existing launch commands require no migration. Select `city` when you want the
+larger three-storey maps; keep `play` for compact encounters and the earlier
+film fixtures.
+
+Use Q and E to pan left and right, W and D to pan up and down. Page Up and Page
+Down expose the next storey or cut away the one above. Home centres the
+selected operative. A dim floor below supplies context. Only the current floor
+accepts clicks. Switch floors and click a destination twice to confirm a route
+through a stair or ladder. The route price includes each ascent or descent.
+Only the current floor's route segment is highlighted. Movement across a cut
+plane resolves immediately. Retrieve the objective on the roof, then return to
+the ground exit. Left and right arrows change venues.
+
+Add `--city` to the atlas command above with seed zero and a separate output
+directory. Each stage has three isometric images and three overhead plans,
+numbered from zero at street level. The private operations atlas opens on the
+roof. Select Ground, Gallery or Roof to inspect the matching floor in either
+projection. Compact restores the original two-level reference.

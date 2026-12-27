@@ -669,3 +669,27 @@ obscured a squad member. Moving these towards the perimeter helped more than
 shrinking the entire kit. Check the hard footprint separately. A perfectly
 aligned illustration of a cabinet can still be walkable if its
 [dressing entry](../examples/tenement/play/dressing) lacks the blocking prefix.
+
+## Vertical districts
+
+For the 29 landmarks and eleven shared pieces, use a single low top-down
+isometric PixFlux object per request, facing south-east. Ask for a transparent
+background, detailed shading and desaturated industrial materials. Start with a
+concrete silhouette such as a rooftop wooden cistern on short steel legs.
+Include the stand in the description. A floating tank looks plausible in
+isolation and immediately wrong beside a stair.
+
+Choose square canvases divisible by four. A 145-pixel request failed, and 154
+pixels still failed the next validation step. A 152-pixel request worked. Keep
+a successful output by name and retry only the rejected jobs. Check decoding
+before marking the file complete. Trim transparent margins and fit within 110
+by 155 pixels without enlarging. Compare all assets on a dark contact sheet
+before using them. The generated forklift reads as a truck and the rocket ride
+resembles a car. Treat those as yard and amusement props. Use grid-aligned art
+for the walking surface and reserve the generated scaffold tower as solid
+equipment.
+
+The first gallery render left the bridge floating in black space. Dimmed lower
+floors, illuminated edge rails and the occasional support give the same plan a
+readable height. Check the lowest view too. A support that looks right under a
+bridge can land on a route downstairs.
