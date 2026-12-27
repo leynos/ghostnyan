@@ -515,3 +515,10 @@ stores the latest contact per defender and refreshes sight at phase entry and
 after each hostile order. A report consumes the sender's slot. Investigation
 can use remembered locations, while a shot requires current sight. Recordings
 include contacts and remain privileged.
+
+`battle/team.rs` compares bids for the remaining defenders only when a step
+needs a claim. A shield supporting a wounded guard wins, then lower slots win
+ties. A losing actor takes the best unclaimed alternative. Each grant expires
+when the call returns. The phase commits immediately, validates physical
+occupancy and recomputes before the next slot. No claims cross recording
+boundaries. Cutting power disables coordination.

@@ -131,7 +131,7 @@ impl Battle {
         if self.status == Status::Live {
             self.begin();
             for i in 4..7 {
-                let intent = self.choose(i)?;
+                let intent = self.coordinated(i)?;
                 self.resolve(i, intent)?;
             }
         }
