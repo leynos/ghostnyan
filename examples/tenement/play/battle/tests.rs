@@ -1,14 +1,14 @@
 //! Check resource accounting and compartment damage across phase boundaries.
 use rstest::rstest;
 
-use super::{Aim, Battle, District, Notice, Order, Pos, Result, Weapon};
+use super::{Aim, Battle, District, Notice, Order, Pos, Result as TestResult, Weapon};
 use crate::play::travel::Travel;
 
 #[rstest]
 #[case(Aim::Rifle)]
 #[case(Aim::Sensor)]
 #[case(Aim::Drive)]
-fn compartment_hit(#[case] aim: Aim) -> Result<()> {
+fn compartment_hit(#[case] aim: Aim) -> TestResult<()> {
     let mut b = Battle::new(District::generate(1, 0)?)?;
     b.aim = aim;
     let hp = b.unit(4).ok_or("guard")?.hp;
@@ -22,7 +22,7 @@ fn compartment_hit(#[case] aim: Aim) -> Result<()> {
 }
 
 #[test]
-fn lock_and_contact() -> Result<()> {
+fn lock_and_contact() -> TestResult<()> {
     let mut b = Battle::new(District::generate(1, 0)?)?;
     let target = Pos(-2, 3, 0);
     b.edit(4, |u| u.pos = target);
@@ -51,7 +51,7 @@ fn lock_and_contact() -> Result<()> {
 }
 
 #[test]
-fn reserved_points_cannot_cool() -> Result<()> {
+fn reserved_points_cannot_cool() -> TestResult<()> {
     let mut b = Battle::new(District::generate(1, 0)?)?;
     for i in 4..7 {
         b.edit(i, |u| u.hp = 0);
@@ -68,7 +68,7 @@ fn reserved_points_cannot_cool() -> Result<()> {
 }
 
 #[test]
-fn replay_choices() -> Result<()> {
+fn replay_choices() -> TestResult<()> {
     let mut b = Battle::new(District::generate(2, 0)?)?;
     b.record();
     b.select(2);
@@ -114,7 +114,7 @@ fn replay_choices() -> Result<()> {
 }
 
 #[test]
-fn carrier_drop_preserves_shot_cue() -> Result<()> {
+fn carrier_drop_preserves_shot_cue() -> TestResult<()> {
     let mut battle = Battle::new(District::generate(1, 0)?)?;
     battle.record();
     battle.edit(4, |unit| {
@@ -138,3 +138,64 @@ fn carrier_drop_preserves_shot_cue() -> Result<()> {
     );
     Ok(())
 }
+
+#[test]
+fn retracted_winner() -> TestResult<()> {
+    let mut b = Battle::new(District::generate(1, 0)?)?;
+    b.edit(4, |u| u.pos = Pos(-2, 3, 0));
+    assert_eq!(
+        b.choose(4)?,
+        super::Intent::Shoot(0),
+        "visible target should win"
+    );
+    b.edit(4, |u| {
+        u.gun = 0;
+        u.drive = 0;
+    });
+    assert_eq!(b.choose(4)?, super::Intent::Wait, "stale shot must retract");
+    Ok(())
+}
+
+use rstest_bdd_harness_bevy::{BevyAttributePolicy, BevyHarness, BevyScenario};
+use rstest_bdd_macros::{given, scenario, then, when};
+
+#[given("a wounded guard facing a reserved carbine")]
+fn ambush(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    let mut b = Battle::new(District::generate(1, 0).expect("map")).expect("deployment");
+    b.edit(4, |u| {
+        u.hp = 1;
+        u.drive = 0;
+        u.pos = Pos(-2, 3, 0);
+    });
+    for i in 5..7 {
+        b.edit(i, |u| u.hp = 0);
+    }
+    b.utility(super::Utility::Guard);
+    assert_eq!(
+        b.choose(4).expect("decision"),
+        super::Intent::Shoot(0),
+        "must attempt to shoot"
+    );
+    scenario.with_world(|w| w.insert_non_send(b));
+}
+
+#[when("the guard commits a shot")]
+fn engage(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    scenario.with_world(|w| w.non_send_mut::<Battle>().end().expect("resolve"));
+}
+
+#[then("only the reaction consumes a roll")]
+fn stopped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    scenario.with_world(|w| {
+        let b = w.non_send::<Battle>();
+        assert_eq!(b.unit(4).map(|u| u.hp), Some(0), "snapshot should kill");
+        assert_eq!(
+            b.random, 1_013_904_223,
+            "the cancelled shot must never roll"
+        );
+        assert_eq!(b.unit(0).map(|u| u.rounds), Some(5), "reserve fires once");
+    });
+}
+
+#[scenario(path="examples/tenement/play/extraction.feature",index=1,harness=BevyHarness,attributes=BevyAttributePolicy)]
+fn interruption() {}

@@ -4,7 +4,7 @@ Feature: A squad shares one operation
     When the scout takes the package and returns
     Then the operation ends in extraction
 
-  Scenario: Extract through the visible controls
-    Given the housing estate is open in the game
-    When the scout confirms the package and exit on the map
-    Then the game reports extraction
+  Scenario: Interrupt a committed attack
+    Given a wounded guard facing a reserved carbine
+    When the guard commits a shot
+    Then only the reaction consumes a roll

@@ -284,7 +284,7 @@ fn escaped_with_controls(#[from(rstest_bdd_harness_context)] scenario: &BevyScen
     });
 }
 
-#[scenario(path="examples/tenement/play/extraction.feature",index=1,harness=BevyHarness,attributes=BevyAttributePolicy)]
+#[scenario(path="examples/tenement/play/controls.feature",index=0,harness=BevyHarness,attributes=BevyAttributePolicy)]
 fn extraction_with_controls() {}
 
 #[test]

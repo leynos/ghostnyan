@@ -23,7 +23,7 @@ development headers. Keep logs under a dated scratch task.
 2. [x] Extract domain commands, read models and optional recording at the
    boundary. Compare a headless extraction with the existing Bevy scenario.
    Preserve the outcome, AP, heat, rolls and order. Demonstrate replay.
-3. [ ] Drive live hostile actions with DBSP facts and deterministic ranking.
+3. [x] Drive live hostile actions with DBSP facts and deterministic ranking.
    Compare every incremental update with a reference evaluator on generated
    histories. Run a seeded player policy against defenders through the same
    commands and reproduce its trace.
@@ -81,3 +81,8 @@ boundary. Exact slot snapshots replace a digest for seven units. This avoids
 collisions and does no snapshot work during ordinary play. The headless replay
 check covers all three opponent decisions and returns the accepted route to the
 renderer.
+
+The reactive policy joins equipment to observer-specific proposals. The
+prototype has three hostile slots, so each refresh replaces just one slot's
+facts. The reference scan checks the entire materialized relation after
+arbitrary updates. Four seeded encounters compare every frame on repeat runs.

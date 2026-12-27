@@ -278,9 +278,13 @@ fn main() -> Result<()> {
 }
 
 /// Route a requested example mode without opening a display for replay checks.
-fn dispatch(mode: Option<&str>, args: impl ExactSizeIterator<Item = String>) -> Result<()> {
+fn dispatch(mode: Option<&str>, mut args: impl ExactSizeIterator<Item = String>) -> Result<()> {
     match mode {
         Some("replay-check") => play::verify_demo(),
+        Some("self-play") => play::matches::report(
+            args.next().map_or(Ok(1), |v| v.parse())?,
+            args.next().map_or(Ok(0), |v| v.parse())?,
+        ),
         name => present(name, args),
     }
 }
