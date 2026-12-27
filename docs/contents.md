@@ -38,6 +38,9 @@ documentation set.
 
 ## Tactical prototype
 
+- [DBSP behaviour proposal](rfcs/rfc-0001-dbsp-behaviour.md) covers
+  perception, decisions, pruning and self-play.
+- [Behaviour ExecPlan](execplans/behaviour.md) sequences the gameplay stack.
 - [Play an operation](users-guide.md#play-a-tactical-operation).
 - [Author and check maps](developers-guide.md#playable-operations).
 - [Geometry and combat decision](adrs/adr-0001-operation-geometry.md).
