@@ -1,5 +1,6 @@
 //! Validated orders and phase resolution over Bevy components.
 
+mod access;
 mod attack;
 mod facing;
 pub(super) use facing::{Bearing, Spin, Turn};
@@ -163,6 +164,16 @@ impl Battle {
                 .is_none_or(|p| p.2 != b.2 || (p.planar(b) > 1 && p.planar(a) > 1))
     }
 
+    /// Require a living squad member with control, e.g. before a stationary order.
+    pub(super) fn operative(&self) -> std::result::Result<Unit, Rejection> {
+        if self.status != Status::Live || self.defender.is_some() {
+            return Err(Rejection::Ended);
+        }
+        self.unit(self.selected)
+            .filter(|u| self.selected < 4 && u.hp > 0)
+            .ok_or(Rejection::Actor)
+    }
+
     /// Preview without spending AP. Committing always revalidates the same order.
     pub fn preview(&self, p: Pos) -> Order {
         if self.status != Status::Live || self.defender.is_some() {
@@ -178,20 +189,24 @@ impl Battle {
                 self.attack_preview(actor, i, unit)
             };
         }
-        match self
+        self.walk_preview(actor, p)
+            .map_or_else(Order::Denied, Order::Walk)
+    }
+
+    /// Price movement independently of clicking a target, e.g. climbing past a guard.
+    fn walk_preview(&self, actor: Unit, p: Pos) -> std::result::Result<Route, Rejection> {
+        let mut route = self
             .map
             .board
             .route(actor.pos, p, &self.known(self.selected))
-            .map(|mut route| {
-                if p == SWITCH && !self.offline {
-                    route.ap += 40;
-                }
-                route
-            }) {
-            None => Order::Denied(Rejection::Blocked),
-            Some(path) if path.ap > actor.ap - actor.reserve => Order::Denied(Rejection::Ap),
-            Some(path) => Order::Walk(path),
+            .ok_or(Rejection::Blocked)?;
+        if p == SWITCH && !self.offline {
+            route.ap += 40;
         }
+        if route.ap > actor.ap - actor.reserve {
+            return Err(Rejection::Ap);
+        }
+        Ok(route)
     }
 
     /// Apply a destination click or enemy target.
@@ -330,3 +345,6 @@ mod facing_tests;
 
 #[cfg(test)]
 mod compass_tests;
+
+#[cfg(test)]
+mod manual_door_tests;

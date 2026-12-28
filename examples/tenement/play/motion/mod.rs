@@ -141,6 +141,9 @@ impl Playback {
                     self.walk(stride::Walker { sight, slot: i }, &path, partitions);
                 }
                 Action::Attack(exchange) => self.attack(&sight, exchange),
+                Action::Handle(i, Notice::Door(order)) => {
+                    self.handle_door(stride::Walker { sight, slot: i }, order);
+                }
                 Action::Handle(i, Notice::Turned(turn)) => {
                     self.pivot(sight, i, turn);
                 }

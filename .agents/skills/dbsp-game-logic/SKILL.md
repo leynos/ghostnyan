@@ -29,8 +29,9 @@ boundary, changing facts, resulting order, and who may learn the outcome.
 ## Follow one decision through Ghost Nyan
 
 Paths below start at `examples/tenement/play/`. Read
-[ADR 0002](../../../docs/adrs/adr-0002-defender-decisions.md) and the
-[portable evaluator amendment](../../../docs/adrs/adr-0006-portable-action-evaluation.md)
+[ADR 0002](../../../docs/adrs/adr-0002-defender-decisions.md), the
+[portable evaluator amendment](../../../docs/adrs/adr-0006-portable-action-evaluation.md),
+and the [in-memory operators](../../../docs/adrs/adr-0008-in-memory-dbsp.md)
 before changing the boundary.
 
 1. Identify current sightings, friendly blockers, remembered contacts, and
@@ -60,7 +61,7 @@ offers or suppressing duplicates.
 From the repository root on Unix, run the relevant comparisons.
 
 ```sh
-cargo test --locked --lib --features dbsp -- play::combat::tests
+cargo test --locked --lib --features dbsp -- play::combat
 cargo test --locked --lib --features dbsp -- play::battle::tactics
 cargo test --locked --lib --features dbsp -- fire_control
 cargo test --locked --lib --no-default-features -- fire_control

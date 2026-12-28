@@ -51,7 +51,7 @@ compact and omits build output such as `target/`.
 │   ├── lib.rs
 │   ├── main.rs
 │   ├── profile/
-│   └── window.rs
+│   └── window/
 ├── tests/
 │   ├── campaign-window.sh
 │   └── campaign.orders
@@ -120,7 +120,8 @@ compact and omits build output such as `target/`.
 - `src/lib.rs` connects the player and workshop to one game implementation.
 - `src/main.rs` starts the illustrated campaign.
 - `src/profile/` owns settings, progress, versioned storage and its tests.
-- `src/window.rs` presents both callers in the same pixels window.
+- `src/window/` presents both callers in the same pixels window. Its
+  `mouse.rs` routes native buttons and wheel events.
 - `examples/tenement/` holds the workshop entrypoint and commands, embedded
   art, authored maps, simulation, rendering and behavioural tests.
 - `examples/tenement/play/campaign/` handles menus, briefings and results.

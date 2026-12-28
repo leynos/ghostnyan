@@ -87,6 +87,36 @@ fn fire_control(#[case] roll: i32, #[case] expected: i32) {
     );
 }
 
+#[rstest]
+#[case::miss(0, 0, 2)]
+#[case::threshold(70, 70, 6)]
+#[case::absorbed(100, 99, 80)]
+fn fire_control_forgets_hits_between_steps(
+    #[case] chance: i32,
+    #[case] roll: i32,
+    #[case] armour: i32,
+) {
+    let circuit = Ballistics::new().expect("construct firing circuit");
+    let hit = (32, 6, 4, 70, 69);
+    assert_eq!(
+        circuit.resolve(hit).expect("resolve the reference shot"),
+        30,
+        "prime the circuit with a hit"
+    );
+    assert_eq!(
+        circuit
+            .resolve((32, armour, 4, chance, roll))
+            .expect("resolve the intervening shot"),
+        0,
+        "a miss or absorbed hit cannot repeat the previous damage"
+    );
+    assert_eq!(
+        circuit.resolve(hit).expect("resolve the reference shot"),
+        30,
+        "repeat hits are distinct events"
+    );
+}
+
 #[test]
 fn reserve_and_preview() {
     let mut b = Battle::new(District::generate(1, 0).expect("generate compact map"))

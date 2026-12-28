@@ -49,7 +49,7 @@ throughout. It cannot demonstrate the retraction of an existing offer.
 ## Measure the right interval
 
 Build once per feature selection and record the executable identity, host,
-worker count, and workload. Separate cold deployment, generation of facts, the
+evaluator, and workload. Separate cold deployment, generation of facts, the
 join and consolidation, ranking, and commit. Feed identical histories to the
 two evaluators and establish result equality before timing. Include unchanged,
 sparse, and wholesale updates. Report sample count, median, tail, and input
@@ -58,4 +58,5 @@ cardinalities. Time enough repetitions to exceed timer resolution.
 `audit 9` measures a compact encounter with recording and exhaustive audit.
 Playback omits planning. Subtracting these times cannot isolate DBSP cost. A
 comparison of Windows direct evaluation and Unix DBSP also changes the
-platform. Keep measurements separate from extrapolations.
+platform. Earlier Feldera timings describe the old implementation. Keep
+measurements separate from extrapolations.

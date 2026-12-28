@@ -1,5 +1,9 @@
 //! Shared pixels window for the campaign, tactical viewer and scene workshop.
 
+mod mouse;
+#[cfg(target_os = "linux")]
+mod x11;
+
 use std::{
     error::Error,
     sync::Arc,
@@ -10,7 +14,7 @@ use pixels::{Pixels, SurfaceTexture};
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalSize,
-    event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
+    event::{ElementState, MouseButton, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
     keyboard::{Key, NamedKey},
     window::{Window, WindowId},
@@ -48,39 +52,6 @@ impl Presentation {
             Self::Single(_) => (),
         }
         Ok(false)
-    }
-
-    /// Route battlefield gestures only to a live map.
-    fn gestures(&mut self, button: MouseButton, state: ElementState, at: Option<(i32, i32)>) {
-        let live = match self {
-            Self::Game(game) => Some(game.as_mut()),
-            Self::Campaign(app) => app.live_mut(),
-            _ => None,
-        };
-        let Some(game) = live else {
-            return;
-        };
-        match (button, state) {
-            (MouseButton::Middle, ElementState::Pressed) => game.middle(at),
-            (MouseButton::Middle, ElementState::Released) => game.middle(None),
-            (MouseButton::Right, ElementState::Pressed) if matches!(at, Some((_, 76..748))) => {
-                game.right_click();
-            }
-            _ => (),
-        }
-    }
-
-    /// Read vertical wheel travel once, ignoring sideways trackpad gestures.
-    fn wheel(&mut self, delta: &MouseScrollDelta) {
-        let vertical = match delta {
-            MouseScrollDelta::LineDelta(_, v) => v.partial_cmp(&0.0),
-            MouseScrollDelta::PixelDelta(p) => p.y.partial_cmp(&0.0),
-        };
-        if let Self::Campaign(app) = self
-            && let Some(direction) = vertical.filter(|order| !order.is_eq())
-        {
-            app.scroll(direction.is_lt());
-        }
     }
 
     /// Keep the workshop shortcuts outside the campaign input path.
@@ -132,6 +103,8 @@ impl Presentation {
 
 struct Viewer {
     scene: Presentation,
+    #[cfg(target_os = "linux")]
+    release: x11::WheelRelease,
     pointer: Option<(i32, i32)>,
     display: Option<(Arc<Window>, Pixels<'static>)>,
     error: Option<Box<dyn Error>>,
@@ -175,6 +148,10 @@ impl Viewer {
 
     /// Forward drawable window changes to pixels.
     fn handle(&mut self, events: &ActiveEventLoop, event: &WindowEvent) -> Result<()> {
+        #[cfg(target_os = "linux")]
+        if self.release.duplicates(event) {
+            return Ok(());
+        }
         let Some((window, pixels)) = &mut self.display else {
             return Ok(());
         };
@@ -207,8 +184,8 @@ impl Viewer {
                 self.scene.point(None);
                 window.request_redraw();
             }
-            WindowEvent::MouseWheel { delta, .. } => {
-                self.scene.wheel(delta);
+            WindowEvent::MouseWheel { delta, phase, .. } => {
+                self.scene.scroll(delta, *phase);
                 window.request_redraw();
             }
             WindowEvent::MouseInput {
@@ -224,7 +201,7 @@ impl Viewer {
                 window.request_redraw();
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                self.scene.gestures(*button, *state, self.pointer);
+                self.scene.gestures(*button, *state, self.pointer)?;
                 window.request_redraw();
             }
             WindowEvent::KeyboardInput { event: key, .. }
@@ -242,6 +219,20 @@ impl Viewer {
 }
 
 impl ApplicationHandler for Viewer {
+    #[cfg(target_os = "linux")]
+    fn device_event(
+        &mut self,
+        events: &ActiveEventLoop,
+        id: winit::event::DeviceId,
+        event: winit::event::DeviceEvent,
+    ) {
+        use winit::platform::x11::ActiveEventLoopExtX11;
+
+        if events.is_x11() {
+            self.release.observe(id, &event);
+        }
+    }
+
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if let Err(error) = self.open(events) {
             self.error = Some(error);
@@ -275,6 +266,8 @@ impl ApplicationHandler for Viewer {
 pub(crate) fn show(scene: Presentation) -> Result<()> {
     let mut viewer = Viewer {
         scene,
+        #[cfg(target_os = "linux")]
+        release: x11::WheelRelease::default(),
         pointer: None,
         display: None,
         error: None,
@@ -337,3 +330,6 @@ mod tests {
         assert_eq!(actual, expected, "WSLg display choice with {overrides:?}");
     }
 }
+
+#[cfg(test)]
+mod mouse_tests;

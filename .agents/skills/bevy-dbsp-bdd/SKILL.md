@@ -33,7 +33,7 @@ nothing.
    initial phase in the fixture. A compact `District::generate` and expanded
    `District::tower` are different deployments even with the same numbers.
 3. Follow [the harness recipe](references/harness.md) for step injection,
-   non-send state, and scenario indices. Store the same battle and circuit
+   non-send state, and scenario indices. Keep one battle and its retained facts
    across the steps of one example. Start each example afresh.
 4. Drive an actual order. Assert that the actor could act beforehand, what
    changed, what stayed intact, and which effects the observer received. Replay

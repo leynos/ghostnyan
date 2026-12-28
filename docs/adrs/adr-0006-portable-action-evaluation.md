@@ -6,6 +6,8 @@ Accepted on 2026-12-28. Keep the incremental circuits on Unix and use the
 equivalent finite operations on Windows. This amends the implementation choice
 in [ADR 0002](adr-0002-defender-decisions.md).
 
+[Amended by ADR-0008 (2026-12-28)](adr-0008-in-memory-dbsp.md).
+
 ## Date
 
 2026-12-28.
@@ -45,3 +47,11 @@ the key and predicate, compare both on generated histories and run the
 [paired pilot](../self-play.md) with each selection. Keep the independent
 boundary tests for the rules themselves. Direct trial timings cannot stand in
 for DBSP performance. Reassess the selection if DBSP supports Windows.
+
+## Amendments
+
+[ADR 0008](adr-0008-in-memory-dbsp.md) replaces the Feldera runtime with
+in-memory operations. The `dbsp` feature now selects those operations on Unix
+without enabling an external dependency. Windows and Unix builds with default
+features disabled retain the direct evaluator. The two operations still share
+the same equipment keys, shot predicate and damage function.

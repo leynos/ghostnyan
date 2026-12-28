@@ -4,6 +4,8 @@
 
 Accepted for the playable example.
 
+[Amended by ADR-0008 (2026-12-28)](adr-0008-in-memory-dbsp.md).
+
 ## Date
 
 2026-12-26.
@@ -43,3 +45,9 @@ and prop extents, so editing that export cannot replace editing the board.
 Pixel silhouettes still require visual inspection. The
 [implementation notes](../developers-guide.md#playable-operations) describe the
 checks.
+
+## Amendments
+
+[ADR 0008](adr-0008-in-memory-dbsp.md) specializes the single-shot DBSP
+operation in memory. Battle still supplies the roll and applies the result
+before another event can fire.

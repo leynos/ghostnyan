@@ -20,15 +20,17 @@ pub(super) enum Command {
     Target(usize, Pos, Aim, Weapon),
     Use(usize, Utility),
     Turn(usize, super::Turn),
+    Door(usize, crate::play::board::DoorAction),
     End,
     Defender(usize, Intent),
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub(super) struct Frame {
     command: Command,
     units: [Option<Unit>; 7],
     seen: Cells,
+    openings: Vec<crate::play::board::Side>,
     contacts: [Option<super::intel::Contact>; 7],
     random: u32,
     turn: i32,
@@ -39,6 +41,50 @@ pub(super) struct Frame {
     cache: Pos,
     residents: Cells,
     events: Vec<Notice>,
+}
+
+// The district-v1 fingerprint includes this representation. Omit an empty
+// set of openings so established trials keep their original fingerprints.
+// Destructure exhaustively so adding evidence forces a format decision.
+impl std::fmt::Debug for Frame {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self {
+            command,
+            units,
+            seen,
+            openings,
+            contacts,
+            random,
+            turn,
+            defender,
+            status,
+            offline,
+            smoke,
+            cache,
+            residents,
+            events,
+        } = self;
+        let mut record = formatter.debug_struct("Frame");
+        record
+            .field("command", command)
+            .field("units", units)
+            .field("seen", seen);
+        if !openings.is_empty() {
+            record.field("openings", openings);
+        }
+        record
+            .field("contacts", contacts)
+            .field("random", random)
+            .field("turn", turn)
+            .field("defender", defender)
+            .field("status", status)
+            .field("offline", offline)
+            .field("smoke", smoke)
+            .field("cache", cache)
+            .field("residents", residents)
+            .field("events", events)
+            .finish()
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -85,6 +131,7 @@ impl Battle {
                 command,
                 units,
                 seen: self.seen.clone(),
+                openings: self.map.board.partitions.openings().collect(),
                 contacts: self.contacts,
                 random: self.random,
                 turn: self.turn,
@@ -116,6 +163,10 @@ impl Battle {
             Command::Turn(i, turn) => {
                 self.select(i);
                 self.turn_in_place(turn);
+            }
+            Command::Door(i, order) => {
+                self.select(i);
+                self.operate(order);
             }
             Command::End => self.begin(),
             Command::Defender(i, intent) => self.resolve(i, intent)?,

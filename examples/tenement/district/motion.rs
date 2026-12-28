@@ -81,7 +81,11 @@ fn pose(key: &str, tick: u32) -> (u32, i64, i64, bool) {
 
 impl Motion {
     /// Repaint the current leaf and the corresponding occluder, e.g. on a skip.
-    pub(crate) fn set_opening(&mut self, base: &mut RgbaImage, active: Option<super::Opening>) {
+    pub(crate) fn set_opening(
+        &mut self,
+        base: &mut RgbaImage,
+        active: impl IntoIterator<Item = super::Opening>,
+    ) {
         self.doors.paint(base, &mut self.depth, active);
     }
 

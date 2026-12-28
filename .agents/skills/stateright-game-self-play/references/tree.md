@@ -9,8 +9,8 @@ Read `examples/tenement/play/trials/tree.rs` beside `trials/mod.rs` and
 1. Fix a scenario consisting of stage, seed, and patrol. The initial node
    deploys the battle with the empty history and checks its outcome.
 2. Store a complete sequence of plans and its checked outcome or failure
-   in each comparable, hashable node. Keep the Bevy world and DBSP handles
-   outside the key. Rebuild them from deployment for each successor.
+   in each comparable, hashable node. Keep the Bevy world and retained DBSP
+   facts outside the key. Rebuild them from deployment for each successor.
 3. Offer Rush, Cover, and Blackout at live nodes below the phase bound.
    Append one plan, submit the normal squad orders, and resolve the opposing
    phase if the mission continues. A terminal node has no successors. A live

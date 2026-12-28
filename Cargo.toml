@@ -11,7 +11,7 @@ categories = ["games"]
 
 [features]
 default = ["dbsp"]
-dbsp = ["dep:dbsp"]
+dbsp = []
 
 [dependencies]
 ab_glyph = "0.2.32"
@@ -28,9 +28,6 @@ serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 stateright = "0.31.0"
 winit = "0.30"
-
-[target.'cfg(unix)'.dependencies]
-dbsp = { version = "0.98", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Enable the native PulseAudio host on Rodio's CPAL dependency, including WSLg.

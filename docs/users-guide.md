@@ -47,7 +47,7 @@ and can use the PulseAudio server provided by WSLg.
    **Enter** to move. Finish a move on each of the two **SAVE** diamonds with
    any operative. Two operatives can split the work. The resident carries rent
    slips. Helios has the registry that proves who lives here.
-2. Select a courier with **1–4**. Press **Page Up** twice to inspect floor 3.
+2. Select a courier with **1–4**. Click **Up** twice to inspect floor 3.
    Click a destination on that floor. The route includes the stairs or ladder.
    If the whole route costs too much, choose a nearer tile. Press **Space** to
    end the squad's turn and let the patrol respond.
@@ -57,23 +57,45 @@ and can use the PulseAudio server provided by WSLg.
    needs to be on **EXIT**. A fallen carrier drops the package. Hover over
    **EXIT** to see who needs to move and what is left to do.
 
-To take a flight one floor at a time, click **STAIR F2** or **LADDER F2** and
-confirm the walk to the sign. Its arrow and floor number show where the link
-goes. Once there, press **U** or click the sign again. Check the 20 AP
-crossing, then press **Enter**. Use the same steps to come back down. The
-**POWER** square shuts down the loader for an extra 40 AP.
+### Inspect a floor or climb to it
 
-Walk to a square beyond a door to open it. A straight step through costs 8 AP
-including the 4 AP opening charge. Check the **INCL DOOR** amount before
-confirming. The door shuts behind you. A closed door blocks a shot, even when
-another operative sees the target. You can stand right against a wall.
+Click **Up** or **Down** beside the floor number to look around for free. The
+mouse **Forward** and **Back** buttons do the same as **Page Up** and **Page
+Down** respectively. Grey buttons are unavailable while issuing an order or at
+the limit of the view. The squad stays put. Press **Home** to get back to the
+selected operative.
+
+To take the stairs, click **STAIR F2** and confirm the walk to the sign. On the
+first visit to each landing, the panel names the operative to click. Click that
+operative, choose **Ascend stairs** and check the destination and the 20 AP
+cost. Click **Confirm climb**. On the upper landing, choose **Descend stairs**
+to return. Ladders work the same way. The sign or **U** also previews the
+crossing. Click the sign again or press **Enter** to cross. If the far end is
+occupied, clear it first.
+
+![Onyx previews the 20 AP climb from the street](production/operative-menu.jpg)
+
+### Open a door without stepping through
+
+Stand next to the door on either side. Click the selected operative, choose
+**Open door** and click **Confirm open**. The operative spends 4 AP and stays
+put. Check the new line of sight before crossing. The guard can see through the
+open doorway too. The door stays open until someone spends another 4 AP on
+**Close door**. A straight step through an open doorway costs 4 AP.
+
+For a quick crossing, click beyond a closed door and confirm the walk. The step
+through costs 8 AP including the 4 AP opening charge. Check **INCL DOOR**
+before committing. The door shuts behind the traveller. A closed door blocks a
+shot even when another operative sees the target. The **POWER** square shuts
+down the loader for an extra 40 AP.
+
+### Move the view and pause
 
 **Hold the middle mouse button and drag** to move the map. **Home** centres the
 selected operative. Use **Q** and **E** to pan left and right, **W** and **D**
-to pan up and down, and **Z** to change zoom. **Page Up** and **Page Down**
-change the active floor. A dim lower floor is visible for context. Only the
-active floor accepts orders. **Enter** skips playback of a committed order.
-Further orders are ignored until playback ends.
+to pan up and down, and **Z** to change zoom. A dim lower floor is visible for
+context. Only the active floor accepts orders. **Enter** skips playback of a
+committed order. Further orders are ignored until playback ends.
 
 Press **Escape** to pause. Choose **Resume**, **Controls** or **Options**
 without spending AP. **Restart Mission** (also **R** in battle) and **Return to
@@ -81,17 +103,20 @@ Title** ask for confirmation. Cancelling keeps the current battle.
 
 ### Turn and aim
 
-Click the selected operative's body or press **T**. Choose **Left** to turn
-**anticlockwise** or **Right** to turn **clockwise**. The dial and the arrow at
-your feet show the proposed facing. Each 45° step costs 1 AP. The price follows
-the shortest arc, up to 4 AP. At 180° either direction works. **Enter**
-confirms once. **Escape** cancels for free. Walking and firing also update
-facing. Facing has no separate armour or sight modifier in this build.
+Click the selected operative's body or press **T**. Click **Anticlockwise** or
+**Clockwise**, or use **Left** or **Right**. If there is a local action, its
+number selects it instead of a turn. The dial and the arrow at your feet show
+the proposed facing. Each 45° step costs 1 AP. The price follows the shortest
+arc, up to 4 AP. At 180° either direction works. **Confirm turn** or **Enter**
+commits. **Cancel** or **Escape** cancels for free. Walking and firing also
+update facing. Facing has no separate armour or sight modifier in this build.
 
 Click a visible guard once. **Right-click** in the map to switch between a
 snapshot and an aimed shot. Compare the price, hit chance and damage before
-confirming. **A** cycles through aim and equipment targets. **P** changes
-output. Neither key fires the weapon.
+confirming. **A** cycles through aim and equipment targets. **Wheel down** or
+**P** cycles through standard, surge, pistol, baton and quiet. **Wheel up**
+reverses the cycle. The target stays selected while the price updates. Changing
+weapon or aim never fires a shot.
 
 Try Indigo against the shield guard at the tenement. A standard body hit deals
 18 damage through 18 armour. Aiming improves the chance to hit from 70% to 85%
@@ -146,6 +171,10 @@ still available.
 
 ### Find the save files
 
+To upgrade the preview, replace the executable for the same platform. Keep the
+existing settings and progress files. An unfinished battle lasts only until the
+game closes.
+
 Find `progress.json` and `options.json` in the following per-user folders. On
 Linux, unset or relative XDG paths fall back to `~/.local/share` for data and
 `~/.config` for settings.
@@ -189,10 +218,10 @@ campaign. Only the example allows free movement between stages and seeds.
 | 1–4 or click ally                       | Select an operative.                                              |
 | Hover, click, then Enter or click again | Preview, pin and commit a move or attack. Aim at the tile centre. |
 | Right-click                             | Toggle snapshot and aimed shot on the map.                        |
-| T or click selected operative           | Preview a turn with Left or Right. Enter commits, Escape cancels. |
+| T or click selected operative           | Choose a turn or local action. Enter commits, Escape cancels.     |
 | U at a landing                          | Preview the crossing. Enter confirms.                             |
 | A                                       | Cycle snapshot, aimed shot, weapon, drive and sensor.             |
-| P                                       | Cycle standard, surge, pistol, baton and quiet.                   |
+| P or wheel down, wheel up               | Cycle weapons and outputs forwards or backwards.                  |
 | G                                       | Toggle a 20 action point (AP) reserve for one reaction shot.      |
 | V, H, L, S                              | Vent once per turn, use a medkit, reload or deploy smoke.         |
 | Space                                   | Spend unreserved AP on cooling and let defenders act.             |
@@ -200,6 +229,10 @@ campaign. Only the example allows free movement between stages and seeds.
 | Left, Right                             | Start the previous or next operation at the same seed.            |
 | R, N                                    | Restart or start again at the next seed. Progress is discarded.   |
 | M, Escape                               | Toggle audio or close the window.                                 |
+
+The [floor buttons and mouse side buttons](#inspect-a-floor-or-climb-to-it)
+apply to the three-storey campaign and city viewer. The compact example shows
+both decks at once.
 
 A step costs 4 AP, a diagonal 6 and a climb 20. Finishing a move on **POWER**
 adds 40 AP to the preview and shuts down the loader. Each operative begins the

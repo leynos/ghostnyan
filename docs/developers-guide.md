@@ -183,20 +183,20 @@ other project releases on stable with an empty `RUSTFLAGS`. Each artefact gets a
 ### Qualify the 28 December 2026 preview
 
 The [preview job](../.github/workflows/preview-20261228.yml) lives on
-`build-preview-20261228`. It checks out the exact `preview-20261228` commit
-from stack 11 on native Ubuntu 24.04 and Windows runners for x86-64 and
-AArch64. These jobs have read-only repository access. They pin the host
-toolchain from the source tree, clear development `RUSTFLAGS` and run
+`build-preview-20261228`. It checks out the proposed preview commit from stack
+11 on native Ubuntu 24.04 and Windows runners for x86-64 and AArch64. These
+jobs have read-only repository access. They pin the host toolchain from the
+source tree, clear development `RUSTFLAGS` and run
 `cargo build --release --locked` for the game and replay driver. Linux uses
-Clang, the system linker, ALSA and DBSP. The preview sets
-`BZIP2_NO_PKG_CONFIG=1` to build the bundled codec in `bzip2-sys`. Check the
-ELF dependencies for an unexpected reference to a distribution's `libbz2`.
-Windows uses MSVC and the portable evaluator. The ordinary versioned release
-workflow is independent.
+Clang, the system linker, ALSA and the in-memory DBSP evaluator. Check the ELF
+dependencies for an unexpected reference to a distribution's `libbz2`. Windows
+uses MSVC and the portable evaluator. The ordinary versioned release workflow
+is independent.
 
-Each host checks sound startup and mission retries with a software mixer. Linux
-also runs the eight display selection cases, including the default WSLg sockets
-and an explicitly chosen compositor.
+Each host checks sound startup and mission retries with a software mixer. The
+controls suite checks 43 cases including the wheel, floor buttons, landing
+hints, cover, animated doors and recorded orders. Linux also runs eight display
+selection cases and five checks for duplicate X11 wheel events.
 
 Each job tests the two campaign journeys and five text cases, compares the
 inference trace, replays an extraction and compares the outcomes of all 783
@@ -339,20 +339,42 @@ and its PNG decoder `fdeflate` at level 3. These settings keep the CPU-painted
 window responsive under `cargo run`. The existing debug information,
 incremental compilation, linker and gate flags still apply.
 
-- `src/window.rs` owns the `winit` event loop and `pixels` surface. Translate
-  window positions to canvas pixels here. Both callers pass the same point to
-  the tactical picker. Ignore clicks in the letterbox. Release a drag even if
-  the pointer leaves the map or the window loses focus.
+- `src/window/mod.rs` owns the `winit` event loop and `pixels` surface.
+  Translate window positions to canvas pixels here. Both callers pass the same
+  point to the tactical picker. Ignore clicks in the letterbox. Release a drag
+  even if the pointer leaves the map or the window loses focus. Route Back and
+  Forward on press through `src/window/mouse.rs`. Scroll the archive on its own
+  screen. On X11 a legacy wheel button can deliver two equal line deltas. Match
+  the raw release to the following scroll on the same device, allowing the
+  intervening modifier update. A time filter would lose rapid detents.
 - `play/campaign` owns page transitions, input and menu layout. Use the same
   action and bounds for each printed row and its hit test. Keep one deployed
   `Game` through the pause menu. A briefing uses a still from that game's
   opening view. Its story lead and the mission selector's illustration share
   one entry in `print/briefs.rs`. The venue supplies the actual objective.
-- `play/controls.rs` owns the idle, compass and drag gestures. Share `Bounds`
+- `play/controls/mod.rs` owns idle, orders and drag gestures. Share `Bounds`
   between the artwork and the hit test. Pass `Grab` the original pointer and
-  camera so the drag cannot accumulate rounding errors. A landing sign previews
-  the connected square in the same way as **U**. Refuse a blocked link even
-  when the ordinary order at its destination would be a shot.
+  camera so the drag cannot accumulate rounding errors. In `navigation.rs`,
+  share floor limits and button positions with `play/hud/floors.rs`. One
+  vertical line or 40 device pixels selects a setting. Reverse travel starts
+  afresh. Discard partial travel at gesture boundaries, on losing focus and
+  when switching input mode.
+- `play/controls/menu.rs` offers mutually exclusive turns, crossings and door
+  orders. Quote once when the menu opens. Revalidate against the current battle
+  on confirmation. Record a first visit only at the actual end of a walk, once
+  per landing in a deployment. The sign and **U** use the same
+  `Battle::crossing_price` as the menu. It requests a walk directly so a guard
+  on the landing cannot turn the climb into an attack.
+- `play/battle/access.rs` owns
+  [explicit door orders](adrs/adr-0009-explicit-door-orders.md). The set of
+  open sides belongs to `Board::partitions`. Use `iter` to inspect the original
+  structure, `get` to test an obstruction and `openings` to reproduce the
+  current state. Only the battle applies a validated order. When painting,
+  override the moving side for the duration of the swing. Include held leaves
+  from lower floors in the cutaway. Replay checks the ordered set of open sides
+  alongside the units and observations. Omit the empty set from the diagnostic
+  representation hashed by `Tape::digest` so older trials that use automatic
+  doors retain their fingerprints.
 - `play/battle/facing.rs` owns `Bearing` and the signed shortest `Turn`.
   Positive steps are clockwise from screen east. Preserve the sign at four
   steps. `turn_preview` checks the free AP above the reserve. The commit checks
@@ -408,7 +430,10 @@ cmp "$out/direct.json" "$out/incremental.json"
 ```
 
 A successful comparison prints nothing. Use the default Unix build for
-measurements of DBSP inference.
+measurements of incremental inference. The default `dbsp` Cargo feature selects
+the in-memory operators described in
+[ADR 0008](adrs/adr-0008-in-memory-dbsp.md). Timings for the earlier Feldera
+runtime apply only to that implementation.
 
 ### Test the campaign window on Linux
 
@@ -452,11 +477,16 @@ local to the event loop.
 for retiring this preference.
 
 The [window orders](../tests/campaign.orders) express two winning routes from
-the Rush policy as native 1440 × 980 clicks. The first run turns off flashes,
-enables reduced motion, opens and cancels a turn, switches aim twice, drags the
-map and clears *No Hot Water*. The second run assumes those choices persisted
-and uses **Continue** to clear *Wash Day*. Verify that progress reaches one and
-then two. To update a route after a board change, use
+the Rush policy as native 1440 × 980 clicks. The first run turns off flashes
+and enables reduced motion. It compares the weapon strip after scrolling and
+pressing **P**, then compares the floor readout after thumb and header clicks.
+It cancels a turn, switches aim twice, drags the map, climbs both ways and
+checks that Indigo can open and close the same door. It then restarts and
+clears *No Hot Water*. Inspect `ascend.jpg`, `descend.jpg`, `open.jpg` and
+`close.jpg` under the printed evidence directory. Each capture shows the
+enabled confirmation before the click. The second run assumes those choices
+persisted and uses **Continue** to clear *Wash Day*. Verify that progress
+reaches one and then two. To update a route after a board change, use
 `trial-log 1 0 live-v1 rush` or the equivalent for operation 2. Check the route
 against the [player controls](users-guide.md#play-the-campaign) before
 replacing the fixture. Never initialize the save to the desired result.
@@ -610,10 +640,17 @@ Start with [ADR 0001](adrs/adr-0001-operation-geometry.md) and the
 [controls](users-guide.md#play-a-tactical-operation). The example uses the
 pinned Rust nightly and existing Linux Clang and mold flags. Install the
 Advanced Linux Sound Architecture (ALSA) development headers and pkg-config on
-Linux for Rodio. Cargo supplies a GNU C11 default for native C builds on x86-64
-and AArch64 GNU/Linux because the mimalloc dependency in the DBSP build fails
-with C23 atomics. An explicit target-specific environment setting takes
-precedence. The Rust code generation backend is unchanged.
+Linux for Rodio. The pull request and main coverage workflows install
+`libasound2-dev` and `pkg-config` on Ubuntu. Removing Feldera also removes its
+bundled allocator and the need to force GNU C11 for native builds. The Rust
+code generation backend and linker flags are unchanged.
+
+The [in-memory DBSP decision](adrs/adr-0008-in-memory-dbsp.md) explains how to
+specialize the one-event filter. The battle and its tests use the private
+`FireControl` interface to supply one shot at a time. For example,
+`cargo test --locked --lib fire_control` checks that a miss after a hit deals
+zero damage. Run `make rust-audit` on the checked-in lockfile after dependency
+changes.
 
 ### Edit an operation
 
@@ -728,12 +765,22 @@ Run `cargo run --locked --example tenement -- replay-check` for a headless
 extraction and replay check. Success is silent. A divergent replay exits with
 an error. A recording is privileged debugging data.
 
-The default Unix build owns one tactics circuit per battle. At each hostile
-decision, `battle/tactics.rs` updates the acting slot, applies the equipment
-join and reads only that slot. Board edges supply legal neighbours to both
-routing and tactics. Use `play/matches.rs` for headless policy tests. The
-runner fixes the activation order and caps play at ten rounds. It uses the
-mission seed for deployment and rolls and has no policy randomness.
+The private `ActionJoin` boundary connects `battle/tactics.rs` to
+[the eligibility operator](../examples/tenement/play/combat/incremental/mod.rs).
+The battle retains the last successful inputs and the ordered output. The
+operator uses the actor and capability prefix of an ordered row to find the
+affected proposals. The [join identity](adrs/adr-0008-in-memory-dbsp.md)
+combines additions and retractions before any output changes. For example,
+removing a rifle on the same step as proposing a shot produces no new shot. Run
+`cargo test --locked --lib play::combat` to check the signed changes and the
+response to an inconsistent prior set.
+
+Each battle owns its tactics state. At each hostile decision,
+`battle/tactics.rs` updates the acting slot, applies the equipment join and
+reads only that slot. Board edges supply legal neighbours to both routing and
+tactics. Use `play/matches.rs` for headless policy tests. The runner fixes the
+activation order and caps play at ten rounds. It uses the mission seed for
+deployment and rolls and has no policy randomness.
 
 Use `Battle::observed` for squad policies, sprites, hit testing and previews.
 Only sensors and execution may consult enemy positions directly. The prototype

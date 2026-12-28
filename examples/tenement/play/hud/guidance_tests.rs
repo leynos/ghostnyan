@@ -165,3 +165,34 @@ fn a_stair_label_quotes_each_direction() {
         );
     }
 }
+
+#[test]
+fn first_arrival_explains_the_menu_in_each_direction() {
+    let mut game = start();
+    let bottom = Pos(-8, 2, 0);
+    let top = Pos(-8, -3, 1);
+    for (to, action) in [
+        (bottom, Some("ASCEND")),
+        (top, Some("DESCEND")),
+        (bottom, None),
+    ] {
+        game.execute(to).expect("walk to the chosen landing");
+        assert_eq!(
+            game.battle.unit(0).expect("Onyx").pos,
+            to,
+            "the climb completed"
+        );
+        let text = read(&game, &game.battle.sight());
+        if let Some(verb) = action {
+            assert!(
+                text.contains("Click ONYX") && text.contains(verb),
+                "explain the next action: {text}"
+            );
+        } else {
+            assert!(
+                !text.contains("Click ONYX"),
+                "do not repeat the first-arrival prompt"
+            );
+        }
+    }
+}

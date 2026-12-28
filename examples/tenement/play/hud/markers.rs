@@ -17,6 +17,17 @@ pub(super) struct Marker {
 }
 
 impl Marker {
+    /// Keep the order and arrival hint in step, e.g. DESCEND STAIRS at the top.
+    pub(super) const fn climb_words(from: Pos, to: Pos) -> (&'static str, &'static str) {
+        let verb = if to.2 > from.2 { "ASCEND" } else { "DESCEND" };
+        let link = if from.planar(to) > 1 {
+            "STAIRS"
+        } else {
+            "LADDER"
+        };
+        (verb, link)
+    }
+
     /// Signal the kind of crossing and the actual destination floor.
     const fn landing((p, q): (&Pos, &Pos)) -> Self {
         let text = match (p.planar(*q) > 1, q.2) {

@@ -1,7 +1,7 @@
 //! Ground-paced walking and reversible traversal of the model's stair and ladder links.
 
 use super::{Anchor, Bearing, Clip, Frame, Partitions, Playback, Pos, Side, Sight};
-use crate::play::board::Partition;
+use crate::play::board::{DoorAction, Partition};
 
 const STEP: i32 = 8;
 const APPROACH: i32 = 5;
@@ -165,26 +165,51 @@ impl Playback {
             let door = (partitions.get(from, to) == Some(Partition::Door))
                 .then(|| Side::between(from, to));
             if let Some(side) = door {
-                self.swing(&walker, side, true);
+                self.swing(&walker, DoorAction::Open(side), true);
             }
             self.cross(&walker, (edge, phase), door);
             if let Some(Some(u)) = walker.sight.units.get_mut(slot) {
                 u.pos = to;
             }
             if let Some(side) = door {
-                self.swing(&walker, side, false);
+                self.swing(&walker, DoorAction::Close(side), false);
             }
             phase += edge.duration();
         }
     }
 
-    /// The arm reaches before the leaf moves. Closing starts once the boot lands.
-    fn swing(&mut self, walker: &Walker, side: Side, opening: bool) {
+    /// Reach towards the hinge and return to the ordered bearing without taking a step.
+    pub(super) fn handle_door(&mut self, mut walker: Walker, order: DoorAction) {
+        let slot = walker.slot;
+        let Some(actor) = walker.sight.unit(slot) else {
+            return;
+        };
+        let Some(to) = order.side().opposite(actor.pos) else {
+            return;
+        };
+        let start = self.pending.len();
+        self.stance(&walker.sight, slot, true);
+        self.align(&mut walker.sight, slot, Bearing::towards(actor.pos, to));
+        let initial = match order {
+            DoorAction::Open(_) => 0,
+            DoorAction::Close(_) => 8,
+        };
+        for frame in self.pending.iter_mut().skip(start) {
+            frame.opening = Some((order.side(), initial));
+        }
+        self.swing(&walker, order, true);
+        self.align(&mut walker.sight, slot, actor.bearing);
+    }
+
+    /// Only an automatic close after walking through needs no reaching pose.
+    fn swing(&mut self, walker: &Walker, order: DoorAction, reach: bool) {
+        let opening = matches!(order, DoorAction::Open(_));
+        let side = order.side();
         for tick in 0_u8..12 {
             let mut frame = Frame::rest(&walker.sight);
             let travel = tick.saturating_sub(2).min(8);
             frame.opening = Some((side, if opening { travel } else { 8 - travel }));
-            if opening {
+            if reach {
                 frame.set(walker.slot, Clip::Reach, u32::from(tick.min(11 - tick)));
             }
             frame.sound = match (opening, tick) {
