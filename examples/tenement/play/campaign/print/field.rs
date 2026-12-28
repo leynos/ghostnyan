@@ -20,27 +20,31 @@ use super::{
     paper,
 };
 
-const ORDERS: [(&str, &str); 9] = [
+const ORDERS: [(&str, &str); 11] = [
     ("1 / 2 / 3 / 4", "Select an operative"),
     ("CLICK", "Preview a move or attack"),
-    ("CLICK AGAIN", "Confirm the order"),
+    ("RIGHT CLICK", "Snapshot / aimed shot"),
     ("ENTER", "Confirm or skip playback"),
+    ("T / SELF", "Turn with Left or Right"),
+    ("U", "Use stairs or ladder"),
     ("A", "Cycle aim or component"),
     ("P", "Cycle weapon output"),
     ("G", "Reserve 20 AP for a shot"),
     ("SPACE", "End the squad turn"),
     ("ESC", "Pause or resume"),
 ];
-const FIELD: [(&str, &str); 9] = [
+const FIELD: [(&str, &str); 11] = [
+    ("MIDDLE DRAG", "Move the view"),
     ("Q W E D", "Pan left, up, right, down"),
     ("PG UP / DN", "Inspect another floor"),
     ("HOME", "Centre on the operative"),
     ("Z", "Change zoom"),
-    ("S / H", "Smoke or heal"),
-    ("V / L", "Vent heat or reload"),
+    ("S / H", "Smoke 20 or heal 25"),
+    ("V / L", "Vent 25 or reload 12"),
     ("F", "Toggle reduced motion"),
     ("M", "Mute all sound"),
     ("R", "Restart prompt"),
+    ("EXIT", "Stop here with the item"),
 ];
 
 /// Recover a person by name, e.g. Finch in the foundry.
@@ -90,14 +94,14 @@ impl Press {
         }
         let goal = collection(map.item);
         let first = if map.id == 1 {
-            ("SAVE   F1", "Reach both residents.")
+            ("SAVE   F1", "Stop at each tenant.")
         } else {
             ("POWER  F1", "Optional loader shutdown.")
         };
         let levels = [
             first,
             ("TAKE   F3", goal.as_str()),
-            ("EXIT   F1", "Bring the carrier home."),
+            ("EXIT   F1", "Stop here with the item."),
         ];
         for ((label, order), y) in levels.into_iter().zip([417, 465, 513]) {
             self.fonts.text(&mut im, ((80, y), 26, GREEN), label);
@@ -105,8 +109,13 @@ impl Press {
         }
         self.fonts.text(
             &mut im,
-            ((80, 578), 23, ASH),
-            "PgUp / PgDn   Pick a floor, then a tile.",
+            ((80, 570), 22, ASH),
+            "PgUp / PgDn   Inspect floors. Click a goal.",
+        );
+        self.fonts.text(
+            &mut im,
+            ((80, 601), 22, ASH),
+            "U at stairs or ladder. Enter to confirm.",
         );
         Ok(im)
     }
@@ -116,16 +125,16 @@ impl Press {
         let mut im = paper();
         self.section(&mut im, "CONTROLS", "FIELD MANUAL");
         for (x, list) in [(73, ORDERS), (747, FIELD)] {
-            for ((label, description), y) in list.into_iter().zip((279..801).step_by(58)) {
-                self.fonts.text(&mut im, ((x, y), 26, GOLD), label);
+            for ((label, description), y) in list.into_iter().zip((259..800).step_by(49)) {
+                self.fonts.text(&mut im, ((x, y), 24, GOLD), label);
                 self.fonts
-                    .text(&mut im, ((x + 210, y), 26, PAPER), description);
+                    .text(&mut im, ((x + 210, y), 24, PAPER), description);
             }
         }
         self.fonts.text(
             &mut im,
             ((446, 829), 26, GREEN),
-            "Previewing a route costs no AP.",
+            "Click twice or press Enter to confirm. Preview is free.",
         );
         im
     }

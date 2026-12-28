@@ -81,6 +81,21 @@ function launch_game() {
     keys Return
     wait_for_page deployment 7 14
     keys z
+    if [[ $operation == 1 ]]; then
+        check_map_controls
+    fi
+}
+
+function check_map_controls() {
+    keys Home
+    xdotool mousemove --window "$window" 736 362 click 1
+    wait_for_page compass 452 870
+    keys Left Right Right
+    xdotool mousemove --window "$window" 608 882
+    wait_for_page cancel 656 872
+    xdotool click 1 mousemove --window "$window" 810 456 click 3 click 3 \
+        mousedown 2 mousemove --window "$window" 1020 536 mouseup 2
+    keys Home
 }
 
 function move_squad() {
@@ -95,7 +110,7 @@ function verify_win() {
     for ((i=0; i<150; i++)); do
         if [[ -f $progress ]] && jq -e --argjson n "$count" \
             '.version == 1 and .value == $n' "$progress" >/dev/null; then
-            jq -e '.value.reduced and .value.flashes == false' "$options" >/dev/null
+            jq -e '.value.reduced and .value.flashes == false and .value.music' "$options" >/dev/null
             printf 'Saved operation %s\n' "$count"
             keys Escape Escape
             wait "$pid"

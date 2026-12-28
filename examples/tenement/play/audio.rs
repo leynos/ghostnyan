@@ -1,8 +1,10 @@
 //! One optional device and bounded voice, door and effect channels.
 
-use std::io::Cursor;
+use std::{io::Cursor, time::Duration};
 
-use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink};
+use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink, Source};
+
+const SCORE: &[u8] = include_bytes!("sounds/rent-strike.mp3");
 
 /// Each spoken sample owns its transcript and reading time in 30 Hz ticks.
 #[derive(Clone, Copy)]
@@ -66,6 +68,7 @@ pub(super) struct Audio {
     door: Option<Sink>,
     effect: Option<Sink>,
     voice: Option<Sink>,
+    music: Option<Sink>,
     pub muted: bool,
 }
 
@@ -79,6 +82,7 @@ impl Audio {
             effect: None,
             door: None,
             voice: None,
+            music: None,
         }
     }
     /// Stop active streams when the player mutes playback.
@@ -86,6 +90,25 @@ impl Audio {
         self.muted = !self.muted || self.device.is_none();
         self.voice = None;
         self.stop_effects();
+        self.paused(false);
+    }
+
+    /// Prepare one quiet loop at deployment or on demand in Options. Start it
+    /// paused so enabling the setting in a menu cannot leak a burst of audio.
+    pub(super) fn score(&mut self, enabled: bool) -> crate::Result<()> {
+        if !enabled {
+            self.music = None;
+        } else if self.music.is_none()
+            && let Some((_, handle)) = &self.device
+        {
+            let sink = Sink::try_new(handle)?;
+            sink.pause();
+            sink.set_volume(0.16);
+            let looped = Decoder::new_looped(Cursor::new(SCORE))?;
+            sink.append(looped.fade_in(Duration::from_millis(400)));
+            self.music = Some(sink);
+        }
+        Ok(())
     }
     /// Stop movement sounds immediately, e.g. when skipping the rest of a walk.
     pub(super) fn stop_effects(&mut self) {
@@ -97,8 +120,14 @@ impl Audio {
 
     /// Freeze the active cues while the player's menu is open.
     pub(super) fn paused(&self, paused: bool) {
-        for sink in self.voice.iter().chain(&self.effect).chain(&self.door) {
-            if paused {
+        for sink in self
+            .voice
+            .iter()
+            .chain(&self.effect)
+            .chain(&self.door)
+            .chain(&self.music)
+        {
+            if paused || self.muted {
                 sink.pause();
             } else {
                 sink.play();
@@ -172,5 +201,35 @@ mod tests {
             );
             assert!(heard.insert(samples), "duplicate recording for {name}");
         }
+    }
+
+    #[test]
+    fn music_returns_to_the_first_sample_after_32_bars() {
+        let mut looped = Decoder::new_looped(Cursor::new(super::SCORE)).expect("embedded score");
+        assert_eq!(
+            (looped.sample_rate(), looped.channels()),
+            (48_000, 2),
+            "mastering format"
+        );
+        let first: Vec<_> = looped.by_ref().take(512).collect();
+        assert!(
+            first.iter().any(|s| s.unsigned_abs() > 100),
+            "no silent run-in"
+        );
+        let count = 4_388_571 * 2;
+        let last = looped
+            .by_ref()
+            .skip(count - first.len() - 2)
+            .take(2)
+            .collect::<Vec<_>>();
+        assert!(
+            last.iter().zip(&first).all(|(a, b)| a.abs_diff(*b) < 512),
+            "no step at the seam: {last:?}"
+        );
+        let restart: Vec<_> = looped.take(first.len()).collect();
+        assert_eq!(
+            first, restart,
+            "the same decoder path must honour gapless trimming"
+        );
     }
 }

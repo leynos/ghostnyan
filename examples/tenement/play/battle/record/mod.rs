@@ -19,6 +19,7 @@ use super::{
 pub(super) enum Command {
     Target(usize, Pos, Aim, Weapon),
     Use(usize, Utility),
+    Turn(usize, super::Turn),
     End,
     Defender(usize, Intent),
 }
@@ -111,6 +112,10 @@ impl Battle {
             Command::Use(i, key) => {
                 self.select(i);
                 self.utility(key);
+            }
+            Command::Turn(i, turn) => {
+                self.select(i);
+                self.turn_in_place(turn);
             }
             Command::End => self.begin(),
             Command::Defender(i, intent) => self.resolve(i, intent)?,

@@ -42,6 +42,17 @@ impl Weapon {
 }
 
 impl Aim {
+    /// Cycle from body shots to equipment and back, e.g. aimed fire precedes rifle targeting.
+    pub const fn next(self) -> Self {
+        match self {
+            Self::Snap => Self::Aimed,
+            Self::Aimed => Self::Rifle,
+            Self::Rifle => Self::Drive,
+            Self::Drive => Self::Sensor,
+            Self::Sensor => Self::Snap,
+        }
+    }
+
     /// Select a damage pool. Equipment never spills damage into health.
     pub const fn pool(self, unit: &mut Unit) -> &mut i32 {
         match self {

@@ -155,12 +155,16 @@ fn reduced_mode_keeps_the_final_facing() {
     let mut b = Battle::new(District::generate(1, 0).expect("generate compact map"))
         .expect("deploy test squad");
     b.edit(4, |u| u.pos = Pos(-2, 3, 0));
+    let before = crate::play::motion::Frame::rest(&b.sight())
+        .pose(0)
+        .expect("deployed actor");
     b.watch();
     b.act(Pos(-2, 3, 0)).expect("resolve order");
     let mut playback = Playback::default();
-    let before = playback.rest(&b.sight()).pose(0).expect("no actor");
     playback.schedule(b.take_events(), &b.map.board.partitions, true);
-    let after = playback.rest(&b.sight()).pose(0).expect("no actor");
+    let after = crate::play::motion::Frame::rest(&b.sight())
+        .pose(0)
+        .expect("no actor");
     assert_ne!(
         before.facing, after.facing,
         "must still turn towards the guard"

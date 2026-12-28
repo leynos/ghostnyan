@@ -53,7 +53,7 @@ def diversion():
     s.wall(0, "ward", 11, -7, 2, side=True, pattern="02")
     for x, bay in [(2, 2), (5, 1), (8, 0)]:
         s.mark(f"cut.ward{bay}", x, -1)
-    s.prop("triage", 8, 3, 1, (2, 2), light="ice")
+    s.prop("triage", 10, 3, 1, (2, 2), light="ice")
     s.prop("gurney", 0, 5, 1, (2, 1))
     s.shelf(1, (-14, -10, -6, -4), (1, -10, 14, -7))
     s.shelf(2, (-14, -10, -4, -7))

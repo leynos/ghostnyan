@@ -1,6 +1,8 @@
 //! Validated orders and phase resolution over Bevy components.
 
 mod attack;
+mod facing;
+pub(super) use facing::{Bearing, Spin, Turn};
 mod patrol;
 mod phase;
 pub(super) use attack::Weapon;
@@ -75,6 +77,7 @@ impl Battle {
                 world
                     .spawn(Actor(Unit {
                         pos,
+                        bearing: Bearing::deployment(i),
                         hp: match i {
                             4 => 60,
                             5 => 75,
@@ -204,10 +207,7 @@ impl Battle {
             Order::Walk(route) => {
                 self.departing(i, &route.steps);
                 self.remember();
-                self.edit(i, |u| {
-                    u.pos = p;
-                    u.ap -= route.ap;
-                });
+                self.edit(i, |u| u.follow(&route));
                 self.emit(Notice::Moved(route.ap));
                 let arrival = self.observing();
                 self.arrive(p);
@@ -285,6 +285,11 @@ impl Battle {
         let damage = self.circuit.resolve((power, armour, 4, chance, roll))?;
         self.random = next;
         self.firing((actor, target), aim, damage);
+        if let Some(destination) = self.unit(target) {
+            self.edit(actor, |u| {
+                u.bearing = Bearing::towards(u.pos, destination.pos);
+            });
+        }
 
         self.edit(target, |u| {
             let part = aim.pool(u);
@@ -319,3 +324,9 @@ mod tests;
 
 #[cfg(test)]
 mod door_tests;
+
+#[cfg(test)]
+mod facing_tests;
+
+#[cfg(test)]
+mod compass_tests;

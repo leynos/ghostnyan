@@ -8,13 +8,14 @@ fn image(t: i32) -> u32 { u32::try_from(t.div_euclid(2)).unwrap_or_default() }
 impl Playback {
     /// A shot can turn the source only towards an observed target.
     pub(super) fn attack(&mut self, sight: &Sight, exchange: Exchange) {
+        let mut scene = *sight;
         let origin = exchange.origin.and_then(|(i, _)| sight.unit(i));
         let target = exchange.hit.and_then(|(i, ..)| sight.unit(i));
         if let (Some((slot, _)), Some(a), Some(b)) = (exchange.origin, origin, target) {
-            self.turn(sight, slot, Bearing::towards(a.pos, b.pos));
+            self.align(&mut scene, slot, Bearing::towards(a.pos, b.pos));
         }
         if let Some((slot, _)) = exchange.origin {
-            self.stance(sight, slot, true);
+            self.stance(&scene, slot, true);
         }
         let strike = matches!(exchange.origin, Some((_, Weapon::Baton)));
         let impact = if strike { 10 } else { 7 };
@@ -29,7 +30,7 @@ impl Playback {
         );
         let recovery = if fatal { 29 } else { 16 };
         for t in 0..impact + recovery {
-            let mut frame = self.rest(sight);
+            let mut frame = Frame::rest(&scene);
             frame.accent = Some((accent, t - impact));
             frame.exchange(exchange, (t, t - impact), (fatal, strike));
             self.pending.push_back(frame);
@@ -45,7 +46,7 @@ impl Playback {
         }
         let duration = if guard { 11 } else { 20 };
         for t in 0..duration {
-            let mut frame = self.rest(sight);
+            let mut frame = Frame::rest(sight);
             let (clip, index) = match notice {
                 Notice::Use(Utility::Guard) if crouched => (Clip::Brace, 5 - image(t)),
                 Notice::Use(Utility::Guard) => (Clip::Brace, image(t)),
@@ -70,7 +71,7 @@ impl Playback {
             return;
         }
         for t in 0..=5 {
-            let mut frame = self.rest(sight);
+            let mut frame = Frame::rest(sight);
             frame.set(slot, Clip::Brace, if rising { 5 - t } else { t });
             self.pending.push_back(frame);
         }
@@ -82,7 +83,7 @@ impl Playback {
             self.stance(after, after.selected, false);
         }
         if matches!(notice, Notice::Win | Notice::Loss) {
-            let mut last = self.rest(after);
+            let mut last = Frame::rest(after);
             last.sound = notice.sound();
             self.pending.push_back(last);
         }
@@ -91,7 +92,7 @@ impl Playback {
     fn shutdown(&mut self, mut sight: Sight) {
         sight.offline = true;
         for t in 0..22 {
-            let mut frame = self.rest(&sight);
+            let mut frame = Frame::rest(&sight);
             frame.set(6, Clip::Down, image(t));
             frame.accent = Some((Accent::Shutdown, t));
             self.pending.push_back(frame);
@@ -101,7 +102,7 @@ impl Playback {
     /// The pulse stays with the sender, even when its recipient is also visible.
     pub(super) fn radio(&mut self, sight: &Sight, slot: usize) {
         for t in 0..20 {
-            let mut frame = self.rest(sight);
+            let mut frame = Frame::rest(sight);
             frame.accent = Some((Accent::Radio(slot), t));
             self.pending.push_back(frame);
         }
@@ -110,7 +111,7 @@ impl Playback {
     /// Only one side of a contact change can be shown.
     pub(super) fn contact(&mut self, sight: &Sight, slot: usize, entering: bool) {
         for step in 0..=8 {
-            let mut frame = self.rest(sight);
+            let mut frame = Frame::rest(sight);
             frame.fade(slot, 32 * if entering { step } else { 8 - step });
             self.pending.push_back(frame);
         }

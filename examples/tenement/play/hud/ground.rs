@@ -13,11 +13,14 @@ use super::{
     RgbaImage,
     bar,
     dot,
+    markers::Marker,
     signals::tint,
 };
 use crate::play::{
     Pos,
-    district::{EXIT, SWITCH},
+    battle::Bearing,
+    board::Partition,
+    controls::Bounds,
     motion::{Anchor, Frame, Point},
 };
 
@@ -61,6 +64,24 @@ impl<'a> Tile<'a> {
         }
     }
 
+    /// Draw the current or proposed heading on the ground before the body pass.
+    fn facing(&self, im: &mut RgbaImage, bearing: Bearing, choosing: bool) {
+        let (vx, vy) = super::compass::axis(bearing);
+        let size: i32 = if choosing { 22 } else { 13 };
+        let face = if choosing { GREEN } else { GOLD };
+        let shade = |edge| if edge { DARK } else { face };
+        for i in 0..=size {
+            let reach = 55 + size - i;
+            let wing = (i * 3).div_euclid(4);
+            for j in -wing..=wing {
+                let dx = (reach * vx - j * vy).div_euclid(10);
+                let dy = (reach * vy + j * vx).div_euclid(20);
+                let colour = shade(wing - j.abs() < 3 || i > size - 3);
+                self.ink(im, (dx, dy), colour);
+            }
+        }
+    }
+
     fn wash(&self, im: &mut RgbaImage, c: Ink) {
         for dy in -25_i32..=25 {
             let half = 51 - 2 * dy.abs();
@@ -73,30 +94,56 @@ impl<'a> Tile<'a> {
         }
     }
 
-    fn label(&self, hud: &Hud, im: &mut RgbaImage, (name, c): (&str, Ink)) {
+    fn label(&self, hud: &Hud, im: &mut RgbaImage, marker: &Marker) {
+        let c = marker.colour;
         let (x, y) = self.point;
         let Ok(right) = i32::try_from(im.width()) else {
             return;
         };
-        let Ok(height) = i32::try_from(im.height()) else {
+        let Ok(bottom) = i32::try_from(im.height()) else {
             return;
         };
-        if !(36..right - 40).contains(&x) || !(50..height - 28).contains(&y) {
+        if !(36..right - 40).contains(&x) || !(50..bottom - 28).contains(&y) {
             return;
         }
         for radius in 44..48 {
             self.ring(im, radius, c);
         }
-        let width = 16 + 10 * i32::try_from(name.len()).unwrap_or_default();
-        let left = x - width.midpoint(0);
+        let Bounds(left, top, width, height) = marker.bounds(self.point);
         bar(
             im,
-            (left, y + 16),
-            (width, 24),
-            tint(tint(DARK, 207), self.strength),
+            (left, top),
+            (width, height),
+            tint(tint(DARK, 227), self.strength),
         );
-        hud.fonts
-            .text(im, ((left + 8, y + 16), 19, tint(c, self.strength)), name);
+        let (offset, size) = marker.rise.map_or((8, 19), |direction| {
+            for n in 0..6 {
+                let row = top + 12 + direction * (n - 3);
+                bar(
+                    im,
+                    (left + 10 - n, row),
+                    (2 * n + 1, 1),
+                    tint(GREEN, self.strength),
+                );
+            }
+            (20, 18)
+        });
+        hud.fonts.text(
+            im,
+            ((left + offset, top), size, tint(c, self.strength)),
+            marker.text,
+        );
+    }
+
+    /// Two brass strips sit on the crossing itself, even when the door is closed.
+    fn threshold(&self, im: &mut RgbaImage, along_y: bool) {
+        let sign = if along_y { 1 } else { -1 };
+        for d in -19_i32..=19 {
+            for (rim, colour) in [(-2, GOLD), (-1, GOLD), (0, PAPER), (1, GOLD), (2, GOLD)] {
+                let offset = ((28 + d) * sign, (28 - d).div_euclid(2) + rim);
+                self.ink(im, offset, colour);
+            }
+        }
     }
 }
 
@@ -183,27 +230,16 @@ impl Hud {
         for &p in b.map.board.floor.iter().filter(|p| g.strength(p.2) > 0) {
             Tile::level(g, p).ring(im, 55, ink);
         }
-        let mut mark = |p: Pos, name: &str, c: Ink| {
-            if g.strength(p.2) > 0 {
-                Tile::level(g, p).label(self, im, (name, c));
+        for (side, partition) in b.map.board.partitions.iter() {
+            if partition == Partition::Door && g.strength(side.back.2) > 0 {
+                Tile::level(g, side.back).threshold(im, side.front.0 != side.back.0);
             }
-        };
-        for (&p, q) in &b.map.board.links {
-            mark(p, if p.planar(*q) > 1 { "STAIR" } else { "LADDER" }, PAPER);
         }
-        if !frame.sight.offline {
-            mark(SWITCH, "POWER", GREEN);
+        for marker in Marker::all(g, &frame.sight) {
+            if g.strength(marker.pos.2) > 0 {
+                Tile::level(g, marker.pos).label(self, im, &marker);
+            }
         }
-        if let Some(p) = frame.sight.cache {
-            mark(p, "TAKE", GOLD);
-        }
-        for p in frame.sight.residents.into_iter().flatten() {
-            mark(p, "SAVE", GOLD);
-        }
-        if let Some(p) = frame.sight.smoke {
-            mark(p, "SMOKE", PAPER);
-        }
-        mark(EXIT, "EXIT", GREEN);
         preview(im, g);
         Self::selection(im, g, frame);
     }
@@ -215,6 +251,8 @@ impl Hud {
             let tile = Tile::at(g, foot, pose.alpha);
             tile.wash(im, GOLD);
             tile.ring(im, 47, PAPER);
+            let facing = g.turning().map_or(pose.facing, |t| t.apply(pose.facing));
+            tile.facing(im, facing, g.turning().is_some());
         }
     }
 }

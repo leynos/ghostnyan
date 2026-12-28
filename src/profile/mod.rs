@@ -20,7 +20,12 @@ pub(crate) struct Options {
     pub dialogue: Dialogue,
     pub reduced: bool,
     pub flashes: bool,
+    #[serde(default = "music_on")]
+    pub music: bool,
 }
+
+/// Four-switch profiles used the same format before the score was added.
+const fn music_on() -> bool { true }
 
 impl Default for Options {
     fn default() -> Self {
@@ -31,6 +36,7 @@ impl Default for Options {
             },
             reduced: false,
             flashes: true,
+            music: music_on(),
         }
     }
 }

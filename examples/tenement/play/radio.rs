@@ -35,15 +35,19 @@ impl Game {
     pub(super) fn deploy(&mut self, options: Options, audio: bool) -> Result<()> {
         self.audio = audio.then(Audio::open);
         self.apply(options)?;
+        if let Some(device) = &self.audio {
+            device.paused(false);
+        }
         self.cue("ready")
     }
 
     /// Apply pause-menu changes, e.g. settle the camera when movement is reduced.
     pub(super) fn apply(&mut self, options: Options) -> Result<()> {
-        if !options.dialogue.voice
-            && let Some(device) = &mut self.audio
-        {
-            device.silence_voice();
+        if let Some(device) = &mut self.audio {
+            device.score(options.music)?;
+            if !options.dialogue.voice {
+                device.silence_voice();
+            }
         }
         let caption = if options.dialogue.subtitles {
             self.radio.and_then(|r| r.caption)

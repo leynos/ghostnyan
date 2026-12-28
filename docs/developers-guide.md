@@ -289,22 +289,43 @@ incremental compilation, linker and gate flags still apply.
 
 - `src/window.rs` owns the `winit` event loop and `pixels` surface. Translate
   window positions to canvas pixels here. Both callers pass the same point to
-  the tactical picker. Ignore clicks in the letterbox.
+  the tactical picker. Ignore clicks in the letterbox. Release a drag even if
+  the pointer leaves the map or the window loses focus.
 - `play/campaign` owns page transitions, input and menu layout. Use the same
   action and bounds for each printed row and its hit test. Keep one deployed
   `Game` through the pause menu. A briefing uses a still from that game's
   opening view. Its story lead and the mission selector's illustration share
   one entry in `print/briefs.rs`. The venue supplies the actual objective.
+- `play/controls.rs` owns the idle, compass and drag gestures. Share `Bounds`
+  between the artwork and the hit test. Pass `Grab` the original pointer and
+  camera so the drag cannot accumulate rounding errors. A landing sign previews
+  the connected square in the same way as **U**. Refuse a blocked link even
+  when the ordinary order at its destination would be a shot.
+- `play/battle/facing.rs` owns `Bearing` and the signed shortest `Turn`.
+  Positive steps are clockwise from screen east. Preserve the sign at four
+  steps. `turn_preview` checks the free AP above the reserve. The commit checks
+  again and records one command. Playback rotates through the signed arc and
+  reads the final orientation from the observation. The dial uses the same
+  direction as the floor arrow before vertical foreshortening.
+- `play/hud/guidance.rs` uses the current frame's `Sight` for residents, the
+  item and the carrier. Show target advice only for observed contacts and price
+  a hit with `Battle::forecast`. Do not read ahead into a queued animation. A
+  film and a live game must see the same hand-off.
 - `play/audio.rs` binds each spoken sample to its caption and reading time.
   `play/radio.rs` advances captions on game ticks, even on a machine without
   speakers. Pass motion and flash preferences to the renderer. When skipping a
   pose, consult only unplayed cues to preserve the last radio reply. The
   district's `Ambient` value carries the clock and the flash setting into each
-  floor. Neither setting changes a battle decision.
+  floor. Neither setting changes a battle decision. Start the music sink paused
+  on deployment. Resume it with the game and preserve it when skipping
+  movement. The [audio workshop](production/motion.md#loop-the-score) covers
+  the seam, mute and voice checks.
 - `src/profile` owns availability and persistence. Only a won campaign
   battle can submit a clearance. Inject opened directories or their errors into
   `Profile::open`. The two slots share a bounded replacement routine. Test them
-  with private temporary directories, leaving the process environment unchanged.
+  with private temporary directories, leaving the process environment
+  unchanged. A version-one options document without `music` defaults that field
+  to true.
 
 Run `cargo test --locked --lib campaign` for menu input, player journeys,
 accessibility and persistence. The
@@ -353,14 +374,16 @@ such as Mesa Lavapipe. The two-minute window budget starts after the build. The
 driver isolates home, configuration, data and audio. It keeps logs and the two
 JSON records under a fresh `window.*` directory. This opt-in check needs no
 desktop session. The driver waits for gold ink on the warning, title,
-deployment button and tactical header. If those move, check the captured page
-before adjusting the probe. Ordinary Rust tests need none of the display tools.
+deployment button, tactical header and turn controls. If those move, check the
+captured page before adjusting the probe. Ordinary Rust tests need none of the
+display tools.
 
 The [window orders](../tests/campaign.orders) express two winning routes from
 the Rush policy as native 1440 × 980 clicks. The first run turns off flashes,
-enables reduced motion and clears *No Hot Water*. The second run assumes those
-choices persisted and uses **Continue** to clear *Wash Day*. Verify that
-progress reaches one and then two. To update a route after a board change, use
+enables reduced motion, opens and cancels a turn, switches aim twice, drags the
+map and clears *No Hot Water*. The second run assumes those choices persisted
+and uses **Continue** to clear *Wash Day*. Verify that progress reaches one and
+then two. To update a route after a board change, use
 `trial-log 1 0 live-v1 rush` or the equivalent for operation 2. Check the route
 against the [player controls](users-guide.md#play-the-campaign) before
 replacing the fixture. Never initialize the save to the desired result.
