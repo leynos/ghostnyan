@@ -316,3 +316,6 @@ impl Battle {
 mod perception_tests;
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod door_tests;

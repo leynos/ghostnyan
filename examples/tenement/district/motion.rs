@@ -24,6 +24,7 @@ pub(crate) struct Ambient {
 
 pub(crate) struct Motion {
     pub(super) depth: Depth,
+    pub(super) doors: Box<super::doors::Doors>,
     actors: Vec<Actor>,
     beam: RgbaImage,
     shadow: RgbaImage,
@@ -79,12 +80,18 @@ fn pose(key: &str, tick: u32) -> (u32, i64, i64, bool) {
 }
 
 impl Motion {
+    /// Repaint the current leaf and the corresponding occluder, e.g. on a skip.
+    pub(crate) fn set_opening(&mut self, base: &mut RgbaImage, active: Option<super::Opening>) {
+        self.doors.paint(base, &mut self.depth, active);
+    }
+
     /// Start a blank mask for a district canvas, e.g. before placing its first deck.
     pub(super) fn new(size: (u32, u32)) -> Result<Self> {
         Ok(Self {
             beam: image::load_from_memory(crate::catalogue::artwork("beam")?)?.into_rgba8(),
             shadow: image::load_from_memory(crate::catalogue::artwork("contact")?)?.into_rgba8(),
             depth: Depth::from_pixel(size.0, size.1, Luma([i64::MIN])),
+            doors: Box::default(),
             actors: Vec::new(),
             strips: HashMap::new(),
         })

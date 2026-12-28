@@ -199,7 +199,12 @@ fn preview(im: &mut RgbaImage, g: &Game) -> String {
         Order::Denied(reason) => reason.text().into(),
         Order::Walk(route) => {
             let ap = b.unit(b.selected).map_or(0, |u| u.ap - route.ap);
-            format!("{prefix}   MOVE   -{} AP    /   {ap} LEFT", route.ap)
+            let opening = b.map.board.partitions.opening_cost(&route.steps);
+            if opening == 0 {
+                format!("{prefix}   MOVE   -{} AP    /   {ap} LEFT", route.ap)
+            } else {
+                format!("{prefix}  -{} AP INCL DOOR {opening} / {ap} LEFT", route.ap)
+            }
         }
         Order::Shoot {
             target: i,

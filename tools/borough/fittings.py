@@ -111,6 +111,9 @@ def reservations(source=SCENERY.parents[1] / "play/sections", names=None):
         for line in section.splitlines()[63:]:
             key, _, size = line.split()[0].lstrip("+:").partition("@")
             name = key.lstrip("-")
+            kind, _, panel = name.partition(".")
+            if kind in {"door", "cut", "breach"}:
+                name = "w." + panel
             if names is not None and "." in name and name not in names:
                 raise ValueError(f"stage {stage}: missing module {name}")
             if name.startswith("p."):

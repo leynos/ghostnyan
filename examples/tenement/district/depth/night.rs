@@ -68,7 +68,12 @@ impl Light {
     }
 
     /// Preserve bright metal, warm windows and luminous fixtures in deep shade.
-    pub(super) fn shade(&self, pixel: Rgba<u8>, at: (u32, u32), face: Surface) -> Rgba<u8> {
+    pub(in crate::district) fn shade(
+        &self,
+        pixel: Rgba<u8>,
+        at: (u32, u32),
+        face: Surface,
+    ) -> Rgba<u8> {
         let (col, row) = at;
         let light = self
             .field

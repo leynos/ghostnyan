@@ -49,7 +49,13 @@ impl Surface {
             key if key.starts_with("n.") => Self::Stringer,
             "t.cap" => Self::Trim,
             key if key.starts_with("g.") => Self::Floor,
-            key if key.starts_with("w.") => Self::Wall,
+            key if matches!(
+                key.split_once('.'),
+                Some(("w" | "door" | "cut" | "breach", _))
+            ) =>
+            {
+                Self::Wall
+            }
             "i.helix" => Self::Decal,
             key if key.starts_with("d.") => Self::Decal,
             key if key.starts_with("r.") || key.starts_with("e.") => Self::Railing,
@@ -107,6 +113,9 @@ impl<'map> Piece<'map> {
             footprint,
         })
     }
+
+    /// Identify an active panel, e.g. the mirrored flat front on this storey.
+    pub(super) const fn location(self) -> (&'map str, Cell) { (self.name, self.cell) }
 
     /// All passes use this same origin for the shape and its shadow.
     fn centre(self) -> (i64, i64) { self.footprint.centre(self.cell.centre()) }

@@ -75,7 +75,7 @@ fn only_one_endpoint(#[case] entering: bool) {
         "must not interpolate towards a hidden tile"
     );
     let mut playback = Playback::default();
-    playback.schedule(events, false);
+    playback.schedule(events, &b.map.board.partitions, false);
     let mut opacity = Vec::new();
     while playback.playing() {
         playback.next();
@@ -159,7 +159,7 @@ fn reduced_mode_keeps_the_final_facing() {
     b.act(Pos(-2, 3, 0)).expect("resolve order");
     let mut playback = Playback::default();
     let before = playback.rest(&b.sight()).pose(0).expect("no actor");
-    playback.schedule(b.take_events(), true);
+    playback.schedule(b.take_events(), &b.map.board.partitions, true);
     let after = playback.rest(&b.sight()).pose(0).expect("no actor");
     assert_ne!(
         before.facing, after.facing,

@@ -29,7 +29,11 @@ fn direction_and_rate(#[case] step: Point, #[case] expected: u32) {
     let p = sight.unit(0).expect("empty deployment").pos;
     let q = Pos(p.0 + step.0, p.1 + step.1, 0);
     let r = Pos(q.0 + step.0, q.1 + step.1, 0);
-    playback.walk(sight, 0, &[p, q, r]);
+    playback.walk(
+        super::stride::Walker { sight, slot: 0 },
+        &[p, q, r],
+        &Partitions::default(),
+    );
     let poses = playback
         .pending
         .iter()
@@ -74,7 +78,11 @@ fn both_directions(#[case] run: i32, #[case] up: Clip, #[case] down: Clip) {
     let sight = opening().expect("initial sight");
     let lower = sight.unit(0).expect("missing squad").pos;
     let upper = Pos(lower.0, lower.1 - run, 1);
-    playback.walk(sight, 0, &[lower, upper, lower]);
+    playback.walk(
+        super::stride::Walker { sight, slot: 0 },
+        &[lower, upper, lower],
+        &Partitions::default(),
+    );
     let mut poses = playback
         .pending
         .iter()
@@ -243,5 +251,56 @@ fn reaction_rises_before_the_trigger() {
     assert!(
         poses.windows(2).any(|pair| pair == [3, 2]),
         "rise before firing, got {poses:?}"
+    );
+}
+
+#[rstest]
+#[case(0, "boot")]
+#[case(1, "rung")]
+#[case(5, "tread")]
+fn sound_belongs_to_the_surface(#[case] run: i32, #[case] cue: &str) {
+    let sight = opening().expect("initial sight");
+    let p = sight.unit(0).expect("squad").pos;
+    let q = if run == 0 {
+        Pos(p.0 + 1, p.1, 0)
+    } else {
+        Pos(p.0, p.1 - run, 1)
+    };
+    let mut player = Playback::default();
+    player.walk(
+        super::stride::Walker { sight, slot: 0 },
+        &[p, q, p],
+        &Partitions::default(),
+    );
+    let steps = player.pending_cues().collect::<Vec<_>>();
+    assert!(
+        steps.contains(&cue),
+        "expected {cue} for run {run}, heard {steps:?}"
+    );
+    if run > 0 {
+        assert!(
+            !steps.contains(&"boot") && !steps.contains(&"heel"),
+            "street boots audible on vertical edge {run}"
+        );
+    }
+}
+
+#[test]
+fn a_visible_crossing_has_a_latch_at_each_end() {
+    let mut game = Game::city(1, 0, false).expect("load district");
+    let entrance = Pos(8, 5, 0);
+    game.battle.select(3);
+    game.hover = Some(entrance);
+    game.click().expect("pin doorway");
+    game.click().expect("walk");
+    let cues = game.playback.pending_cues().collect::<Vec<_>>();
+    assert!(
+        cues.ends_with(&["open", "boot", "close"]) || cues.ends_with(&["open", "heel", "close"]),
+        "one door should enclose one step, heard {cues:?}"
+    );
+    game.skip().expect("skip");
+    assert!(
+        game.playback.pending_cues().next().is_none(),
+        "skip must discard delayed cues"
     );
 }

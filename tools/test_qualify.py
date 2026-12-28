@@ -22,6 +22,15 @@ from qualify import examine
 class Comparison(unittest.TestCase):
     """Challenge calibration with wrong slopes, seats, feet and frame coordinates."""
 
+    def test_actual_dustbin_is_hydrant_height(self):
+        # Bags on the left used to mask a half-height can in the bounding box.
+        with Image.open(fittings.SCENERY / "p.trash.png") as rubbish:
+            alpha = rubbish.getchannel("A").point(lambda n: 255 if n >= 128 else 0)
+            can = alpha.crop((3 * rubbish.width // 4, 0, rubbish.width, rubbish.height))
+            _, top, _, base = can.getbbox()
+        with Image.open(fittings.SCENERY / "p.hydrant.png") as hydrant:
+            self.assertAlmostEqual(base - top, hydrant.height, delta=6)
+
     def test_two_wrong_axes_become_steep_and_shallow_faces_of_one_grid(self):
         image = Image.new("RGBA", (420, 286))
         pen = ImageDraw.Draw(image)

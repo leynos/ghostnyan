@@ -177,7 +177,17 @@ def floor_plan(cells):
     draw = ImageDraw.Draw(im)
     for k, x, y, _, *_ in cells:
         a, b = 780 + x * 50, 580 + y * 50
-        if k in KEYS:
+        if k.startswith(("door-", "wall-")):
+            x0, y0 = a - 25, b - 25
+            dx, dy = (0, 1) if k.endswith("-x") else (1, 0)
+            draw.line((x0, y0, x0 + 50 * dx, y0 + 50 * dy), fill=WHITE, width=5)
+            if k.startswith("door-"):
+                draw.line(
+                    (x0 + 6 * dx, y0 + 6 * dy, x0 + 44 * dx, y0 + 44 * dy),
+                    fill=GOLD,
+                    width=8,
+                )
+        elif k in KEYS:
             glyph(draw, (a, b), k, 20)
         else:
             colour = "#2b4758" if k == "floor" else "#171e29"
@@ -230,6 +240,11 @@ def city(game, out, mission):
             {
                 "tiles": meta["tiles"],
                 "terrain": terrain(cells),
+                "edges": [
+                    (k, x, y)
+                    for k, x, y, *_ in cells
+                    if k.startswith(("wall-", "door-"))
+                ],
                 "width": im.width,
                 "height": im.height,
                 "pins": [(k, u, v) for k, _, _, _, u, v in cells if k in KEYS],

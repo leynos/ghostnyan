@@ -547,14 +547,16 @@ blockout. It cannot reconstruct the artwork or import sculpted changes.
 
 ### Check the simulation
 
-[Board](../examples/tenement/play/board.rs) forbids corner cutting. Each edge
-costs at least three times its planar Manhattan displacement and at least 20
-times its change in level. A climb spans at most five horizontal steps. Taking
-the larger bound preserves admissibility. Adding both would count a climb
-twice. Static checks ignore actors. Orders recheck with live occupants.
+[Board](../examples/tenement/play/board/mod.rs) forbids corner cutting. Each
+edge costs at least three times its planar Manhattan displacement and at least
+20 times its change in level. A climb spans at most five horizontal steps.
+Taking the larger bound preserves admissibility. Adding both would count a
+climb twice. Static checks ignore actors. Orders recheck with live occupants.
 
-The [property tests](../examples/tenement/play/tests.rs) compare small random
-boards with an independent relaxation algorithm and check seed replay,
+The [board properties](../examples/tenement/play/board/tests.rs) compare small
+random boards with an independent relaxation algorithm. They check ray
+crossings against line segments. The
+[operation tests](../examples/tenement/play/tests.rs) check seed replay,
 reciprocal links and clear endpoints. This samples inputs. A Verus proof via
 [rust-prover-tools](https://github.com/leynos/rust-prover-tools) would need a
 separate model relating the queue, neighbour function and costs. Revisit that
@@ -764,6 +766,25 @@ depth and contact shadow to the centre of the rectangle. An upper cutaway must
 keep the whole support when exposing a prop. Register high parts in
 `borough.headroom` so a gallery cannot pass through them. A conflict with a
 landing, objective or another solid rejects the build.
+
+Use [shared sides](adrs/adr-0007-shared-sides.md) for thin partitions. For
+example, in the tenement recipe `s.room(0, (8, 1, 13, 9))` declares a six by
+nine room, including its occupied interior squares. Each of its four sides must
+be complete. Place `s.mark("-door.flat1", 8, 4, 0)` between two ordinary
+panels. The middle of the bay connects (7, 5) to (8, 5). The other two sides
+stay solid. An unmirrored bay runs along X, separating the named row from the
+one immediately above. The pool faces `w.bath` and `w.turn` span a single side
+each.
+
+The `door.` prefix selects a working leaf. The painter has hinge cuts for
+`flat1`, `ward3` and `cells1`. Use `w.` for a fixed elevation, `cut.` for a low
+view of an intact wall and `breach.` for a missing middle square in a ruin.
+Keep the opening clear of furniture and landings. Check a recipe with
+`python tools/test_partitions.py` in the Voxel Forge environment. The
+[loader](../examples/tenement/play/district/towers/shell.rs) checks the
+embedded geometry again. In the atlas manifest, `door-x` at (8, 5) means a
+crossing along X from (7, 5). A `wall-y` blocks the approach along Y. Both are
+symmetric. The atlas draws walls in white and doors in gold.
 
 Use `Site.wall` for three-cell panels. `borough.bays` selects the elevation
 family and varies the run. `borough.wear` selects small marks once per site,

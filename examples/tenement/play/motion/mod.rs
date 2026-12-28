@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 
 use super::{
     battle::{Action, Event, Notice, Sight},
-    board::Pos,
+    board::{Partitions, Pos, Side},
 };
 
 pub(super) type Point = (i32, i32);
@@ -102,6 +102,7 @@ pub(super) enum Accent {
 pub(super) struct Frame {
     pub sight: Sight,
     pub poses: [Option<Pose>; 7],
+    pub opening: Option<(Side, u8)>,
     pub travelling: Option<(usize, i32)>,
     pub accent: Option<(Accent, i32)>,
     pub sound: &'static str,
@@ -166,6 +167,7 @@ impl Playback {
         Frame {
             sight: *sight,
             poses,
+            opening: None,
             travelling: None,
             accent: None,
             sound: "",
@@ -173,10 +175,12 @@ impl Playback {
     }
 
     /// Schedule one validated command, e.g. the walk, pickup and sound in order.
-    pub fn schedule(&mut self, events: Vec<Event>, reduced: bool) {
+    pub fn schedule(&mut self, events: Vec<Event>, partitions: &Partitions, reduced: bool) {
         for Event { sight, action } in events {
             match action {
-                Action::Walk(i, path) => self.walk(sight, i, &path),
+                Action::Walk(i, path) => {
+                    self.walk(stride::Walker { sight, slot: i }, &path, partitions);
+                }
                 Action::Attack(exchange) => self.attack(&sight, exchange),
                 Action::Handle(i, notice) => self.task(&sight, i, notice),
                 Action::Contact(i, entering) => self.contact(&sight, i, entering),

@@ -82,7 +82,7 @@ impl Battle {
         if actor.ap - actor.reserve < cost {
             return Order::Denied(Rejection::Ap);
         }
-        if contact && (actor.pos.planar(enemy.pos) != 1 || actor.pos.2 != enemy.pos.2) {
+        if contact && !self.in_reach(actor.pos, enemy.pos) {
             return Order::Denied(Rejection::Reach);
         }
         if !contact && !self.sees(actor.pos, enemy.pos) {
@@ -94,6 +94,11 @@ impl Battle {
             cost,
             chance,
         }
+    }
+
+    /// Contact weapons need an open shared side even when an ally sees the target.
+    fn in_reach(&self, a: super::Pos, b: super::Pos) -> bool {
+        a.planar(b) == 1 && a.2 == b.2 && self.map.board.sight(a, b)
     }
 
     /// Forecast the damage of a hit using the circuit's armour function.

@@ -20,3 +20,9 @@ Feature: A squad shares one operation
     When Indigo disables the rifle
     Then four shots disappear
     And the shield reports to the loader
+
+  Scenario: Enter a flat
+    Given Indigo is on the tenement street
+    When Indigo walks through the flat door and back
+    Then the two openings and five steps cost 28 AP
+    And the door closes after each trip
