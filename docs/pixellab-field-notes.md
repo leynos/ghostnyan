@@ -630,7 +630,7 @@ across all five scenes.
 
 ### Repeat the inspection
 
-1. Run `cargo test --example tenement clearance`. Look for obstructions at
+1. Run `cargo test --lib clearance`. Look for obstructions at
    every patrol cell and supports at both ends of each flight. A side rail at
    the start of an aisle can be legal. The same rail one cell farther along
    cuts across the walk.

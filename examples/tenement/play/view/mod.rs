@@ -58,14 +58,24 @@ const fn opening(id: usize) -> Pos {
     }
 }
 
+/// Bake one floor, using the same margins for initial and later views.
+fn deck(map: &District, z: i32) -> Result<Scene> {
+    let slice = map.slice(Pos(BASE.0, BASE.1, z))?;
+    Scene::district_view(&slice, SIZE)
+}
+
 impl Game {
     /// Open a full district. For example, city 1 starts on the tenement street.
     pub(crate) fn city(id: usize, seed: u32, sound: bool) -> Result<Self> {
-        let mut game = Self::start(id, seed, sound)?;
-        game.load_city(id, seed)?;
+        let map = District::tower(id, seed)?;
+        let scene = deck(&map, 0)?;
+        let mut game = Self::on_board(map, scene, sound)?;
+        game.lens = Lens::overview(id);
+        game.look(opening(id))?;
         Ok(game)
     }
 
+    /// Reload a workshop deployment while keeping its chosen patrol.
     pub(super) fn load_city(&mut self, id: usize, seed: u32) -> Result<()> {
         self.battle = Battle::with_patrol(District::tower(id, seed)?, self.battle.patrol)?;
         self.lens = Lens::overview(id);
@@ -81,8 +91,7 @@ impl Game {
             return Ok(());
         }
         if let std::collections::btree_map::Entry::Vacant(entry) = self.camera.decks.entry(z) {
-            let slice = self.battle.map.slice(Pos(BASE.0, BASE.1, z))?;
-            entry.insert(Scene::district_view(&slice, SIZE)?);
+            entry.insert(deck(&self.battle.map, z)?);
         }
         Ok(())
     }

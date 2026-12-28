@@ -1,79 +1,44 @@
-//! Incremental join of available equipment and observer-specific opportunities.
+//! Join available equipment with observer-specific opportunities.
+
 use std::collections::BTreeSet;
 
-use dbsp::{CircuitHandle, OrdZSet, OutputHandle, RootCircuit, ZSetHandle};
-
-use super::{Battle, Intent, Pos, Result, Unit};
-
-// A row identifies the decision slot, required capability, action payload and utility.
-type Row = (usize, u8, (i32, i32, i32), i32);
-type Capability = (usize, u8);
+use super::{
+    super::combat::{ActionJoin, Capability, Eligibility, Facts, Row},
+    Battle,
+    Intent,
+    Pos,
+    Result,
+    Unit,
+};
 
 pub(super) struct Tactics {
-    circuit: CircuitHandle,
-    skills: ZSetHandle<Capability>,
-    offers: ZSetHandle<Row>,
-    output: OutputHandle<OrdZSet<Row>>,
-    previous: BTreeSet<Row>,
-    enabled: BTreeSet<Capability>,
+    eligibility: Eligibility,
+    facts: Facts,
     active: BTreeSet<Row>,
     ledger: Option<Vec<Decision>>,
 }
 
 impl Tactics {
+    /// Deployment starts without offers, eligible actions or recorded decisions.
     pub(super) fn new() -> Result<Self> {
-        let (circuit, (skills, offers, output)) = RootCircuit::build(|c| {
-            let (abilities, skills) = c.add_input_zset::<Capability>();
-            let (proposals, offers) = c.add_input_zset::<Row>();
-            let eligible = abilities.map_index(|&key| (key, ()));
-            let output = proposals
-                .map_index(|&row| ((row.0, row.1), row))
-                .join(&eligible, |_, row, ()| *row)
-                .output();
-            Ok((skills, offers, output))
-        })?;
         Ok(Self {
-            circuit,
-            skills,
-            offers,
-            output,
-            previous: BTreeSet::new(),
-            enabled: BTreeSet::new(),
+            eligibility: Eligibility::new()?,
+            facts: Facts::default(),
             active: BTreeSet::new(),
             ledger: None,
         })
     }
 
-    /// Retract old facts and integrate only changes to the legal action set.
+    /// Keep the last successful inputs for the next observer and the decision log.
     fn update(&mut self, enabled: BTreeSet<Capability>, offers: BTreeSet<Row>) -> Result<()> {
-        for &old in self.enabled.difference(&enabled) {
-            self.skills.push(old, -1);
-        }
-        for &new in enabled.difference(&self.enabled) {
-            self.skills.push(new, 1);
-        }
-        for &old in self.previous.difference(&offers) {
-            self.offers.push(old, -1);
-        }
-        for &new in offers.difference(&self.previous) {
-            self.offers.push(new, 1);
-        }
-        self.circuit.step()?;
-        for (row, (), weight) in self.output.consolidate().iter() {
-            match weight {
-                1 => {
-                    self.active.insert(row);
-                }
-                -1 => {
-                    self.active.remove(&row);
-                }
-                _ => return Err("invalid candidate multiplicity".into()),
-            }
-        }
-        self.enabled = enabled;
-        self.previous = offers;
+        let next = Facts { enabled, offers };
+        self.eligibility
+            .update(&self.facts, &next, &mut self.active)?;
+        self.facts = next;
         Ok(())
     }
+
+    /// Decode legal actions for one actor, e.g. every shot open to slot four.
     pub(super) fn candidates(&self, i: usize) -> impl Iterator<Item = (i32, Intent)> + '_ {
         self.active
             .iter()
@@ -117,8 +82,22 @@ impl Battle {
             enabled.insert((i, 3));
         }
         let (mut offers, known) = self.opportunities(i, u)?;
-        enabled.extend(self.tactics.enabled.iter().filter(|k| k.0 != i).copied());
-        offers.extend(self.tactics.previous.iter().filter(|r| r.0 != i).copied());
+        enabled.extend(
+            self.tactics
+                .facts
+                .enabled
+                .iter()
+                .filter(|k| k.0 != i)
+                .copied(),
+        );
+        offers.extend(
+            self.tactics
+                .facts
+                .offers
+                .iter()
+                .filter(|r| r.0 != i)
+                .copied(),
+        );
         self.tactics.update(enabled, offers)?;
         let goal = self.protect(i).or_else(|| self.goal(i)).unwrap_or(u.pos);
         let mut choices = self.tactics.candidates(i).collect::<Vec<_>>();
@@ -170,7 +149,7 @@ impl Battle {
     }
 }
 
-/// Counts retain the same first-step duplicates as the DBSP join.
+/// Counts retain the same first-step duplicates as the eligibility join.
 #[derive(Default, Debug, PartialEq, Eq, serde::Serialize)]
 pub(in crate::play) struct Counts {
     pub shoot: usize,
@@ -226,8 +205,8 @@ impl Battle {
             ledger.push(Decision {
                 turn: self.turn,
                 slot,
-                gun: t.enabled.contains(&(slot, 1)),
-                proposed: Counts::rows(t.previous.iter(), slot),
+                gun: t.facts.enabled.contains(&(slot, 1)),
+                proposed: Counts::rows(t.facts.offers.iter(), slot),
                 admitted: Counts::rows(t.active.iter(), slot),
                 added: Counts::rows(t.active.difference(&prior), slot),
                 removed: Counts::rows(prior.difference(&t.active), slot),

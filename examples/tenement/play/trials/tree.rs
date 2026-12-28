@@ -198,12 +198,12 @@ mod tests {
     }
 
     #[rstest]
-    fn all_pairs(tenement: Tree) -> Result<()> {
+    fn all_pairs(tenement: Tree) {
         let tree = Tree {
             bound: 2,
             ..tenement
         };
-        let mut census = tree.explore()?;
+        let mut census = tree.explore().expect("explore self-play states");
         let mut paths = vec![Vec::new()];
         for a in [Plan::Rush, Plan::Cover, Plan::Blackout] {
             paths.push(vec![a]);
@@ -217,15 +217,15 @@ mod tests {
             "two phases need deployment and twelve choices"
         );
         for path in paths {
-            let b = tree.mission.play(path.iter().copied())?;
+            let b = tree.mission.play(path.iter().copied()).expect("play trial");
             let node = census
                 .nodes
                 .iter()
                 .find(|n| n.history == path)
-                .ok_or("missing policy history")?;
+                .expect("missing policy history");
             assert_eq!(
                 node.sample,
-                Ok(Outcome::checked(&b)?),
+                Ok(Outcome::checked(&b).expect("verify terminal state")),
                 "direct execution must agree for {path:?}"
             );
         }
@@ -238,21 +238,20 @@ mod tests {
             completeness(&census.nodes, 2).is_err(),
             "a skipped leaf invalidates the entire count"
         );
-        Ok(())
     }
 
     #[rstest]
-    fn prefer_shortest_discovery(tenement: Tree) -> Result<()> {
+    fn prefer_shortest_discovery(tenement: Tree) {
         let root = Node::after(tenement.mission, vec![]);
         let path = stateright::Path::from_actions(&tenement, root, &[Plan::Blackout; 4])
-            .ok_or("no blackout path")?;
+            .expect("no blackout path");
         let nodes = path.clone().into_states();
         assert!(
             path.last_state().casualty(),
             "the later winning discovery must also contain a casualty"
         );
         assert_eq!(
-            earliest(&nodes, Some(&path), Node::casualty)?,
+            earliest(&nodes, Some(&path), Node::casualty).expect("find first loss"),
             Some(vec![Plan::Blackout; 3]),
             "the first casualty precedes extraction"
         );
@@ -260,7 +259,6 @@ mod tests {
             earliest(&nodes, None, Node::casualty).is_err(),
             "a missing checker discovery must invalidate the run"
         );
-        Ok(())
     }
 
     #[rstest]

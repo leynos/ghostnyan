@@ -1,10 +1,3 @@
-//! `GhostNyan` application entry point.
+//! Open Ghost Nyan using the local player's saved settings and clearances.
 
-/// Application entry point.
-#[expect(
-    clippy::print_stdout,
-    reason = "Greeting is intentional command output on stdout, not diagnostic logging"
-)]
-fn main() {
-    println!("Hello from GhostNyan!");
-}
+fn main() -> std::process::ExitCode { ghostnyan::launch() }

@@ -95,7 +95,8 @@ impl<'a> Tile<'a> {
             (width, 24),
             tint(tint(DARK, 207), self.strength),
         );
-        hud.text(im, ((left + 8, y + 16), 19, tint(c, self.strength)), name);
+        hud.fonts
+            .text(im, ((left + 8, y + 16), 19, tint(c, self.strength)), name);
     }
 }
 
@@ -168,7 +169,7 @@ fn preview(im: &mut RgbaImage, g: &Game) {
 }
 
 pub(super) fn phase(g: &Game) -> i32 {
-    if g.feedback.reduced {
+    if g.feedback.reduced || !g.flashes() {
         return 0;
     }
     i32::try_from(g.last_tick.unwrap_or_default().rem_euclid(198)).unwrap_or_default()

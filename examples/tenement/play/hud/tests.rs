@@ -45,17 +45,18 @@ fn hit_only() {
 #[rstest::rstest]
 #[case(true)]
 #[case(false)]
-fn movement(#[case] reduced: bool) -> crate::Result<()> {
-    let mut game = Game::start(1, 0, false)?;
+fn movement(#[case] reduced: bool) {
+    let mut game = Game::start(1, 0, false).expect("load test operation");
     if reduced {
-        game.key(&Key::Character("f".into()))?;
+        game.key(&Key::Character("f".into())).expect("accept input");
     }
     let target = Pos(-3, 4, 0);
     game.hover = Some(target);
-    game.click()?;
+    game.click().expect("process click");
     assert_eq!(game.confirm, Some(target), "click should only preview");
-    game.key(&Key::Named(NamedKey::Enter))?;
-    let unit = game.battle.unit(0).ok_or("no scout")?;
+    game.key(&Key::Named(NamedKey::Enter))
+        .expect("accept input");
+    let unit = game.battle.unit(0).expect("no scout");
     assert_eq!(
         (unit.pos, unit.ap),
         (target, 96),
@@ -81,14 +82,13 @@ fn movement(#[case] reduced: bool) -> crate::Result<()> {
         assert_eq!(points.len(), 8, "one 30 Hz step contains eight samples");
         assert_eq!(points.get(4), Some(&(372, 444)), "half-step stays attached");
     }
-    Ok(())
 }
 
 #[test]
-fn orders_wait_for_the_presented_state() -> crate::Result<()> {
-    let mut game = Game::start(1, 0, false)?;
+fn orders_wait_for_the_presented_state() {
+    let mut game = Game::start(1, 0, false).expect("load test operation");
     game.battle.record();
-    game.key(&Key::Character("g".into()))?;
+    game.key(&Key::Character("g".into())).expect("accept input");
     let expected = game.battle.sight();
     assert_eq!(
         expected.unit(0).map(|u| u.reserve),
@@ -100,91 +100,101 @@ fn orders_wait_for_the_presented_state() -> crate::Result<()> {
         Key::Character("2".into()),
         Key::Named(NamedKey::Space),
     ] {
-        game.key(&key)?;
+        game.key(&key).expect("accept input");
     }
     game.hover = Some(Pos(-3, 4, 0));
-    game.click()?;
-    game.click()?;
+    game.click().expect("process click");
+    game.click().expect("process click");
     assert_eq!(
         game.battle.sight(),
         expected,
         "button repeats must not enqueue spending or move through a hidden future position"
     );
     assert_eq!(game.confirm, None, "no stale order while watching");
-    game.key(&Key::Named(NamedKey::Enter))?;
+    game.key(&Key::Named(NamedKey::Enter))
+        .expect("accept input");
     assert!(
         !game.playback.playing(),
         "Enter dismisses just the current order"
     );
-    game.key(&Key::Character("g".into()))?;
+    game.key(&Key::Character("g".into())).expect("accept input");
     assert_eq!(
         game.battle.unit(0).map(|u| u.reserve),
         Some(0),
         "next order accepted after skip"
     );
-    Ok(())
 }
 
 #[test]
-fn footer_does_not_announce_the_future() -> crate::Result<()> {
-    let mut game = Game::start(1, 0, false)?;
-    let before = game.draw(0)?;
-    game.key(&Key::Character("g".into()))?;
-    let windup = game.draw(1)?;
+fn footer_does_not_announce_the_future() {
+    let mut game = Game::start(1, 0, false).expect("load test operation");
+    let before = game.draw(0).expect("render test frame");
+    game.key(&Key::Character("g".into())).expect("accept input");
+    let windup = game.draw(1).expect("render test frame");
     let panel =
         |im: &image::RgbaImage| image::imageops::crop_imm(im, 195, 790, 245, 135).to_image();
     assert!(
         panel(&before) == panel(&windup),
         "reserve changes only when her stance is set"
     );
-    game.key(&Key::Named(NamedKey::Enter))?;
-    let after = game.draw(2)?;
+    game.key(&Key::Named(NamedKey::Enter))
+        .expect("accept input");
+    let after = game.draw(2).expect("render test frame");
     assert!(
         panel(&windup) != panel(&after),
         "finished action must update the portrait panel"
     );
-    Ok(())
 }
 
 #[test]
-fn same_hover_reprices_after_weapon_change() -> crate::Result<()> {
-    let mut game = Game::start(1, 0, false)?;
+fn same_hover_reprices_after_weapon_change() {
+    let mut game = Game::start(1, 0, false).expect("load test operation");
     game.battle.select(3);
     game.hover = Some(Pos(4, 2, 0));
-    game.draw(1)?;
+    game.draw(1).expect("render test frame");
     let before = game.feedback.preview.clone();
     assert!(
         matches!(before, Some((_, super::Order::Shoot { .. }))),
         "fixture needs an affordable shot"
     );
-    game.key(&Key::Character("a".into()))?;
-    game.draw(2)?;
+    game.key(&Key::Character("a".into())).expect("accept input");
+    game.draw(2).expect("render test frame");
     assert_ne!(
         before, game.feedback.preview,
         "same hit box must now quote the aimed cost"
     );
-    Ok(())
 }
 
 #[test]
-fn footsteps_hide_the_floor_but_never_cover_the_health_bar() -> crate::Result<()> {
-    let mut game = Game::start(1, 0, false)?;
+fn footsteps_hide_the_floor_but_never_cover_the_health_bar() {
+    let mut game = Game::start(1, 0, false).expect("load test operation");
     let frame = game.playback.rest(&game.battle.sight());
     game.feedback.update(&game.battle, &frame, (None, 1));
-    let back = game.backdrop(0)?;
+    let back = game
+        .backdrop(crate::district::Ambient {
+            tick: 0,
+            flashes: true,
+        })
+        .expect("render backdrop");
     let mut marked = back.clone();
     game.hud.board(&mut marked, &game, &frame);
     let mut cast = back.clone();
-    game.paint_cast(&mut cast, &frame)?;
-    let (x, y) = frame.pose(0).ok_or("missing scout")?.foot.point;
-    let actual = game.hud.draw(&game, back.clone(), &frame)?;
+    game.paint_cast(&mut cast, &frame).expect("draw actors");
+    let (x, y) = frame.pose(0).expect("missing scout").foot.point;
+    let actual = game
+        .hud
+        .draw(&game, back.clone(), &frame)
+        .expect("render test frame");
     let mut intersections = 0;
     for u in x - 35..=x + 35 {
         for v in y - 18..=y + 8 {
-            let point = (u32::try_from(u)?, u32::try_from(v)?);
-            if marked[point] != back[point]
-                && cast[point] != back[point]
-                && actual[point] == cast[point]
+            let point = (
+                u32::try_from(u).expect("coordinate fits"),
+                u32::try_from(v).expect("coordinate fits"),
+            );
+            if marked.get_pixel(point.0, point.1) != back.get_pixel(point.0, point.1)
+                && cast.get_pixel(point.0, point.1) != back.get_pixel(point.0, point.1)
+                && actual.get_pixel(point.0, point.1) == cast.get_pixel(point.0, point.1)
             {
                 intersections += 1;
             }
@@ -194,30 +204,32 @@ fn footsteps_hide_the_floor_but_never_cover_the_health_bar() -> crate::Result<()
         intersections > 10,
         "opaque soles should completely cover {intersections} illuminated texels"
     );
-    let hp = (u32::try_from(x)?, u32::try_from(y - 109)?);
+    let hp = (
+        u32::try_from(x).expect("coordinate fits"),
+        u32::try_from(y - 109).expect("coordinate fits"),
+    );
     assert_ne!(
-        cast[hp].0,
+        cast.get_pixel(hp.0, hp.1).0,
         super::GOLD,
         "colour precondition for health marker"
     );
     assert_eq!(
-        actual[hp].0,
+        actual.get_pixel(hp.0, hp.1).0,
         super::GOLD,
         "selection bar must cover the upper silhouette"
     );
-    Ok(())
 }
 
 #[test]
-fn marker_moves_with_the_boot_through_a_storey_change() -> crate::Result<()> {
-    let mut game = Game::city(1, 0, false)?;
-    game.tick(0)?;
-    game.execute(Pos(-8, -3, 1))?;
+fn marker_moves_with_the_boot_through_a_storey_change() {
+    let mut game = Game::city(1, 0, false).expect("load district");
+    game.tick(0).expect("advance clock");
+    game.execute(Pos(-8, -3, 1)).expect("execute order");
     let mut steps = 0;
     let mut prev = None;
     let mut blend = false;
     for tick in 1..=280 {
-        game.tick(tick)?;
+        game.tick(tick).expect("advance clock");
         let Some(frame) = game.playback.sample() else {
             break;
         };
@@ -225,7 +237,7 @@ fn marker_moves_with_the_boot_through_a_storey_change() -> crate::Result<()> {
         if !frame.active(0) {
             continue;
         }
-        let pose = frame.pose(0).ok_or("climber missing")?;
+        let pose = frame.pose(0).expect("climber missing");
         assert_eq!(
             game.feedback.selected,
             Some(pose.foot),
@@ -263,5 +275,4 @@ fn marker_moves_with_the_boot_through_a_storey_change() -> crate::Result<()> {
     );
     assert!(!game.playback.playing(), "arrive on the new deck");
     assert_eq!(game.level, 1, "camera follows player to the upper floor");
-    Ok(())
 }

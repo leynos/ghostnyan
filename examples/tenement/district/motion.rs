@@ -15,6 +15,13 @@ struct Actor {
     distance: i64,
 }
 
+/// One weather tick for the current and outgoing floor in a cross-fade.
+#[derive(Clone, Copy)]
+pub(crate) struct Ambient {
+    pub tick: usize,
+    pub flashes: bool,
+}
+
 pub(crate) struct Motion {
     pub(super) depth: Depth,
     actors: Vec<Actor>,
@@ -115,7 +122,14 @@ impl Motion {
 
     /// Compose moving frames, e.g. tick 16 advances a patrol by one cell.
     pub(crate) fn draw(&self, output: &mut RgbaImage, tick: usize) {
-        self.draw_at(output, tick, (0, 0));
+        self.draw_at(
+            output,
+            Ambient {
+                tick,
+                flashes: true,
+            },
+            (0, 0),
+        );
     }
 
     /// Sample the source depth buffer, e.g. to ghost an obscured marker.
@@ -127,11 +141,23 @@ impl Motion {
     }
 
     /// Crop ambient effects with the same source origin as the baked artwork.
-    pub(crate) fn draw_at(&self, output: &mut RgbaImage, tick: usize, offset: (i32, i32)) {
+    pub(crate) fn draw_at(
+        &self,
+        output: &mut RgbaImage,
+        Ambient { tick, flashes }: Ambient,
+        offset: (i32, i32),
+    ) {
         let time = u32::try_from(tick.rem_euclid(480)).unwrap_or_default();
         let mut poses: Vec<_> = self
             .actors
             .iter()
+            .filter(|actor| {
+                flashes
+                    || !matches!(
+                        actor.name.trim_start_matches('-'),
+                        "pulse" | "glints" | "sparks"
+                    )
+            })
             .map(|actor| actor.position(time))
             .collect();
         poses.sort_by_key(|pose| pose.distance);

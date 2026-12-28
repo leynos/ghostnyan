@@ -23,10 +23,10 @@ fn opening() -> Result<Sight> { Ok(Battle::new(District::generate(1, 0)?)?.sight
 #[case((-1,0),5)]
 #[case((-1,-1),6)]
 #[case((0,-1),7)]
-fn direction_and_rate(#[case] step: Point, #[case] expected: u32) -> Result<()> {
+fn direction_and_rate(#[case] step: Point, #[case] expected: u32) {
     let mut playback = Playback::default();
-    let sight = opening()?;
-    let p = sight.unit(0).ok_or("empty deployment")?.pos;
+    let sight = opening().expect("initial sight");
+    let p = sight.unit(0).expect("empty deployment").pos;
     let q = Pos(p.0 + step.0, p.1 + step.1, 0);
     let r = Pos(q.0 + step.0, q.1 + step.1, 0);
     playback.walk(sight, 0, &[p, q, r]);
@@ -46,7 +46,7 @@ fn direction_and_rate(#[case] step: Point, #[case] expected: u32) -> Result<()> 
     assert!(
         poses
             .iter()
-            .all(|p| p.clip == Clip::Pace && p.facing == Bearing(expected)),
+            .all(|pose| pose.clip == Clip::Pace && pose.facing == Bearing(expected)),
         "wrong profile for ground direction {step:?}"
     );
     assert!(
@@ -56,24 +56,23 @@ fn direction_and_rate(#[case] step: Point, #[case] expected: u32) -> Result<()> 
         "no duplicate landing frame"
     );
     assert!(
-        poses.iter().any(|p| p.image > 8),
+        poses.iter().any(|pose| pose.image > 8),
         "legs must move through a full gait"
     );
     assert_eq!(
-        playback.rest(&sight).pose(0).map(|p| p.facing),
+        playback.rest(&sight).pose(0).map(|pose| pose.facing),
         Some(Bearing(expected)),
         "hold facing after arrival"
     );
-    Ok(())
 }
 
 #[rstest]
 #[case(1, Clip::Rungs, Clip::Rungs)]
 #[case(5, Clip::Rise, Clip::Descend)]
-fn both_directions(#[case] run: i32, #[case] up: Clip, #[case] down: Clip) -> Result<()> {
+fn both_directions(#[case] run: i32, #[case] up: Clip, #[case] down: Clip) {
     let mut playback = Playback::default();
-    let sight = opening()?;
-    let lower = sight.unit(0).ok_or("missing squad")?.pos;
+    let sight = opening().expect("initial sight");
+    let lower = sight.unit(0).expect("missing squad").pos;
     let upper = Pos(lower.0, lower.1 - run, 1);
     playback.walk(sight, 0, &[lower, upper, lower]);
     let mut poses = playback
@@ -82,15 +81,19 @@ fn both_directions(#[case] run: i32, #[case] up: Clip, #[case] down: Clip) -> Re
         .filter_map(|frame| frame.active(0).then(|| frame.pose(0)).flatten())
         .collect::<Vec<_>>();
     let n = poses.len().midpoint(0);
-    let middle = poses.get(n).ok_or("missing landing")?;
+    let middle = poses.get(n).expect("missing landing");
     assert_eq!(
         middle.foot,
         upper.into(),
         "the return must start at the actual landing"
     );
-    assert_eq!(poses.get(20).map(|p| p.clip), Some(up), "up pose");
-    assert_eq!(poses.get(n + 20).map(|p| p.clip), Some(down), "down pose");
-    let start = *poses.first().ok_or("missing start")?;
+    assert_eq!(poses.get(20).map(|pose| pose.clip), Some(up), "up pose");
+    assert_eq!(
+        poses.get(n + 20).map(|pose| pose.clip),
+        Some(down),
+        "down pose"
+    );
+    let start = *poses.first().expect("missing start");
     poses.push(start);
     for (from, to) in poses.iter().zip(poses.iter().rev()) {
         assert_eq!(
@@ -108,7 +111,6 @@ fn both_directions(#[case] run: i32, #[case] up: Clip, #[case] down: Clip) -> Re
             "foot teleported from {a:?} to {b:?}"
         );
     }
-    Ok(())
 }
 
 #[rstest]
@@ -122,12 +124,12 @@ fn reaction_matches_damage(
     #[case] aim: Aim,
     #[case] amount: i32,
     #[case] hurt: Option<Clip>,
-) -> Result<()> {
-    let mut sight = opening()?;
-    let mut enemy = sight.unit(0).ok_or("missing squad")?;
+) {
+    let mut sight = opening().expect("initial sight");
+    let mut enemy = sight.unit(0).expect("missing squad");
     enemy.pos.0 += 1;
     enemy.hp = 60;
-    *sight.units.get_mut(4).ok_or("missing guard slot")? = Some(enemy);
+    *sight.units.get_mut(4).expect("missing guard slot") = Some(enemy);
     let mut playback = Playback::default();
     playback.attack(
         &sight,
@@ -152,9 +154,9 @@ fn reaction_matches_damage(
         .pending
         .iter()
         .filter_map(|f| f.pose(4))
-        .find(|p| p.clip != Clip::Rest);
+        .find(|pose| pose.clip != Clip::Rest);
     assert_eq!(
-        response.map(|p| p.clip),
+        response.map(|pose| pose.clip),
         hurt,
         "only a lethal core hit drops the guard"
     );
@@ -167,7 +169,6 @@ fn reaction_matches_damage(
         1,
         "one synchronized sound"
     );
-    Ok(())
 }
 
 #[rstest]
@@ -179,51 +180,49 @@ fn reaction_matches_damage(
 #[case(Notice::Rescue, Clip::Reach)]
 #[case(Notice::Pickup, Clip::Reach)]
 #[case(Notice::Offline, Clip::Reach)]
-fn interactions(#[case] notice: Notice, #[case] expected: Clip) -> Result<()> {
+fn interactions(#[case] notice: Notice, #[case] expected: Clip) {
     let mut playback = Playback::default();
-    playback.task(&opening()?, 0, notice);
+    playback.task(&opening().expect("initial sight"), 0, notice);
     assert!(
         playback
             .pending
             .iter()
             .filter_map(|f| f.pose(0))
-            .any(|p| p.clip == expected && p.image >= 4),
+            .any(|pose| pose.clip == expected && pose.image >= 4),
         "{notice:?} must play through its middle pose"
     );
-    Ok(())
 }
 
 #[test]
-fn playback_never_changes_the_command_log() -> Result<()> {
-    let mut game = Game::start(1, 0, false)?;
+fn playback_never_changes_the_command_log() {
+    let mut game = Game::start(1, 0, false).expect("load test operation");
     game.battle.record();
-    game.execute(Pos(-3, 4, 0))?;
-    let raw = game.battle.tape.as_ref().ok_or("command not recorded")?;
-    let expected = raw.replay()?.tape;
-    let first = game.draw(1)?;
+    game.execute(Pos(-3, 4, 0)).expect("execute order");
+    let raw = game.battle.tape.as_ref().expect("command not recorded");
+    let expected = raw.replay().expect("replay the recorded orders").tape;
+    let first = game.draw(1).expect("render test frame");
     assert!(
-        first == game.draw(1)?,
+        first == game.draw(1).expect("repeat frame"),
         "a window redraw cannot advance the film"
     );
     for _ in 0..30 {
-        game.advance()?;
+        game.advance().expect("advance playback");
     }
     assert!(!game.playback.playing(), "playback should have settled");
     assert_eq!(
         game.battle.tape, expected,
         "presentation cannot mutate replay history"
     );
-    Ok(())
 }
 
 #[test]
-fn reaction_rises_before_the_trigger() -> Result<()> {
-    let mut sight = opening()?;
+fn reaction_rises_before_the_trigger() {
+    let mut sight = opening().expect("initial sight");
     sight
         .units
         .first_mut()
         .and_then(Option::as_mut)
-        .ok_or("missing shooter")?
+        .expect("missing shooter")
         .reserve = 20;
     let mut playback = Playback::default();
     playback.attack(
@@ -237,13 +236,12 @@ fn reaction_rises_before_the_trigger() -> Result<()> {
         .pending
         .iter()
         .filter_map(|f| f.pose(0))
-        .take_while(|p| p.clip != Clip::Fire)
-        .filter(|p| p.clip == Clip::Brace)
-        .map(|p| p.image)
+        .take_while(|pose| pose.clip != Clip::Fire)
+        .filter(|pose| pose.clip == Clip::Brace)
+        .map(|pose| pose.image)
         .collect::<Vec<_>>();
     assert!(
         poses.windows(2).any(|pair| pair == [3, 2]),
         "rise before firing, got {poses:?}"
     );
-    Ok(())
 }

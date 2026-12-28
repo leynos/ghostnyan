@@ -240,21 +240,20 @@ mod tests {
     #[rstest::rstest]
     #[case(".", "missing deployment")]
     #[case("2", "duplicate post")]
-    fn deployment_numbers_are_mandatory(#[case] edit: &str, #[case] message: &str) -> Result<()> {
+    fn deployment_numbers_are_mandatory(#[case] edit: &str, #[case] message: &str) {
         let section = include_str!("../sections")
             .split("\n\n")
             .next()
-            .ok_or("missing site")?;
-        let mut map = District::generate(1, 0)?;
+            .expect("missing site");
+        let mut map = District::generate(1, 0).expect("generate compact map");
         map.board = Board::default();
-        map.load_grid(&mut section.lines())?;
+        map.load_grid(&mut section.lines()).expect("load geometry");
         let altered = section.replacen('1', edit, 1);
         map.board = Board::default();
         let error = map
             .load_grid(&mut altered.lines())
             .expect_err("a post is missing");
         assert_eq!(error.to_string(), message, "diagnose the invalid post");
-        Ok(())
     }
 
     #[test]
@@ -304,10 +303,10 @@ mod tests {
     #[case(16..=20)]
     #[case(21..=25)]
     #[case(26..=29)]
-    fn sightlines_to_climbs(#[case] stages: std::ops::RangeInclusive<usize>) -> Result<()> {
+    fn sightlines_to_climbs(#[case] stages: std::ops::RangeInclusive<usize>) {
         let mut obstructions = Vec::new();
         for id in stages {
-            let mut map = District::tower(id, 0)?;
+            let mut map = District::tower(id, 0).expect("generate expanded map");
             // The sloped handrail should hide boots at its posts. Test for
             // accidental obstructions from the surrounding architecture.
             map.stamps.retain(|(key, ..)| !key.starts_with("n."));
@@ -315,11 +314,15 @@ mod tests {
                 if p.2 >= q.2 {
                     continue;
                 }
-                let view = map.slice(Pos(p.0 + 5, p.1 - 5, p.2))?;
-                let (_, scene) = crate::district::assemble_at(&view, (544, 452))?;
+                let view = map
+                    .slice(Pos(p.0 + 5, p.1 - 5, p.2))
+                    .expect("cut the floor");
+                let (_, scene) =
+                    crate::district::assemble_at(&view, (544, 452)).expect("assemble map section");
                 let stairs = p.planar(q) > 1;
                 if scene.climb_obstructions(stairs) > 0 {
-                    let blocked = crate::district::climb_blockers(&view, stairs)?;
+                    let blocked =
+                        crate::district::climb_blockers(&view, stairs).expect("check landing");
                     obstructions.push((id, p, blocked));
                 }
             }
@@ -328,14 +331,13 @@ mod tests {
             obstructions.is_empty(),
             "blocked by foreground scenery (stage, foot, samples): {obstructions:?}"
         );
-        Ok(())
     }
 
     #[test]
-    fn every_mission_has_its_own_landmark() -> Result<()> {
+    fn every_mission_has_its_own_landmark() {
         let mut stages = Vec::new();
         for id in 1..=29 {
-            stages.push(District::tower(id, 0)?);
+            stages.push(District::tower(id, 0).expect("generate expanded map"));
         }
         for stage in &stages {
             let is_unique = |name: &str| {
@@ -355,7 +357,6 @@ mod tests {
                 stage.id
             );
         }
-        Ok(())
     }
 }
 

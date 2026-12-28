@@ -9,7 +9,7 @@ pub(super) use patrol::Patrol;
 
 use super::{
     board::{Cells, Pos, Route},
-    combat::Ballistics,
+    combat::{Ballistics, FireControl},
     district::{District, EXIT, SWITCH},
 };
 use crate::Result;

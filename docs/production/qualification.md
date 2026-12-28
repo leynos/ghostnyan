@@ -87,7 +87,7 @@ uv run tools/test_qualify.py
 cargo build --locked --release --example tenement
 game=target/release/examples/tenement
 uv run tools/qualify.py "$out" atlas --game "$game"
-cargo test --example tenement clear_of_gallery
+cargo test --lib clear_of_gallery
 ```
 
 The atlas pass checks the projected coordinates of the selected floor before

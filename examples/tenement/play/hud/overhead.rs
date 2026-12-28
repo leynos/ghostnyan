@@ -154,6 +154,7 @@ fn effect(im: &mut RgbaImage, g: &Game, frame: &Frame) {
             .map(|(_, p)| project(p.foot.point))
     };
     match accent {
+        Accent::Fire(..) if !g.flashes() => (),
         Accent::Fire(from, to, hit) => {
             let seen = |p: &Point| frame.people(g).any(|(_, pose)| pose.foot.point == *p);
             if let Some(p) = to.filter(seen) {
@@ -221,6 +222,7 @@ impl Hud {
     pub(super) fn overhead(im: &mut RgbaImage, g: &Game, frame: &Frame) -> String {
         effect(im, g, frame);
         if g.feedback.reduced
+            && g.flashes()
             && let Some((p, then)) = g.feedback.impact
         {
             let elapsed = g.last_tick.unwrap_or_default().saturating_sub(then);

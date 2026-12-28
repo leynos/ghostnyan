@@ -38,7 +38,7 @@ magick "$scratch/square.png" -alpha set -background none -rotate 45 \
   -resize '114x58!' -gravity center -crop 112x56+0+0 +repage \
   -channel A -threshold 50% +channel "$scratch/diamond.png"
 magick identify "$scratch/diamond.png" "$art/tiles.png"
-cargo test --example tenement continuous_floor
+cargo test --lib continuous_floor
 ```
 
 Both diamonds should measure 112 by 56 pixels. The two extra pixels before

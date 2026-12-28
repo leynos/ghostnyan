@@ -50,42 +50,44 @@ mod tests {
         super::{Battle, District, Intent},
         Patrol,
     };
-    use crate::Result;
 
     #[rstest]
     #[case("live-v1", Patrol::Live, 24)]
     #[case("line-v1", Patrol::Line, 32)]
     #[case("heavy-v1", Patrol::Heavy, 45)]
-    fn round_trip(#[case] code: &str, #[case] pack: Patrol, #[case] power: i32) -> Result<()> {
+    fn round_trip(#[case] code: &str, #[case] pack: Patrol, #[case] power: i32) {
         assert_eq!(
-            code.parse::<Patrol>()?,
+            code.parse::<Patrol>().expect("parse named patrol"),
             pack,
             "trial parser must select {code}"
         );
         assert_eq!(
-            serde_json::to_value(pack)?,
+            serde_json::to_value(pack).expect("serialize patrol"),
             code,
             "export must preserve the pack name"
         );
-        let mut battle = Battle::with_patrol(District::tower(1, 0)?, pack)?;
+        let mut battle =
+            Battle::with_patrol(District::tower(1, 0).expect("generate expanded map"), pack)
+                .expect("deploy assigned patrol");
         battle.record();
         battle.begin();
-        let guard = battle.unit(4).ok_or("guard")?;
+        let guard = battle.unit(4).expect("guard");
         let (target, before) = battle
             .sightings(guard.pos)
             .into_iter()
             .next()
-            .ok_or("no target")?;
-        battle.resolve(4, Intent::Shoot(target))?;
+            .expect("no target");
+        battle
+            .resolve(4, Intent::Shoot(target))
+            .expect("resolve enemy action");
         let expected = before.hp - (power - 6);
-        let tape = battle.tape.as_ref().ok_or("no tape")?;
-        let replay = tape.replay()?;
+        let tape = battle.tape.as_ref().expect("no tape");
+        let replay = tape.replay().expect("replay the recorded orders");
         assert_eq!(replay.patrol, pack, "a replay must retain {pack:?}");
         assert_eq!(
             replay.unit(target).map(|u| u.hp),
             Some(expected),
             "the guard must hit on seed zero with power {power}"
         );
-        Ok(())
     }
 }

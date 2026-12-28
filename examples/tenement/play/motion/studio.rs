@@ -124,8 +124,25 @@ impl Player {
         i32::from((21..74).contains(&t)) + i32::from((33..61).contains(&t))
     }
 
+    /// Some firing frames contain several painted bursts. Recoil the steady
+    /// torso instead, using the same bearing and planted boots.
+    fn shooting_pose(&self, g: &Game) -> (Pose, i32) {
+        let mut pose = self.pose;
+        if pose.clip != Clip::Fire || g.flashes() {
+            return (pose, 0);
+        }
+        let lift = match pose.image {
+            2 | 5 => 1,
+            3 | 4 => 3,
+            _ => 0,
+        };
+        pose.clip = Clip::Rest;
+        pose.image = 0;
+        (pose, lift)
+    }
+
     fn paint(&self, g: &Game, out: &mut RgbaImage) -> Result<()> {
-        let pose = self.pose;
+        let (pose, recoil) = self.shooting_pose(g);
         let page = sheet(self.slot, pose.clip)?;
         let (w, h) = if self.slot >= 7 {
             page.dimensions()
@@ -138,7 +155,7 @@ impl Player {
         let tile = imageops::crop_imm(page, pose.image * w, pose.row() * h, w, h);
         let left = self.origin.0 - i32::try_from(w.midpoint(0))?;
         let top = self.origin.1 - if self.slot >= 7 { 91 } else { 111 };
-        let breathing = self.breath(g);
+        let breathing = self.breath(g) + recoil;
         for (x, y, pixel) in tile.pixels() {
             if pixel.0.last() == Some(&0) {
                 continue;

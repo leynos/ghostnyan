@@ -24,9 +24,9 @@ committed. Exploring alternative moves must preserve the live game.
 
 [The phase loop](../../examples/tenement/play/battle/phase.rs) ranks every
 living operative by visibility and true distance. It can route directly to a
-hidden unit. [Ballistics](../../examples/tenement/play/combat.rs) steps a
-single-worker circuit for each shot. Bevy stores the units. The controller
-mixes keys, selection, sound and animation with order execution.
+hidden unit. [Ballistics](../../examples/tenement/play/combat/incremental.rs)
+steps a single-worker circuit for each shot. Bevy stores the units. The
+controller mixes keys, selection, sound and animation with order execution.
 [Lille's movement circuit](https://github.com/leynos/lille/blob/8ac3628/src/dbsp_circuit/streams/behaviour/decide/mod.rs)
 joins targets, positions and fear. Combining movement vectors works there.
 Here a step and a shot are mutually exclusive at one decision point.

@@ -5,10 +5,9 @@ use rstest::rstest;
 use super::*;
 
 #[rstest]
-fn continuous_floor(
-    #[values("plank", "asphalt", "basin", "iron", "tiles", "g.slab")] name: &str,
-) -> Result<()> {
-    let (base, motion) = assemble(&format!("@district\n{name} -4 -4 0 4 8\n{name} 0 -4 0 4 8"))?;
+fn continuous_floor(#[values("plank", "asphalt", "basin", "iron", "tiles", "g.slab")] name: &str) {
+    let (base, motion) = assemble(&format!("@district\n{name} -4 -4 0 4 8\n{name} 0 -4 0 4 8"))
+        .expect("build district");
     let sample = imageops::crop_imm(&motion.depth, 550, 330, 260, 100);
     assert!(
         sample
@@ -22,20 +21,23 @@ fn continuous_floor(
         (1440, 810),
         "keep the projection centred"
     );
-    Ok(())
 }
 
 #[test]
-fn shared_endpoints() -> Result<()> {
+fn shared_endpoints() {
     let start = Cell { x: 0, y: 0, z: 0 };
     let (x, y) = start.centre();
-    let wall = sprite(&mut Atlas::new(), ("brick", 0))?.dimensions();
+    let wall = sprite(&mut Atlas::new(), ("brick", 0))
+        .expect("load sprite")
+        .dimensions();
     assert_eq!(
         Cell { x: 2, ..start }.centre(),
         (x + i64::from(wall.0), y + i64::from(wall.1) - 192),
         "the next bay must meet the lower wall edge"
     );
-    let flight = sprite(&mut Atlas::new(), ("stairs", 0))?.dimensions();
+    let flight = sprite(&mut Atlas::new(), ("stairs", 0))
+        .expect("load sprite")
+        .dimensions();
     assert_eq!(
         Cell {
             y: -4,
@@ -46,7 +48,6 @@ fn shared_endpoints() -> Result<()> {
         (x + i64::from(flight.0) - 56, y - i64::from(flight.1) + 28),
         "the last stair must meet the upper landing"
     );
-    Ok(())
 }
 
 #[rstest]
@@ -70,8 +71,8 @@ fn rejected(
 #[rstest]
 fn action_changes_pixels(
     #[values("patrol", "recon", "ascend", "scope", "signal", "lift")] key: &str,
-) -> Result<()> {
-    let (base, motion) = assemble(&format!("@district\n{key} 0 0 0"))?;
+) {
+    let (base, motion) = assemble(&format!("@district\n{key} 0 0 0")).expect("build district");
     let render = |tick| {
         let mut out = base.clone();
         motion.draw(&mut out, tick);
@@ -86,15 +87,14 @@ fn action_changes_pixels(
         first == render(480),
         "{key} must return to its initial pose"
     );
-    Ok(())
 }
 
 #[test]
-fn rail_occludes_only_the_bars() -> Result<()> {
-    let front = dry("guard 0 0 0\nrail 0 1 0", 0)?;
-    let back = dry("rail 0 1 0\nguard 0 0 0", 0)?;
-    let rail = dry("rail 0 1 0", 0)?;
-    let guard = dry("guard 0 0 0", 0)?;
+fn rail_occludes_only_the_bars() {
+    let front = dry("guard 0 0 0\nrail 0 1 0", 0).expect("render fixture without rain");
+    let back = dry("rail 0 1 0\nguard 0 0 0", 0).expect("render fixture without rain");
+    let rail = dry("rail 0 1 0", 0).expect("render fixture without rain");
+    let guard = dry("guard 0 0 0", 0).expect("render fixture without rain");
     let mut bars = 0;
     let mut gaps = 0;
     for x in 714..735 {
@@ -121,7 +121,6 @@ fn rail_occludes_only_the_bars() -> Result<()> {
         front != rail,
         "the guard must remain visible between the bars"
     );
-    Ok(())
 }
 
 #[rstest]
@@ -136,8 +135,8 @@ fn district_examples(
         "market"
     )]
     name: &str,
-) -> Result<()> {
-    let example = crate::layout(name)?;
+) {
+    let example = crate::commands::layout(name).expect("parse fixture layout");
     assert_eq!(
         example.dimensions(),
         (1440, 810),
@@ -145,7 +144,6 @@ fn district_examples(
     );
     let sample = |tick| imageops::crop_imm(&example.draw(tick), 512, 0, 928, 810).to_image();
     assert!(sample(0) != sample(21), "{name} must show motion indoors");
-    Ok(())
 }
 
 /// Render the moving layer without screen-space rain.
@@ -164,28 +162,24 @@ fn dry(pieces: &str, tick: usize) -> Result<RgbaImage> {
 #[case("recon 0 0 0", "banister 0 0 0", 20)]
 #[case("-recon 0 0 0", "-stairs 0 0 0", 20)]
 #[case("plank 0 0 0", "case 0 0 0", 0)]
-fn depth_survives_reordering(
-    #[case] first: &str,
-    #[case] second: &str,
-    #[case] tick: usize,
-) -> Result<()> {
-    let a = dry(&format!("{first}\n{second}"), tick)?;
-    let b = dry(&format!("{second}\n{first}"), tick)?;
+fn depth_survives_reordering(#[case] first: &str, #[case] second: &str, #[case] tick: usize) {
+    let a = dry(&format!("{first}\n{second}"), tick).expect("render fixture without rain");
+    let b = dry(&format!("{second}\n{first}"), tick).expect("render fixture without rain");
     assert!(
         a == b,
         "changing line order changed {first} against {second} at {tick}"
     );
-    Ok(())
 }
 
 #[rstest]
 #[case("case 1 0 0")]
 #[case("scope 1 0 0")]
-fn patrol_passes_from_behind_to_in_front(#[case] obstacle: &str) -> Result<()> {
+fn patrol_passes_from_behind_to_in_front(#[case] obstacle: &str) {
     for tick in [12, 20] {
-        let walker = dry("patrol 0 0 0", tick)?;
-        let other = dry(obstacle, tick)?;
-        let actual = dry(&format!("patrol 0 0 0\n{obstacle}"), tick)?;
+        let walker = dry("patrol 0 0 0", tick).expect("render fixture without rain");
+        let other = dry(obstacle, tick).expect("render fixture without rain");
+        let actual =
+            dry(&format!("patrol 0 0 0\n{obstacle}"), tick).expect("render fixture without rain");
         let mut patrol_pixels = 0;
         let mut other_pixels = 0;
         for x in 768..815 {
@@ -211,15 +205,14 @@ fn patrol_passes_from_behind_to_in_front(#[case] obstacle: &str) -> Result<()> {
              {other_pixels}"
         );
     }
-    Ok(())
 }
 
 #[test]
-fn upper_floor_covers_wall_cap() -> Result<()> {
-    let upper = dry("plank -2 -2 1 4 4", 0)?;
-    let composite = dry("brick -1 0 0\nplank -2 -2 1 4 4", 0)?;
+fn upper_floor_covers_wall_cap() {
+    let upper = dry("plank -2 -2 1 4 4", 0).expect("render fixture without rain");
+    let composite = dry("brick -1 0 0\nplank -2 -2 1 4 4", 0).expect("render fixture without rain");
     let area = |frame: &RgbaImage| imageops::crop_imm(frame, 680, 160, 112, 96).to_image();
-    let lower = dry("brick -1 0 0", 0)?;
+    let lower = dry("brick -1 0 0", 0).expect("render fixture without rain");
     assert!(
         area(&lower) != area(&upper),
         "the sample must span distinct materials"
@@ -228,32 +221,26 @@ fn upper_floor_covers_wall_cap() -> Result<()> {
         area(&upper) == area(&composite),
         "lower wall must not cut through upper boards"
     );
-    Ok(())
 }
 
 #[rstest]
 #[case("guard", 865)]
 #[case("-guard", 570)]
-fn torch_reaches_the_road_beyond_the_guards_boots(
-    #[case] actor: &str,
-    #[case] left: u32,
-) -> Result<()> {
+fn torch_reaches_the_road_beyond_the_guards_boots(#[case] actor: &str, #[case] left: u32) {
     let road = "asphalt -4 -4 0 9 9";
-    let dark = dry(road, 0)?;
-    let lit = dry(&format!("{road}\n{actor} 0 0 0"), 0)?;
+    let dark = dry(road, 0).expect("render fixture without rain");
+    let lit = dry(&format!("{road}\n{actor} 0 0 0"), 0).expect("render fixture without rain");
     let patch = |frame: &RgbaImage| imageops::crop_imm(frame, left, 425, 32, 14).to_image();
     assert!(
         patch(&lit) != patch(&dark),
         "the {actor} beam must not stop at the guard's ground depth"
     );
-    Ok(())
 }
 
 #[rstest]
-fn animated_details(
-    #[values("sparks", "pulse", "glints", "p.torrent")] effect: &str,
-) -> Result<()> {
-    let scene = crate::Scene::parse(&format!("@district dry\n{effect} 0 0 0"))?;
+fn animated_details(#[values("sparks", "pulse", "glints", "p.torrent")] effect: &str) {
+    let scene =
+        crate::Scene::parse(&format!("@district dry\n{effect} 0 0 0")).expect("parse test scene");
     let first = scene.draw(0);
     assert!(
         first != scene.draw(8),
@@ -263,41 +250,43 @@ fn animated_details(
         first == scene.draw(16),
         "{effect} must loop without street rain"
     );
-    Ok(())
 }
 
 #[test]
-fn paving_follows_world_coordinates() -> Result<()> {
+fn paving_follows_world_coordinates() {
     let sample = |left: u32, top: u32, source| -> Result<_> {
         let (base, _) = assemble(source)?;
         Ok(imageops::crop_imm(&base, left, top, 112, 56).to_image())
     };
-    let before = sample(680, 374, "@district\ng.slab 0 0 0")?;
-    let shifted = sample(624, 346, "@district\n@origin 1 0 0\ng.slab -1 0 0")?;
-    let adjacent = sample(624, 346, "@district\ng.slab -1 0 0")?;
+    let before = sample(680, 374, "@district\ng.slab 0 0 0").expect("sample paving");
+    let shifted =
+        sample(624, 346, "@district\n@origin 1 0 0\ng.slab -1 0 0").expect("sample paving");
+    let adjacent = sample(624, 346, "@district\ng.slab -1 0 0").expect("sample paving");
     assert!(
         before != adjacent,
         "adjacent concrete should show different weathering"
     );
     assert!(before == shifted, "panning must keep the same world phase");
-    Ok(())
 }
 
 #[rstest]
 #[case("p.motorway")]
 #[case("p.chopper")]
 #[case("p.riot")]
-fn long_props_keep_both_ends_on_the_road(#[case] piece: &str) -> Result<()> {
-    let art = image::load_from_memory(assets::piece(piece)?)?.into_rgba8();
+fn long_props_keep_both_ends_on_the_road(#[case] piece: &str) {
+    let art = image::load_from_memory(assets::piece(piece).expect("resolve catalogue entry"))
+        .expect("decode fixture artwork")
+        .into_rgba8();
     let (dx, dy) = offset(piece, &art);
     let (street, _) = assemble(&format!(
         "@district\ng.asphalt -8 -8 0 17 17\n{piece} 0 0 0"
-    ))?;
+    ))
+    .expect("build district");
     let mut wheels = 0;
     for (u, v, ink) in art.enumerate_pixels() {
         if ink.0.last() == Some(&255) && dy + i64::from(v) > 18 {
-            let x = u32::try_from(736 + dx + i64::from(u))?;
-            let y = u32::try_from(402 + dy + i64::from(v))?;
+            let x = u32::try_from(736 + dx + i64::from(u)).expect("coordinate fits");
+            let y = u32::try_from(402 + dy + i64::from(v)).expect("coordinate fits");
             assert_eq!(
                 street.get_pixel(x, y),
                 ink,
@@ -307,14 +296,13 @@ fn long_props_keep_both_ends_on_the_road(#[case] piece: &str) -> Result<()> {
         }
     }
     assert!(wheels > 200, "{piece} must extend forward beyond its pivot");
-    Ok(())
 }
 
 #[test]
-fn reflection_requires_paving_at_the_same_height() -> Result<()> {
+fn reflection_requires_paving_at_the_same_height() {
     let lower = "@district\ng.slab -4 -4 -1 9 9\ng.tread 0 0 0";
-    let (bare, _) = assemble(lower)?;
-    let (wet, _) = assemble(&format!("{lower}\nd.warm 0 0 0"))?;
+    let (bare, _) = assemble(lower).expect("build district");
+    let (wet, _) = assemble(&format!("{lower}\nd.warm 0 0 0")).expect("build district");
     let mut changed = 0;
     for (u, v, lit) in wet.enumerate_pixels() {
         if lit != bare.get_pixel(u, v) {
@@ -329,14 +317,13 @@ fn reflection_requires_paving_at_the_same_height() -> Result<()> {
         changed > 100,
         "the reflection must remain visible on the tread"
     );
-    Ok(())
 }
 
 #[test]
-fn night_light_tracks_a_fixture_only() -> Result<()> {
+fn night_light_tracks_a_fixture_only() {
     let street = "@district\n@night 0 0 0\ng.limestone -6 -6 0 13 13";
-    let (off, _) = assemble(street)?;
-    let (on, _) = assemble(&format!("{street}\nd.cinder 0 0 0"))?;
+    let (off, _) = assemble(street).expect("build district");
+    let (on, _) = assemble(&format!("{street}\nd.cinder 0 0 0")).expect("build district");
     assert_eq!(
         off.get_pixel(245, 402),
         on.get_pixel(245, 402),
@@ -346,14 +333,13 @@ fn night_light_tracks_a_fixture_only() -> Result<()> {
     let [r, _, b, _] = colour(&on);
     let [dim, ..] = colour(&off);
     assert!(r > b && r > dim, "a foundry spill should warm cold stone");
-    Ok(())
 }
 
 impl Motion {
     /// Count unoccluded body samples, e.g. a clear deployment returns fifteen.
     pub(crate) fn clearance(&self, [x, y, z]: [i32; 3]) -> usize {
         let cell = Cell { x, y, z };
-        let (u, v) = cell.centre();
+        let (column, baseline) = cell.centre();
         let open = |col: i64, row: i64| {
             let (Ok(px), Ok(py)) = (u32::try_from(col), u32::try_from(row)) else {
                 return false;
@@ -365,7 +351,7 @@ impl Motion {
         let mut count = 0;
         for rise in [12, 30, 46, 63, 85] {
             for side in [-10, 0, 10] {
-                count += usize::from(open(u + side, v - rise));
+                count += usize::from(open(column + side, baseline - rise));
             }
         }
         count
@@ -373,8 +359,12 @@ impl Motion {
 }
 
 #[test]
-fn spray_cannot_erase_the_falling_water() -> Result<()> {
-    let strip = image::load_from_memory(super::scenery::piece("p.torrent")?)?.into_rgba8();
+fn spray_cannot_erase_the_falling_water() {
+    let strip = image::load_from_memory(
+        super::scenery::piece("p.torrent").expect("resolve catalogue entry"),
+    )
+    .expect("decode fixture artwork")
+    .into_rgba8();
     assert_eq!(strip.dimensions(), (5120, 320), "sixteen full-frame jets");
     for frame in 0..16 {
         for row in 188..224 {
@@ -393,5 +383,4 @@ fn spray_cannot_erase_the_falling_water() -> Result<()> {
             );
         }
     }
-    Ok(())
 }
