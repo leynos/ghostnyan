@@ -15,6 +15,7 @@ use super::{
 pub(crate) struct Opening {
     pub front: (i32, i32),
     pub along_y: bool,
+    pub level: i32,
     pub phase: u8,
 }
 
@@ -88,12 +89,13 @@ impl Exposure<'_> {
 #[derive(Default)]
 pub(super) struct Doors {
     leaves: Vec<Leaf>,
-    last: Option<Opening>,
+    last: Option<Vec<Opening>>,
+    current: Vec<Opening>,
     under: Vec<Under>,
 }
 
 impl Doors {
-    /// Unhook only the inspected storey's leaves, e.g. leave the one below shut.
+    /// A lower door can remain visible in a cutaway after the squad goes upstairs.
     pub(super) fn separate<'a>(
         &mut self,
         (key, cell): (&str, Cell),
@@ -101,7 +103,7 @@ impl Doors {
         exposure: &Exposure<'_>,
     ) -> Cow<'a, RgbaImage> {
         let Some((first, last, height)) =
-            panel(key.trim_start_matches('-')).filter(|_| cell.z == 0)
+            panel(key.trim_start_matches('-')).filter(|_| (-2..=0).contains(&cell.z))
         else {
             return Cow::Borrowed(art);
         };
@@ -129,19 +131,13 @@ impl Doors {
             for h in 1..=height {
                 let y = 192 + along.div_euclid(2) - h;
                 let pixel = jamb.get_pixel_mut(x, y);
-                let ink = exposure.shade(*pixel, foot, h);
-                column.push(ink);
+                column.push(exposure.shade(*pixel, foot, h));
                 *pixel = Rgba([0; 4]);
             }
             leaf.columns.push(column);
         }
         self.leaves.push(leaf);
         Cow::Owned(jamb)
-    }
-
-    /// A cached frame owns the backing pixels it can restore.
-    fn has_frame(&self, active: Option<Opening>) -> bool {
-        !self.under.is_empty() && self.last == active
     }
 
     /// Recover each overwritten pixel, including its previous depth.
@@ -152,27 +148,44 @@ impl Doors {
         }
     }
 
+    /// Dim captured leaves with the backing store, e.g. skip a missing mezzanine.
+    pub(super) fn recede(&mut self) {
+        for leaf in &mut self.leaves {
+            for ink in leaf.columns.iter_mut().flatten() {
+                *ink = super::dim(*ink);
+            }
+        }
+    }
+
     /// Restore in reverse depth order so overlapping leaves never leave a trail.
     pub(super) fn paint(
         &mut self,
         base: &mut RgbaImage,
         depth: &mut Depth,
-        active: Option<Opening>,
+        active: impl IntoIterator<Item = Opening>,
     ) {
-        let unchanged = self.has_frame(active);
-        if self.leaves.is_empty() || unchanged {
+        if self.leaves.is_empty() {
+            return;
+        }
+        self.current.clear();
+        self.current.extend(active);
+        if self.last.as_ref() == Some(&self.current) {
             return;
         }
         self.restore(base, depth);
-        self.last = active;
+        let last = self.last.get_or_insert_default();
+        std::mem::swap(last, &mut self.current);
         let mut canvas = Canvas {
             base,
             depth,
             under: &mut self.under,
         };
         for leaf in &self.leaves {
-            let phase = active
-                .filter(|o| o.front == leaf.front && o.along_y == leaf.along_y)
+            let phase = last
+                .iter()
+                .find(|o| {
+                    o.front == leaf.front && o.along_y == leaf.along_y && o.level == leaf.cell.z
+                })
                 .map_or(0, |o| o.phase);
             leaf.paint(phase, &mut canvas);
         }
@@ -267,32 +280,67 @@ mod tests {
     use rstest::rstest;
 
     use super::Opening;
-    use crate::district::assemble;
+    use crate::district::{Motion, assemble};
+
+    fn bay_map(style: &str, key: &str, along_y: bool, level: i32) -> String {
+        let prefix = if along_y { "-" } else { "" };
+        let bay = format!("{prefix}{style}.{key}");
+        [
+            "@district".into(),
+            "@origin 3 -5 0".into(),
+            format!("g.slab -2 -2 {level} 8 8"),
+            format!("{bay} 0 0 {level}"),
+            format!("{bay} 4 -4 {level}"),
+        ]
+        .join("\n")
+    }
+
+    fn assert_independent_leaf(
+        (base, motion): (&mut super::RgbaImage, &mut Motion),
+        (closed, open): (&super::RgbaImage, &super::RgbaImage),
+        first: Opening,
+        sample: (u32, u32),
+    ) {
+        let second = Opening {
+            front: (first.front.0 + 4, first.front.1 - 4),
+            ..first
+        };
+        motion.set_opening(base, [first, second]);
+        assert!(
+            base != open && base != closed,
+            "the second leaf opens independently"
+        );
+        assert_eq!(
+            base.get_pixel(sample.0, sample.1),
+            open.get_pixel(sample.0, sample.1),
+            "opening the second leaf cannot restore the first"
+        );
+        motion.set_opening(base, [first]);
+        assert!(base == open, "closing one leaf must preserve the other");
+        motion.set_opening(base, None);
+    }
 
     #[rstest]
     fn hinge_and_restore(
         #[values("flat1", "ward3", "cells1")] key: &str,
         #[values(false, true)] along_y: bool,
+        #[values(0, -1, -2)] level: i32,
     ) {
-        let prefix = if along_y { "-" } else { "" };
-        let map = |style| {
-            format!(
-                "@district\n@origin 3 -5 0\ng.slab -2 -2 0 8 8\n{prefix}{style}.{key} 0 0 \
-                 0\n{prefix}{style}.{key} 4 -4 0"
-            )
-        };
-        let (mut base, mut motion) = assemble(&map("door")).expect("build hinged door");
-        let (closed, still) = assemble(&map("w")).expect("build static bay");
+        let (mut base, mut motion) =
+            assemble(&bay_map("door", key, along_y, level)).expect("build hinged door");
+        let (closed, still) =
+            assemble(&bay_map("w", key, along_y, level)).expect("build static bay");
         let opening = |phase| {
             Some(Opening {
                 front: if along_y { (3, -4) } else { (4, -5) },
                 along_y,
+                level,
                 phase,
             })
         };
         assert!(
             base == closed && motion.depth == still.depth,
-            "match intact {prefix}{key} when shut"
+            "match intact {key} when shut"
         );
         motion.set_opening(&mut base, opening(2));
         assert!(
@@ -303,7 +351,10 @@ mod tests {
         motion.set_opening(&mut base, opening(8));
         assert!(base != ajar && base != closed, "show the entire threshold");
         let door_x = if along_y { 655 } else { 816 };
-        let sample = (door_x, 365);
+        let sample = (
+            door_x,
+            u32::try_from(365 - 192 * level).expect("door in frame"),
+        );
         let depth = |plane: &super::Depth| plane.get_pixel(sample.0, sample.1).0[0];
         assert!(
             depth(&motion.depth) < depth(&still.depth),
@@ -318,7 +369,8 @@ mod tests {
         let open = base.clone();
         motion.set_opening(&mut base, opening(8));
         assert!(base == open, "redraw must be idempotent");
-        motion.set_opening(&mut base, None);
+        let first = opening(8).expect("first door");
+        assert_independent_leaf((&mut base, &mut motion), (&closed, &open), first, sample);
         assert!(
             base == closed && motion.depth == still.depth,
             "restore colour and depth exactly"

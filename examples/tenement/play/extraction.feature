@@ -38,3 +38,9 @@ Feature: A squad shares one operation
     When she turns anticlockwise across east
     Then she faces north-east with 99 AP and 20 in reserve
     And replay holds the new direction
+
+  Scenario: Hold a flat door open
+    Given Indigo is on the tenement street
+    When Indigo opens the door, walks inside and closes it
+    Then she has 76 AP and the door blocks sight again
+    And replay shows the threshold stayed open during the crossing

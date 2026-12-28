@@ -1,5 +1,5 @@
 //! Keep visible orientation in the same state and replay as the action budget.
-use super::{Battle, Command, Notice, Pos, Rejection, Status, Unit};
+use super::{Battle, Command, Notice, Pos, Rejection, Unit};
 
 /// Clockwise from screen east. Positive X and Y project south-east and south-west.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -132,13 +132,7 @@ impl Battle {
 
     /// Price a stationary change of bearing, e.g. protect a reserved snapshot.
     pub fn turn_preview(&self, turn: Turn) -> Result<Bearing, Rejection> {
-        if self.status != Status::Live || self.defender.is_some() {
-            return Err(Rejection::Ended);
-        }
-        let u = self
-            .unit(self.selected)
-            .filter(|u| self.selected < 4 && u.hp > 0)
-            .ok_or(Rejection::Actor)?;
+        let u = self.operative()?;
         if turn.cost() == 0 {
             return Err(Rejection::Unavailable);
         }

@@ -7,7 +7,7 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
 };
 
-pub(super) use partitions::{Partition, Partitions, Side};
+pub(super) use partitions::{DoorAction, Partition, Partitions, Side};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, serde::Serialize)]
 pub(super) struct Pos(pub i32, pub i32, pub i32);
@@ -38,7 +38,9 @@ impl Pos {
     }
 
     /// Each vertical link also covers horizontal ground, so use the larger bound.
-    fn estimate(self, b: Self) -> i32 { (3 * self.planar(b)).max(20 * (self.2 - b.2).abs()) }
+    fn estimate(self, b: Self) -> i32 {
+        (3 * self.planar(b)).max(Board::CLIMB * (self.2 - b.2).abs())
+    }
 }
 
 #[derive(Debug, Default)]
@@ -66,6 +68,8 @@ impl Board {
             .as_ref()
             .map_or(0, |count| count.load(Ordering::Relaxed))
     }
+    /// Both directions of every stair or ladder cost one crossing.
+    pub const CLIMB: i32 = 20;
 
     /// Reserve both landings together, e.g. a ladder costs 20 AP either way.
     pub fn link(&mut self, a: Pos, b: Pos, kind: LinkKind) -> crate::Result<()> {
@@ -121,7 +125,7 @@ impl Board {
                     .get(&p)
                     .map(|link| link.destination)
                     .filter(clear)
-                    .map(|q| (q, 20)),
+                    .map(|q| (q, Self::CLIMB)),
             )
     }
 

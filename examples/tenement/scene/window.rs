@@ -15,8 +15,8 @@ fn clipped(start: i32, span: u32, available: u32) -> (u32, u32, u32) {
 }
 
 impl Scene {
-    /// Synchronize colour and depth for a doorway. None closes every leaf.
-    pub(crate) fn doorway(&mut self, active: Option<crate::district::Opening>) {
+    /// Synchronize colour and depth, e.g. for several held doors and one moving leaf.
+    pub(crate) fn doorway(&mut self, active: impl IntoIterator<Item = crate::district::Opening>) {
         if let Some(motion) = &mut self.district {
             motion.set_opening(&mut self.base, active);
         }

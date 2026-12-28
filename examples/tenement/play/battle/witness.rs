@@ -125,6 +125,7 @@ impl Battle {
                 event,
                 Notice::Use(_)
                     | Notice::Turned(_)
+                    | Notice::Door(_)
                     | Notice::Offline
                     | Notice::Pickup
                     | Notice::Rescue

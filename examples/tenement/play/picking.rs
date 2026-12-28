@@ -5,6 +5,9 @@ impl Game {
     /// Use the actual pixels transform. The letterbox has no target.
     pub(crate) fn point(&mut self, point: Option<(i32, i32)>) {
         self.pointer = point;
+        if point.is_none() {
+            self.reset_wheel();
+        }
         if let Gesture::Panning(grab) = self.gesture {
             if let Some(at) = point {
                 self.drag(grab, at);

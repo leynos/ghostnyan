@@ -113,7 +113,22 @@ the hit chance; the preview shows the complete price before the shot.
 Middle-button drag pans the map without placing an order. **Home**, the camera
 keys and **Page Up** or **Page Down** continue to work.
 
-### 3. Review audio settings
+### 3. Preview the new operative menu
+
+Click the selected operative to inspect local actions. The menu offers
+clockwise and anticlockwise turns, plus **Ascend** or **Descend** on a landing
+and **Open door** or **Close door** beside a door. Choosing an action only
+previews its price. **Confirm** or **Enter** commits it. **Cancel** or
+**Escape** closes the menu without spending action points. A first-arrival hint
+points to the menu at each end of a stair or ladder. Each manual **Open door**
+or **Close door** order costs 4 AP and leaves the operative in place.
+
+The mouse wheel cycles weapon output. Down advances, up reverses. Mouse
+**Back** and **Forward** browse floors, as do the visible **Down** and **Up**
+buttons beside the floor number. Unavailable directions are greyed out.
+Inspecting a floor is free and cannot issue a move.
+
+### 4. Review audio settings
 
 Music defaults to on when a version-one settings file has no music field. The
 new **Music** option controls the quiet mission loop. Pausing the mission

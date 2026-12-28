@@ -1,12 +1,16 @@
-//! Local input modes. Only a confirmed turn or a normal order can reach the battle.
-use winit::keyboard::{Key, NamedKey};
+//! Local input modes for inspecting the map and issuing an operative order.
+mod menu;
+pub(super) use menu::{Button, Choice, Landings, Local, Menu, Offer};
+mod navigation;
+pub(super) use navigation::{Direction, FloorButton, Wheel};
+use winit::keyboard::Key;
 
 use super::{
     Aim,
     Game,
     Order,
     Pos,
-    battle::{Notice, Rejection, Spin, Status, Turn},
+    battle::{Notice, Rejection, Spin, Turn},
     motion::Point,
     view::Grab,
 };
@@ -16,67 +20,36 @@ use crate::Result;
 pub(super) enum Gesture {
     #[default]
     Idle,
-    Turning(Turn),
+    Menu(Menu),
     Panning(Grab),
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Button {
-    Rotate(Spin),
-    Commit,
-    Cancel,
-}
-
-impl Button {
-    pub const ALL: [Self; 4] = [
-        Self::Rotate(Spin::Anticlockwise),
-        Self::Rotate(Spin::Clockwise),
-        Self::Cancel,
-        Self::Commit,
-    ];
-
-    /// Share each native hit rectangle with the printed button, e.g. Cancel at lower left.
-    pub const fn bounds(self) -> Bounds {
-        let x = match self {
-            Self::Rotate(Spin::Anticlockwise) | Self::Cancel => 450,
-            _ => 936,
-        };
-        let y = if matches!(self, Self::Rotate(_)) {
-            804
-        } else {
-            864
-        };
-        Bounds(x, y, 472, 50)
-    }
-
-    /// Only a button accepts an order, e.g. the gap between them is inert.
-    pub fn at(point: Point) -> Option<Self> {
-        Self::ALL
-            .into_iter()
-            .find(|button| button.bounds().contains(point))
-    }
-}
-
 impl Game {
-    /// Inspect the desired rotation without changing the current pose.
-    pub(super) const fn turning(&self) -> Option<Turn> {
-        match self.gesture {
-            Gesture::Turning(turn) => Some(turn),
-            _ => None,
+    /// Follow the selected operative and dismiss the previous landing hint.
+    pub(super) fn select_slot(&mut self, slot: usize) -> Result<()> {
+        self.landings.first = None;
+        self.battle.select(slot);
+        if let Some(actor) = self.battle.unit(self.battle.selected) {
+            self.approach(actor.pos)?;
         }
+        Ok(())
     }
+
+    /// Inspect the desired rotation without changing the current pose.
+    pub(super) fn turning(&self) -> Option<Turn> { self.menu().map(|menu| menu.choice.turn()) }
 
     /// Keep a pending gesture in charge of its own keys, e.g. Escape cancels a turn.
     pub(crate) const fn capturing(&self) -> bool { !matches!(self.gesture, Gesture::Idle) }
 
     /// Keep the camera fixed during movement and facing previews.
-    const fn pan_blocked(&self) -> bool { self.playback.playing() || self.turning().is_some() }
+    const fn pan_blocked(&self) -> bool { self.playback.playing() || self.menu().is_some() }
 
     /// A middle press takes hold of the map at the current zoom. None releases it.
     pub(crate) fn middle(&mut self, point: Option<Point>) {
         if !self.battle.map.expanded || self.pan_blocked() {
             return;
         }
+        self.reset_wheel();
         self.gesture = if let Some(start) = point.filter(|p| (76..748).contains(&p.1)) {
             self.hover = None;
             Gesture::Panning(self.camera.grab(start))
@@ -107,51 +80,6 @@ impl Game {
         self.feedback.invalidate();
     }
 
-    /// Selecting the stationary actor opens a free preview in their current direction.
-    fn compass(&mut self) -> Result<()> {
-        if self.battle.status != Status::Live || self.battle.defender.is_some() {
-            return Ok(());
-        }
-        if let Some(actor) = self.battle.unit(self.battle.selected).filter(|u| u.hp > 0) {
-            self.approach(actor.pos)?;
-            self.hover = None;
-            self.confirm = None;
-            self.feedback.invalidate();
-            self.gesture = Gesture::Turning(Turn::default());
-        }
-        Ok(())
-    }
-
-    /// Repricing the preview is free. An unaffordable order leaves the controls open.
-    fn choose(&mut self, turn: Turn, button: Button) -> Result<()> {
-        match button {
-            Button::Cancel => self.gesture = Gesture::Idle,
-            Button::Rotate(spin) => self.gesture = Gesture::Turning(turn.advance(spin)),
-            Button::Commit if self.battle.turn_preview(turn).is_ok() => {
-                self.gesture = Gesture::Idle;
-                self.battle.watch();
-                self.battle.turn_in_place(turn);
-                self.present();
-                self.sound()?;
-            }
-            Button::Commit => (),
-        }
-        Ok(())
-    }
-
-    /// While a compass is open, no other keys may spend AP.
-    fn turn_key(&mut self, turn: Turn, key: &Key, toggle: bool) -> Result<()> {
-        let button = match key {
-            Key::Named(NamedKey::ArrowLeft) => Button::Rotate(Spin::Anticlockwise),
-            Key::Named(NamedKey::ArrowRight) => Button::Rotate(Spin::Clockwise),
-            Key::Named(NamedKey::Enter) => Button::Commit,
-            Key::Named(NamedKey::Escape) => Button::Cancel,
-            _ if toggle => Button::Cancel,
-            _ => return Ok(()),
-        };
-        self.choose(turn, button)
-    }
-
     /// Muting never confirms, dismisses or reprices the current order.
     fn toggle_sound(&mut self) {
         if let Some(device) = &mut self.audio {
@@ -174,28 +102,35 @@ impl Game {
             self.toggle_sound();
             return Ok(true);
         }
-        let toggle = matches!(key, Key::Character(c) if c.eq_ignore_ascii_case("t"));
-        if let Some(turn) = self.turning() {
-            self.turn_key(turn, key, toggle)?;
-            return Ok(true);
+        if let Some(menu) = self.menu() {
+            return self.choose_key(menu.key(key));
         }
         if matches!(self.gesture, Gesture::Panning(_)) {
             self.gesture = Gesture::Idle;
             return Ok(true);
         }
-        self.idle_gesture(key, toggle)
+        self.idle_gesture(key)
     }
 
     /// Begin a crossing or a turn from an idle pointer.
-    fn idle_gesture(&mut self, key: &Key, toggle: bool) -> Result<bool> {
+    fn idle_gesture(&mut self, key: &Key) -> Result<bool> {
         if matches!(key,Key::Character(c) if c.eq_ignore_ascii_case("u")) {
             self.use_landing()?;
             return Ok(true);
         }
-        if toggle {
+        if matches!(key, Key::Character(c) if c.eq_ignore_ascii_case("t")) {
             self.compass()?;
+            return Ok(true);
         }
-        Ok(toggle)
+        Ok(false)
+    }
+
+    /// A panel consumes unrelated keys without forwarding them to the map.
+    fn choose_key(&mut self, pressed: Option<Button>) -> Result<bool> {
+        if let Some(button) = pressed {
+            self.choose(button)?;
+        }
+        Ok(true)
     }
 
     /// Only a walk may result from using a landing. An occupied exit cannot become a shot.
@@ -214,19 +149,19 @@ impl Game {
             self.battle.notice = Notice::Denied(Rejection::Landing);
             return Ok(());
         };
-        match self.battle.preview(to) {
-            Order::Walk(_) => {
+        self.landings.first = None;
+        match self.battle.crossing_price(pos, to) {
+            Ok(_) => {
                 self.approach(pos)?;
                 self.confirm = Some(to);
                 self.battle.notice = Notice::Quiet;
             }
-            Order::Denied(reason) => self.battle.notice = Notice::Denied(reason),
-            _ => self.battle.notice = Notice::Denied(Rejection::Blocked),
+            Err(reason) => self.battle.notice = Notice::Denied(reason),
         }
         Ok(())
     }
 
-    /// Use the sign to climb and the stationary body to turn.
+    /// Use the sign to climb directly or the stationary body to inspect all orders.
     fn self_click(&mut self, pos: Pos) -> Result<()> {
         let Some(pointer) = self.pointer else {
             return self.compass();
@@ -256,14 +191,14 @@ impl Game {
         self.sound()
     }
 
-    /// Confirm on the second click. Select an ally immediately or turn the current one.
+    /// Confirm on the second click. Select an ally immediately or inspect the current one.
     pub fn click(&mut self) -> Result<()> {
         if self.playback.playing() || matches!(self.gesture, Gesture::Panning(_)) {
             return Ok(());
         }
-        if let Some(turn) = self.turning() {
-            if let Some(button) = self.pointer.and_then(Button::at) {
-                self.choose(turn, button)?;
+        if let Some(menu) = self.menu() {
+            if let Some(button) = self.pointer.and_then(|at| menu.at(at)) {
+                self.choose(button)?;
             }
             return Ok(());
         }
@@ -272,6 +207,11 @@ impl Game {
 
     /// Separate ordinary board clicks from the active gesture.
     fn click_tile(&mut self) -> Result<()> {
+        if self.has_floor_buttons()
+            && let Some(button) = self.pointer.and_then(FloorButton::at)
+        {
+            return self.browse(button);
+        }
         let Some(pos) = self.hover else {
             self.confirm = None;
             return Ok(());
