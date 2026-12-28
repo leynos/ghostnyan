@@ -543,6 +543,15 @@ short radio takes using one voice and a calm delivery. Keeping the selected
 source takes makes it possible to rebuild the film without repeating stochastic
 generation or retaining service URLs.
 
+Before checking in a voice MP3, follow the
+[voice export procedure](../.agents/skills/fish-audio-game-voice/references/export.md).
+The game embeds six takes, including the film's last reply. A provider
+download can carry multiple ID3 headers with job identifiers. Keep the
+downloaded copy in scratch. Check that the exported stream has the same timing
+and decoded samples. Run `uv run --script tools/preview/test_dispatch.py` to
+check that the campaign and film speech files start with an MPEG audio frame
+and that the radio cues still play in the mix.
+
 ## Playable operations
 
 Start with [ADR 0001](adrs/adr-0001-operation-geometry.md) and the

@@ -310,3 +310,9 @@ have missed the problem.
   `trace` and native replays. Fast-forward the preview branch to the corrected
   stack tip and rebuild all four targets. Reject a different match outcome, a
   wrong architecture or a changed executable checksum.
+- 28 December 2026. Preview inspection also found production identifiers in
+  the header blocks of six embedded voice takes and the other film voices in
+  the source download. Use the Fish Audio export recipe. Check every voice
+  against the original compressed frames, decoded samples and timing. Keep
+  music unchanged. Require the radio tests to detect a tagged original before
+  replacing any file. Verify the shipped executables contain the clean takes.

@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 
 from night.edit import ACTION, END, REEL, Cut, markers, validate
 from night.sound import captions, cast, mix
-from night.stock import GAME, MEDIA, NATIVE, Rushes, Take, samples
+from night.stock import FX, GAME, MEDIA, NATIVE, Rushes, Take, samples
 
 
 class Continuity(unittest.TestCase):
@@ -112,6 +112,17 @@ class Continuity(unittest.TestCase):
 
 class Radio(unittest.TestCase):
     """A silent mix can still contain the expected number of samples."""
+
+    def test_voice_exports_start_with_audio(self):
+        """Reject original ID3 job headers without printing their contents."""
+        campaign = ("ready", "clear", "pickup", "lost", "guard")
+        clips = [FX / f"{cue}.mp3" for cue in campaign]
+        clips.extend(MEDIA.glob("line*.mp3"))
+        clips.extend((MEDIA / "voices").glob("*.mp3"))
+        for clip in clips:
+            with self.subTest(clip=clip.name), clip.open("rb") as stream:
+                sync = int.from_bytes(stream.read(2), "big") >> 5
+                self.assertEqual(sync, 0x7FF, "expected MPEG frame sync at byte zero")
 
     def test_captions(self):
         takes = cast()
