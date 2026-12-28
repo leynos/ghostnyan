@@ -109,9 +109,10 @@ mod tests {
     #[case(1, 0)]
     #[case(20, 1)]
     #[case(29, 2)]
-    fn geometry(#[case] id: usize, #[case] seed: u32) -> crate::Result<()> {
-        let b = Battle::new(District::generate(id, seed)?)?;
-        let data = describe(&b, None)?;
+    fn geometry(#[case] id: usize, #[case] seed: u32) {
+        let b = Battle::new(District::generate(id, seed).expect("generate compact map"))
+            .expect("deploy test squad");
+        let data = describe(&b, None).expect("describe frame");
         let count = |key: &str| data.lines().filter(|l| l.starts_with(key)).count();
         assert_eq!(
             count("floor "),
@@ -132,15 +133,22 @@ mod tests {
         );
         for line in data.lines().skip(1) {
             let mut parts = line.split_whitespace().rev();
-            let y = parts.next().ok_or("y")?.parse::<i32>()?;
-            let x = parts.next().ok_or("x")?.parse::<i32>()?;
+            let y = parts
+                .next()
+                .expect("y")
+                .parse::<i32>()
+                .expect("integer grid coordinate");
+            let x = parts
+                .next()
+                .expect("x")
+                .parse::<i32>()
+                .expect("integer grid coordinate");
             assert!(
                 (56..1960 + b.map.extra * 56).contains(&x)
                     && (28..1232 + b.map.extra * 28).contains(&y),
                 "clipped {line}"
             );
         }
-        Ok(())
     }
 
     #[test]

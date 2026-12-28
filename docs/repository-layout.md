@@ -1,12 +1,12 @@
 # Repository layout
 
-This document describes the generated repository layout. It is the canonical
+This document describes the Ghost Nyan repository layout. It is the canonical
 reference for where source code, tests, configuration, automation, and
 long-lived documentation belong.
 
 ## Top-level tree
 
-The tree below shows the generated repository structure. It is intentionally
+The tree below shows the Ghost Nyan repository structure. It is intentionally
 compact and omits build output such as `target/`.
 
 ```plaintext
@@ -41,13 +41,18 @@ compact and omits build output such as `target/`.
 │   ├── build-tools-common.sh
 │   ├── check-build-tools.sh
 │   └── install-build-tools.sh
+├── examples/tenement/
+│   ├── commands.rs
+│   ├── main.rs
+│   └── play/campaign/
 ├── src/
-
 │   ├── lib.rs
-│   └── main.rs
-
+│   ├── main.rs
+│   ├── profile/
+│   └── window.rs
 ├── tests/
-│   └── stub.rs
+│   ├── campaign-window.sh
+│   └── campaign.orders
 ├── tools/
 │   └── mold/
 │       ├── SHA256SUMS
@@ -96,10 +101,9 @@ compact and omits build output such as `target/`.
   design material.
 - `docs/contents.md`: Indexes the documentation set and should be updated when
   documentation files are added, renamed, or removed.
-- `docs/users-guide.md`: Explains how to use the generated project and its
-  public build and test commands.
-- `docs/developers-guide.md`: Explains the contributor workflow and local
-  tooling used to work on the generated project.
+- `docs/users-guide.md` explains campaign play and public build commands.
+- `docs/developers-guide.md` explains the contributor workflow and local
+  tooling.
 
 - `docs/polonius.md`: Records the Polonius toolchain contract, borrow-centric
   design guidance, and audited borrow-checker classifications.
@@ -107,17 +111,18 @@ compact and omits build output such as `target/`.
 - `docs/repository-layout.md`: Documents the repository tree and path
   responsibilities.
 
-- `src/lib.rs`: Contains library support for application logic and doctested
-  examples.
-- `src/main.rs`: Contains the application entrypoint and top-level executable
-  wiring.
+- `src/lib.rs` connects the player and workshop to one game implementation.
+- `src/main.rs` starts the illustrated campaign.
+- `src/profile/` owns settings, progress, versioned storage and its tests.
+- `src/window.rs` presents both callers in the same pixels window.
+- `examples/tenement/` holds the workshop entrypoint and commands, embedded
+  art, authored maps, simulation, rendering and behavioural tests.
+- `examples/tenement/play/campaign/` handles menus, briefings and results.
+  See [campaign and workshop](developers-guide.md#campaign-and-workshop).
 
 - `scripts/`: Holds the build-tool installer and the read-only checker shared
   by the Make targets.
-- `tests/`: Holds integration and behavioural tests that exercise public
-  behaviour.
-- `tests/stub.rs`: Keeps the generated test directory valid until real tests
-  replace it.
+- `tests/` holds the Linux window test and its fixed player orders.
 - `tools/mold/`: Pins the `mold` release version and the checksums the
   installer verifies.
 - `.yamllint.yml`: Extends the shared estate configuration with local ignores
@@ -141,8 +146,9 @@ compact and omits build output such as `target/`.
 
 ## Ownership boundaries
 
-- Keep generated source code under `src/`. Add modules below `src/` when a
-  feature grows beyond a small entrypoint or crate root.
+- Keep application wiring, native profile access and window management under
+  `src/`. Colocate the shared game modules and embedded art in
+  `examples/tenement/`.
 - Keep black-box integration tests and externally observable workflow tests
   under `tests/`.
 - Keep reusable documentation under `docs/`. Update `docs/contents.md` whenever

@@ -1,91 +1,96 @@
 //! Check resource accounting and compartment damage across phase boundaries.
 use rstest::rstest;
 
-use super::{Aim, Battle, District, Order, Pos, Result as TestResult, Weapon};
+use super::{Aim, Battle, District, Order, Pos, Weapon};
 
 #[rstest]
 #[case(Aim::Rifle)]
 #[case(Aim::Sensor)]
 #[case(Aim::Drive)]
-fn compartment_hit(#[case] aim: Aim) -> TestResult<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
+fn compartment_hit(#[case] aim: Aim) {
+    let mut b = Battle::new(District::generate(1, 0).expect("generate compact map"))
+        .expect("deploy test squad");
     b.aim = aim;
-    let hp = b.unit(4).ok_or("guard")?.hp;
+    let hp = b.unit(4).expect("guard").hp;
     let damage = b.forecast(4);
-    b.fire((0, 4), (32, aim.armour(4), 100), aim)?;
-    let mut guard = b.unit(4).ok_or("guard")?;
+    b.fire((0, 4), (32, aim.armour(4), 100), aim)
+        .expect("fire weapon");
+    let mut guard = b.unit(4).expect("guard");
     assert_eq!(damage, 30, "preview should account for component armour");
     assert_eq!(*aim.pool(&mut guard), 0, "standard hit disables {aim:?}");
     assert_eq!(guard.hp, hp, "excess damage must not spill");
-    Ok(())
 }
 
 #[test]
-fn lock_and_contact() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
+fn lock_and_contact() {
+    let mut b = Battle::new(District::generate(1, 0).expect("generate compact map"))
+        .expect("deploy test squad");
     let target = Pos(-2, 3, 0);
     b.edit(4, |u| u.pos = target);
     b.edit(0, |u| u.heat = 82);
-    b.act(target)?;
+    b.act(target).expect("resolve order");
     b.utility(crate::play::Utility::Vent);
     assert!(
         matches!(b.preview(target), Order::Denied(_)),
         "vent cannot bypass a lock"
     );
     b.output = Weapon::Pistol;
-    b.act(target)?;
+    b.act(target).expect("resolve order");
     b.edit(0, |u| u.rounds = 0);
     b.output = Weapon::Baton;
-    b.act(target)?;
-    let actor = b.unit(0).ok_or("scout")?;
+    b.act(target).expect("resolve order");
+    let actor = b.unit(0).expect("scout");
     assert_eq!(
         (actor.heat, actor.ap, actor.rounds),
         (65, 15, 0),
         "two unpowered attacks during lock"
     );
     assert!(actor.locked, "unpowered attacks do not clear a lock");
-    b.end()?;
-    assert!(!b.unit(0).ok_or("scout")?.locked, "cooled under 60");
-    Ok(())
+    b.end().expect("resolve opposing phase");
+    assert!(!b.unit(0).expect("scout").locked, "cooled under 60");
 }
 
 #[test]
-fn reserved_points_cannot_cool() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
+fn reserved_points_cannot_cool() {
+    let mut b = Battle::new(District::generate(1, 0).expect("generate compact map"))
+        .expect("deploy test squad");
     for i in 4..7 {
         b.edit(i, |u| u.hp = 0);
     }
     b.edit(0, |u| u.heat = 80);
     b.utility(crate::play::Utility::Guard);
-    b.end()?;
+    b.end().expect("resolve opposing phase");
     assert_eq!(
-        b.unit(0).ok_or("scout")?.heat,
+        b.unit(0).expect("scout").heat,
         45,
         "only 80 AP for rest, then passive cooling"
     );
-    Ok(())
 }
 
 #[test]
-fn replay_choices() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(2, 0)?)?;
+fn replay_choices() {
+    let mut b = Battle::new(District::generate(2, 0).expect("generate compact map"))
+        .expect("deploy test squad");
     b.record();
     b.select(2);
-    let route = b.act(b.map.cache)?.ok_or("accepted route missing")?;
+    let route = b
+        .act(b.map.cache)
+        .expect("resolve order")
+        .expect("accepted route missing");
     assert_eq!(
         route.steps.last(),
         Some(&b.map.cache),
         "animation should use the accepted path"
     );
-    b.end()?;
-    b.act(super::EXIT)?;
-    let mut tape = b.tape.take().ok_or("missing recording")?;
+    b.end().expect("resolve opposing phase");
+    b.act(super::EXIT).expect("resolve order");
+    let mut tape = b.tape.take().expect("missing recording");
     assert_eq!(
         tape.frames.len(),
         6,
         "move, phase boundary, three defenders and return"
     );
-    let replay = tape.replay()?;
+    let replay = tape.replay().expect("replay the recorded orders");
     assert_eq!(
         replay.status,
         super::Status::Won,
@@ -93,15 +98,15 @@ fn replay_choices() -> TestResult<()> {
     );
     tape.frames.pop();
     assert!(tape.replay().is_err(), "truncation must be detected");
-    Ok(())
 }
 
 #[test]
-fn retracted_winner() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
+fn retracted_winner() {
+    let mut b = Battle::new(District::generate(1, 0).expect("generate compact map"))
+        .expect("deploy test squad");
     b.edit(4, |u| u.pos = Pos(-2, 3, 0));
     assert_eq!(
-        b.choose(4)?,
+        b.choose(4).expect("choose militia action"),
         super::Intent::Shoot(0),
         "visible target should win"
     );
@@ -110,8 +115,11 @@ fn retracted_winner() -> TestResult<()> {
         u.drive = 0;
         u.sensor = 0;
     });
-    assert_eq!(b.choose(4)?, super::Intent::Wait, "stale shot must retract");
-    Ok(())
+    assert_eq!(
+        b.choose(4).expect("choose militia action"),
+        super::Intent::Wait,
+        "stale shot must retract"
+    );
 }
 
 use rstest_bdd_harness_bevy::{BevyAttributePolicy, BevyHarness, BevyScenario};
@@ -163,8 +171,9 @@ fn stopped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 fn interruption() {}
 
 #[test]
-fn unseen_guard_is_not_a_target() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(18, 0)?)?;
+fn unseen_guard_is_not_a_target() {
+    let mut b = Battle::new(District::generate(18, 0).expect("generate compact map"))
+        .expect("deploy test squad");
     let hidden = Pos(-2, 3, 0);
     b.edit(4, |u| u.pos = hidden);
     b.smoke = Some(hidden);
@@ -174,13 +183,15 @@ fn unseen_guard_is_not_a_target() -> TestResult<()> {
         "preview must match an empty tile"
     );
     let before = b.unit(0);
-    assert!(b.act(hidden)?.is_none(), "the real guard blocks execution");
+    assert!(
+        b.act(hidden).expect("resolve blocked approach").is_none(),
+        "the real guard blocks execution"
+    );
     assert_eq!(
         before,
         b.unit(0),
         "blocked route must leave position and AP intact"
     );
-    Ok(())
 }
 
 #[given("a guard and a shield sharing one approach")]
@@ -231,11 +242,11 @@ fn released(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 fn coordination() {}
 
 #[test]
-fn replay_prefix() -> TestResult<()> {
-    let b = crate::play::matches::run(2, 0)?;
-    let log = b.tape.as_ref().ok_or("no tape")?;
-    let after = log.through(1)?;
-    let mut response = log.through(7)?;
+fn replay_prefix() {
+    let b = crate::play::matches::run(2, 0).expect("run script");
+    let log = b.tape.as_ref().expect("no tape");
+    let after = log.through(1).expect("replay to frame");
+    let mut response = log.through(7).expect("replay to frame");
     assert_eq!(response.defender, Some(5), "first defender has acted");
     assert!(
         response.resolve(4, super::Intent::Wait).is_err(),
@@ -255,7 +266,6 @@ fn replay_prefix() -> TestResult<()> {
     );
     assert!(b.work.pruned > 0, "a legal shot should bound movement");
     assert_eq!(b.work.regret, 0, "exact mode must match exhaustive search");
-    Ok(())
 }
 
 #[then("the cancelled shot is absent from the visible sequence")]

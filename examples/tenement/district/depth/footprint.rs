@@ -74,8 +74,8 @@ mod tests {
     #[case("-p.tram@6x2", 112)]
     #[case("p.tram@2x2", 0)]
     #[case("p.tram", 0)]
-    fn strip_depth_uses_world_orientation(#[case] key: &str, #[case] delta: i64) -> Result<()> {
-        let (_, shape) = Footprint::read(key)?;
+    fn strip_depth_uses_world_orientation(#[case] key: &str, #[case] delta: i64) {
+        let (_, shape) = Footprint::read(key).expect("read fixture");
         assert_eq!(
             shape.ridge(320),
             delta,
@@ -87,7 +87,6 @@ mod tests {
             delta.signum() * 48,
             "the middle must follow the long axis"
         );
-        Ok(())
     }
 
     #[rstest::rstest]

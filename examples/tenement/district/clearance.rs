@@ -42,8 +42,8 @@ fn layout(map: &str) -> Result<Vec<Stamp<'_>>> {
 #[rstest]
 #[case::street(STREET)]
 #[case::yard(YARD)]
-fn parking_bays(#[case] map: &str) -> Result<()> {
-    let stamps = layout(map)?;
+fn parking_bays(#[case] map: &str) {
+    let stamps = layout(map).expect("parse fixture layout");
     let vans: Vec<_> = stamps
         .iter()
         .filter(|s| matches!(s.name, "van" | "-van"))
@@ -63,7 +63,6 @@ fn parking_bays(#[case] map: &str) -> Result<()> {
             assert!(dx < 0 || dy < 0 || !blocked, "{other:?} intersects {van:?}");
         }
     }
-    Ok(())
 }
 
 #[rstest]
@@ -74,12 +73,12 @@ fn parking_bays(#[case] map: &str) -> Result<()> {
 #[case::glasshouse(include_str!("../conservatory.map"), "ascend", "flight")]
 #[case::steelworks(include_str!("../foundry.map"), "recon", "stairs")]
 #[case::switchboard(include_str!("../exchange.map"), "recon", "stairs")]
-fn stair_route(#[case] map: &str, #[case] actor: &str, #[case] stairs: &str) -> Result<()> {
-    let stamps = layout(map)?;
+fn stair_route(#[case] map: &str, #[case] actor: &str, #[case] stairs: &str) {
+    let stamps = layout(map).expect("parse fixture layout");
     let foot = stamps
         .iter()
         .find(|s| s.name == actor)
-        .ok_or("missing climber")?;
+        .expect("missing climber");
     let at = |dy, dz, names: &[&str]| {
         stamps.iter().any(|s| {
             s.x == foot.x && s.y == foot.y + dy && s.z == foot.z + dz && names.contains(&s.name)
@@ -105,7 +104,6 @@ fn stair_route(#[case] map: &str, #[case] actor: &str, #[case] stairs: &str) -> 
         !at(1, 0, &["rail", "fence", "lip"]),
         "barrier across the tail at {foot:?}"
     );
-    Ok(())
 }
 
 /// Check each occupied cell, including both ends of the two-step patrol.
@@ -122,9 +120,9 @@ fn blocks_route(route: &Stamp<'_>, stamp: &Stamp<'_>) -> bool {
 }
 
 #[test]
-fn gallery_patrol_lanes() -> Result<()> {
+fn gallery_patrol_lanes() {
     for (location, map) in crate::tour::LOCATIONS {
-        let stamps = layout(map)?;
+        let stamps = layout(map).expect("parse fixture layout");
         let mut routes = stamps.iter().filter(|s| s.name == "patrol").peekable();
         assert!(routes.peek().is_some(), "no patrol in {location}");
         for route in routes {
@@ -135,7 +133,6 @@ fn gallery_patrol_lanes() -> Result<()> {
             );
         }
     }
-    Ok(())
 }
 
 #[rstest]
@@ -164,12 +161,8 @@ fn route_obstacles(#[case] name: &str, #[case] x: i32, #[case] z: i32, #[case] b
 #[case::street(STREET,(3,10),(3,9))]
 #[case::foundry(include_str!("../foundry.map"),(-5,7),(-4,7))]
 #[case::exchange(include_str!("../exchange.map"),(-3,7),(-4,7))]
-fn ladder_landings(
-    #[case] map: &str,
-    #[case] bottom: (i32, i32),
-    #[case] top: (i32, i32),
-) -> Result<()> {
-    let pieces = layout(map)?;
+fn ladder_landings(#[case] map: &str, #[case] bottom: (i32, i32), #[case] top: (i32, i32)) {
+    let pieces = layout(map).expect("parse fixture layout");
     let ladders = pieces
         .iter()
         .filter(|s| s.name == "ladder")
@@ -200,7 +193,6 @@ fn ladder_landings(
         !at(opening, 1, &[barrier, "brick", "steel", "-brick", "-steel"]),
         "blocked exit"
     );
-    Ok(())
 }
 
 /// Find the first surface to obscure each tread in a registered camera crop.
@@ -250,8 +242,11 @@ impl super::Motion {
 #[case("n.glass")]
 #[case("a.marble")]
 #[case("n.marble")]
-fn flight_caps_clear_the_canvas(#[case] asset: &str) -> Result<()> {
-    let image = image::load_from_memory(super::scenery::piece(asset)?)?.into_rgba8();
+fn flight_caps_clear_the_canvas(#[case] asset: &str) {
+    let image =
+        image::load_from_memory(super::scenery::piece(asset).expect("resolve catalogue entry"))
+            .expect("decode fixture artwork")
+            .into_rgba8();
     let bounds = super::scenery::anchor(asset, image.width().into(), image.height().into());
     assert_eq!(
         bounds,
@@ -269,7 +264,6 @@ fn flight_caps_clear_the_canvas(#[case] asset: &str) -> Result<()> {
         painted.all(|(x, y, _)| x > 0 && y > 0 && x + 1 < image.width() && y + 1 < image.height()),
         "trimmed export of {asset}"
     );
-    Ok(())
 }
 
 impl super::Motion {

@@ -159,17 +159,18 @@ pub(crate) fn review(id: usize, seed: u32, decision: usize) -> Result<super::Gam
 
 #[cfg(test)]
 mod tests {
+    //! Replay full encounters to compare final states.
     use rstest::rstest;
 
-    use super::{Result, Status, run};
+    use super::{Status, run};
     #[rstest]
     #[case(1, 0)]
     #[case(2, 0)]
     #[case(20, 402_844_878)]
     #[case(22, 2)]
-    fn deterministic_match(#[case] id: usize, #[case] seed: u32) -> Result<()> {
-        let first = run(id, seed)?;
-        let second = run(id, seed)?;
+    fn deterministic_match(#[case] id: usize, #[case] seed: u32) {
+        let first = run(id, seed).expect("run script");
+        let second = run(id, seed).expect("run script");
         assert_eq!(
             first.tape, second.tape,
             "identical seeds must repeat all choices and outcomes"
@@ -182,25 +183,24 @@ mod tests {
                 "the short extraction must succeed"
             );
         }
-        Ok(())
     }
 }
 
 #[test]
-fn delayed_extraction_replays() -> Result<()> {
-    let mut b = Battle::new(District::generate(1, 2)?)?;
+fn delayed_extraction_replays() {
+    let mut b = Battle::new(District::generate(1, 2).expect("generate compact map"))
+        .expect("deploy test squad");
     b.budget = 0;
-    encounter(&mut b, 6)?;
-    let tape = b.tape.as_ref().ok_or("no recording")?;
+    encounter(&mut b, 6).expect("play scenario");
+    let tape = b.tape.as_ref().expect("no recording");
     assert!(
         tape.len() >= 24,
         "six rounds must include all defender slots"
     );
     assert_eq!(
-        tape.replay()?.status,
+        tape.replay().expect("replay the recorded orders").status,
         b.status,
         "delayed replay must reach the same result"
     );
     assert_eq!(b.work.expanded, 0, "zero budget forbids expansion");
-    Ok(())
 }

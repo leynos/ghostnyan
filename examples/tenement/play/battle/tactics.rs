@@ -19,7 +19,7 @@ pub(super) struct Tactics {
 }
 
 impl Tactics {
-    /// Deployment starts without offers or eligible actions.
+    /// Deployment starts without offers, eligible actions or recorded decisions.
     pub(super) fn new() -> Result<Self> {
         Ok(Self {
             eligibility: Eligibility::new()?,
@@ -29,7 +29,7 @@ impl Tactics {
         })
     }
 
-    /// Keep the last successful inputs for the next observer.
+    /// Keep the last successful inputs for the next observer and the decision log.
     fn update(&mut self, enabled: BTreeSet<Capability>, offers: BTreeSet<Row>) -> Result<()> {
         let next = Facts { enabled, offers };
         self.eligibility
@@ -38,6 +38,7 @@ impl Tactics {
         Ok(())
     }
 
+    /// Decode legal actions for one actor, e.g. every shot open to slot four.
     pub(super) fn candidates(&self, i: usize) -> impl Iterator<Item = (i32, Intent)> + '_ {
         self.active
             .iter()
@@ -148,7 +149,7 @@ impl Battle {
     }
 }
 
-/// Counts retain the same first-step duplicates as the DBSP join.
+/// Counts retain the same first-step duplicates as the eligibility join.
 #[derive(Default, Debug, PartialEq, Eq, serde::Serialize)]
 pub(in crate::play) struct Counts {
     pub shoot: usize,

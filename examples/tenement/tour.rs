@@ -170,14 +170,14 @@ mod tests {
     }
 
     #[test]
-    fn changing_tabs_preserves_the_frame_and_pause() -> Result<()> {
-        let mut tour = Tour::load()?;
+    fn changing_tabs_preserves_the_frame_and_pause() {
+        let mut tour = Tour::load().expect("load tour");
         let mut paused = false;
         tour.apply(Action::Pause, &mut paused);
-        let first = tour.draw(28, paused)?;
+        let first = tour.draw(28, paused).expect("render test frame");
         assert_eq!(first.dimensions(), CANVAS, "include the full control strip");
         tour.apply(Action::Select(4), &mut paused);
-        let market = tour.draw(28, paused)?;
+        let market = tour.draw(28, paused).expect("render test frame");
         assert!(paused, "changing tab resumed playback");
         let sample = |frame: &RgbaImage| imageops::crop_imm(frame, 500, 200, 360, 360).to_image();
         assert!(
@@ -186,15 +186,14 @@ mod tests {
         );
         tour.apply(Action::Select(0), &mut paused);
         assert!(
-            tour.draw(28, paused)? == first,
+            tour.draw(28, paused).expect("render paused tour") == first,
             "paused round trip changed pixels"
         );
         tour.apply(Action::Pause, &mut paused);
         assert!(!paused, "play did not resume the tour");
         assert!(
-            sample(&tour.draw(0, paused)?) != sample(&first),
+            sample(&tour.draw(0, paused).expect("render first tick")) != sample(&first),
             "the clock must control the scene independently of the tabs"
         );
-        Ok(())
     }
 }

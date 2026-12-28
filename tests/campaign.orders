@@ -1,0 +1,78 @@
+launch 1
+move 624 290 1 Home
+move 792 374 1 Home
+move 736 346 1 Home
+move 848 402 1 Home
+move 960 458 1 Home
+move 792 374 1 Home
+move 904 486 3 Home
+move 1072 402 3 Home
+move 848 402 3 Home
+move 1016 430 3 Home
+move 792 374 3 Home Prior
+move 568 374 3 Home
+keys 1 g
+keys 2 g
+keys 4 g
+keys space
+move 1016 262 3 Home Prior
+move 568 318 3 Home
+move 624 346 3 Home
+keys 1 g
+keys 2 g
+keys 3 g
+keys 4 g
+keys space
+move 680 318 3 Home
+move 512 346 3 Home
+move 568 318 3 Home
+move 568 318 3 Home
+move 568 318 3 Home
+move 680 430 3 Home Next
+move 680 542 3 Home
+keys 1 g
+keys 2 g
+keys 4 g
+keys space
+move 456 542 3 Home Next
+move 736 570 3 Home
+move 848 458 3 Home
+verify 1
+launch 2
+move 904 486 3 Home
+move 848 514 3 Home
+move 792 542 3 Home
+move 1016 262 3 Home Prior
+move 1016 430 3 Home
+move 960 402 3 Home
+move 792 374 3 Home
+keys 1 g
+keys 2 g
+keys 4 g
+keys space
+move 848 402 3 Home
+move 792 374 3 Home Prior
+move 568 318 3 Home
+move 568 318 3 Home
+move 624 346 3 Home
+keys 1 g
+keys 2 g
+keys 3 g
+keys 4 g
+keys space
+move 904 486 3 Home
+move 904 486 3 Home
+move 848 458 3 Home
+move 680 430 3 Home Next
+move 512 458 3 Home
+move 400 402 3 Home
+move 624 346 3 Home
+keys 1 g
+keys 2 g
+keys 4 g
+keys space
+move 456 542 3 Home Next
+move 568 318 3 Home
+move 568 318 3 Home
+move 568 318 3 Home
+verify 2

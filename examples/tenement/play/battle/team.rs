@@ -78,6 +78,7 @@ impl Battle {
 
 #[cfg(test)]
 mod tests {
+    //! Verify that proposal order cannot change a claim.
     use proptest::prelude::*;
 
     use super::{Bid, Claims, Pos};
@@ -87,7 +88,7 @@ mod tests {
         fn grants_do_not_depend_on_arrival(order in any::<[u8;3]>(), support in any::<bool>()){
             let p=Pos(1,1,0);
             let mut slots=[4_usize,5,6];
-            slots.sort_by_key(|i|order[*i-4]);
+            slots.sort_by_key(|i|order.get(*i-4).expect("priority per defender"));
             let mut grants=Claims::default();
             for i in slots{
                 grants.submit(p,Bid{support:support && i==5,priority:std::cmp::Reverse(i)});

@@ -3,9 +3,10 @@
 ## Status
 
 Accepted on 2026-12-28. Amends the implementation of
-[operation geometry and combat](adr-0001-operation-geometry.md). The
-intervening numbers belong to decisions already published in later pull
-requests.
+[operation geometry and combat](adr-0001-operation-geometry.md) and
+[portable action evaluation](adr-0006-portable-action-evaluation.md). The
+platform selection and semantics of the
+[defender decisions](adr-0002-defender-decisions.md) are unchanged.
 
 ## Date
 

@@ -51,8 +51,8 @@ pixels of perspective rise. The other 192 pixels are the change of storey.
 | Guard disappears behind a lamp   | Compare the silhouettes on neighbouring diagonals. | Move the lamp clear of the patrol.             |
 | Torch has a dark stripe          | Compare the muzzle and the far end of the cone.    | Vary depth along the beam.                     |
 
-The [depth code](../../examples/tenement/district/depth.rs) grades the surfaces
-of floors, walls, stairs and rails. The
+The [depth code](../../examples/tenement/district/depth/mod.rs) grades the
+surfaces of floors, walls, stairs and rails. The
 [motion code](../../examples/tenement/district/motion.rs) draws contact
 shadows, beams and bodies in separate passes. A large prop still has a single
 anchor. Clear cells alone cannot prove that its overhang is safe.
@@ -60,7 +60,7 @@ anchor. Clear cells alone cannot prove that its overhang is safe.
 ## Compare whole scenes
 
 ```sh
-cargo test --example tenement clearance
+cargo test --lib clearance
 "$viewer" sheet "$scratch/locations.png"
 "$viewer" foundry "$scratch/bundled.png" 30
 "$viewer" - "$scratch/from-file.png" 30 < examples/tenement/foundry.map

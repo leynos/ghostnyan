@@ -12,8 +12,10 @@ section measures how often each plan succeeds across the district.
 ## Run the exchange
 
 From the main checkout, create a [scratch directory](developers-guide.md) and
-build the game once. The following commands use Bash. They work without a
-display.
+build the game once. The following commands use Bash and the default Unix
+build. They work without a display. On Windows,
+[direct evaluation](adrs/adr-0006-portable-action-evaluation.md) produces the
+same decisions without running a DBSP circuit.
 
 ```sh
 git scratch create active self-play --purpose "Compare three squad plans"
@@ -26,7 +28,7 @@ do
   "$game" city-explain 1 0 < "tools/preview/night/$scene.inputs" \
     > "$out/$scene.json" 2> "$out/$scene.log"
 done
-cargo test --locked --example tenement -- shield_radio
+cargo test --locked --lib -- shield_radio
 ```
 
 Inspect the two rows for slot 5 in `shield.json`. Slots in the log start at

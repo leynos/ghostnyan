@@ -1,39 +1,28 @@
-//! In-memory DBSP operations for shots and equipment-dependent proposals.
-
-mod eligibility;
+//! The same firing predicate and equipment keys drive both platform evaluators.
 
 use std::collections::BTreeSet;
 
-pub(super) use eligibility::Eligibility;
+use super::battle::damage;
+use crate::Result;
 
-use crate::{Result, play::battle::damage};
+#[cfg(any(test, not(all(unix, feature = "dbsp"))))]
+mod direct;
+#[cfg(all(unix, feature = "dbsp"))]
+mod incremental;
+
+#[cfg(not(all(unix, feature = "dbsp")))]
+pub(super) use direct::{Ballistics, Eligibility};
+#[cfg(all(unix, feature = "dbsp"))]
+pub(super) use incremental::{Ballistics, Eligibility};
 
 /// Input fields are power, protection, penetration, chance and percentile roll.
 type Shot = (i32, i32, i32, i32, i32);
 
-/// A battle supplies its own roll and commits the result before its next shot.
-pub(super) trait FireControl: Sized {
-    /// Open one evaluator when the units deploy.
-    fn new() -> Result<Self>;
+/// The upper bound is exclusive, including on a zero-percent shot.
+const fn hit(shot: &Shot) -> bool { shot.4 < shot.3 }
 
-    /// Resolve one shot. For example, a roll of 70 misses at 70 percent.
-    fn resolve(&self, event: Shot) -> Result<i32>;
-}
-
-/// One positive input row per tick means the output is empty or a single hit.
-pub(super) struct Ballistics;
-
-impl FireControl for Ballistics {
-    fn new() -> Result<Self> { Ok(Self) }
-
-    fn resolve(&self, (power, armour, penetration, chance, roll): Shot) -> Result<i32> {
-        Ok(if roll < chance {
-            damage(power, armour, penetration)
-        } else {
-            0
-        })
-    }
-}
+/// Armour only applies after the percentile test.
+fn impact(shot: &Shot) -> i32 { damage(shot.0, shot.1, shot.2) }
 
 /// A proposal carries the actor, required capability, action payload and score.
 pub(super) type Row = (usize, u8, (i32, i32, i32), i32);
@@ -49,6 +38,15 @@ pub(super) struct Facts {
     pub offers: BTreeSet<Row>,
 }
 
+/// Per-battle fire control. No previous hit contributes to the next shot.
+pub(super) trait FireControl: Sized {
+    /// Open one evaluator when the units deploy.
+    fn new() -> Result<Self>;
+
+    /// Resolve one shot. For example, a roll of 70 misses at 70 percent.
+    fn resolve(&self, event: Shot) -> Result<i32>;
+}
+
 /// Admit exactly those proposals the acting unit's equipment permits.
 pub(super) trait ActionJoin: Sized {
     /// Start from the empty set at deployment.
@@ -58,3 +56,6 @@ pub(super) trait ActionJoin: Sized {
     /// For example, losing a rifle retracts that unit's shooting offers.
     fn update(&mut self, before: &Facts, after: &Facts, active: &mut BTreeSet<Row>) -> Result<()>;
 }
+
+#[cfg(all(test, unix, feature = "dbsp"))]
+mod tests;

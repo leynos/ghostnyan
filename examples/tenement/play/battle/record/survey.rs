@@ -135,7 +135,7 @@ mod tests {
     //! Mutation controls for each independent audit, with a genuine legal prefix.
     use rstest::rstest;
 
-    use super::super::{Battle, District, Intent, Result, Status, Utility};
+    use super::super::{Battle, District, Intent, Status, Utility};
 
     #[rstest]
     #[case("overlap")]
@@ -143,16 +143,19 @@ mod tests {
     #[case("cargo")]
     #[case("win")]
     #[case("reserve")]
-    fn reject_illegal_frames(#[case] fault: &str) -> Result<()> {
-        let mut b = Battle::new(District::tower(1, 0)?)?;
+    fn reject_illegal_frames(#[case] fault: &str) {
+        let mut b = Battle::new(District::tower(1, 0).expect("generate expanded map"))
+            .expect("deploy test squad");
         b.record();
         b.utility(Utility::Guard);
         b.begin();
-        let tape = b.tape.as_mut().ok_or("missing tape")?;
-        let frame = tape.frames.last_mut().ok_or("empty tape")?;
-        frame.check(&b.map.board.floor)?;
+        let tape = b.tape.as_mut().expect("missing tape");
+        let frame = tape.frames.last_mut().expect("empty tape");
+        frame
+            .check(&b.map.board.floor)
+            .expect("check recorded state");
         let [Some(first), Some(second), ..] = &mut frame.units else {
-            return Err("missing crew".into());
+            panic!("missing crew");
         };
         match fault {
             "overlap" => first.pos = second.pos,
@@ -163,33 +166,34 @@ mod tests {
             }
             "win" => frame.status = Status::Won,
             "reserve" => first.reserve = 40,
-            _ => return Err("unknown mutation".into()),
+            _ => panic!("unknown mutation"),
         }
         assert!(
             frame.check(&b.map.board.floor).is_err(),
             "failed to reject {fault}"
         );
-        Ok(())
     }
 
     #[test]
-    fn interrupted_order_cannot_use_a_second_reserve() -> Result<()> {
-        let mut b = Battle::new(District::tower(1, 0)?)?;
+    fn interrupted_order_cannot_use_a_second_reserve() {
+        let mut b = Battle::new(District::tower(1, 0).expect("generate expanded map"))
+            .expect("deploy test squad");
         b.record();
         b.utility(Utility::Guard);
         b.begin();
-        b.resolve(4, Intent::Shoot(0))?;
-        let tape = b.tape.as_ref().ok_or("missing trace")?;
+        b.resolve(4, Intent::Shoot(0))
+            .expect("resolve enemy action");
+        let tape = b.tape.as_ref().expect("missing trace");
         let [.., before, after] = tape.frames.as_slice() else {
-            return Err("short trace".into());
+            panic!("short trace");
         };
         let event = after
             .events
             .iter()
             .copied()
             .find(|event| matches!(event, super::Notice::Fire { actor: 0, .. }))
-            .ok_or("missing interrupt")?;
-        super::check_response(Some(before), after, event)?;
+            .expect("missing interrupt");
+        super::check_response(Some(before), after, event).expect("check interruption");
         assert!(
             super::check_response(Some(after), after, event).is_err(),
             "spent reserve cannot support a repeat"
@@ -198,6 +202,5 @@ mod tests {
             tape.survey().is_err(),
             "a partial defender phase must never qualify"
         );
-        Ok(())
     }
 }

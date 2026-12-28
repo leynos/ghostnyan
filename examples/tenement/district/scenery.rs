@@ -16,7 +16,7 @@ macro_rules! scenery {
 }
 
 /// Resolve a projected module, e.g. `piece("p.washers")` returns a row of machines.
-pub(super) fn piece(key: &str) -> Result<&'static [u8]> {
+pub(crate) fn piece(key: &str) -> Result<&'static [u8]> {
     if key.starts_with("p.") && key >= "p.m" {
         include!("fittings.in")
     } else if key.starts_with("p.") {

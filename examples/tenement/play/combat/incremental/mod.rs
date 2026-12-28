@@ -1,9 +1,20 @@
-//! Incremental DBSP join of proposals with the actor's enabled capabilities.
+//! In-memory DBSP evaluation of individual shots and changes to eligible orders.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{ActionJoin, Capability, Facts, Row, required};
+use super::{ActionJoin, Capability, Facts, FireControl, Row, Shot, hit, impact, required};
 use crate::Result;
+
+/// A single positive event per step yields one impact or an empty output.
+pub(in crate::play) struct Ballistics;
+
+impl FireControl for Ballistics {
+    fn new() -> Result<Self> { Ok(Self) }
+
+    fn resolve(&self, event: Shot) -> Result<i32> {
+        Ok(Some(event).filter(hit).as_ref().map_or(0, impact))
+    }
+}
 
 /// The battle retains both input sets and the ordered output between decisions.
 pub(in crate::play) struct Eligibility;

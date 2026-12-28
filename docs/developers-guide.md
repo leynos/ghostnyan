@@ -268,17 +268,115 @@ as a test assertion on the SHA string. The sole exception is the
 confirm that `setup-rust` supports `rustflags`, document and assert the first
 capable revision. Remove that literal revision assertion once the probe exists.
 
+## Campaign and workshop
+
+The [campaign decision](adrs/adr-0005-local-campaign-progress.md) defines the
+boundary between two callers of the same library. `src/main.rs` calls
+`ghostnyan::launch`. Only this path resolves native config and local data
+directories. `examples/tenement/main.rs` calls `ghostnyan::viewer` and passes
+control to `examples/tenement/commands.rs`. Keep scripted captures,
+unrestricted map selection and self-play there. They must leave the player's
+profile alone.
+
+The library includes the existing tenement modules at their original paths.
+This keeps authored layouts, relative asset references and production scripts
+together. The game, presentation and simulation dependencies are ordinary
+dependencies. Only the test harnesses need development dependencies. In a
+development build Cargo optimizes `ghostnyan` and `png` at level 2 and `image`
+and its PNG decoder `fdeflate` at level 3. These settings keep the CPU-painted
+window responsive under `cargo run`. The existing debug information,
+incremental compilation, linker and gate flags still apply.
+
+- `src/window.rs` owns the `winit` event loop and `pixels` surface. Translate
+  window positions to canvas pixels here. Both callers pass the same point to
+  the tactical picker. Ignore clicks in the letterbox.
+- `play/campaign` owns page transitions, input and menu layout. Use the same
+  action and bounds for each printed row and its hit test. Keep one deployed
+  `Game` through the pause menu. A briefing uses a still from that game's
+  opening view. Its story lead and the mission selector's illustration share
+  one entry in `print/briefs.rs`. The venue supplies the actual objective.
+- `play/audio.rs` binds each spoken sample to its caption and reading time.
+  `play/radio.rs` advances captions on game ticks, even on a machine without
+  speakers. Pass motion and flash preferences to the renderer. When skipping a
+  pose, consult only unplayed cues to preserve the last radio reply. The
+  district's `Ambient` value carries the clock and the flash setting into each
+  floor. Neither setting changes a battle decision.
+- `src/profile` owns availability and persistence. Only a won campaign
+  battle can submit a clearance. Inject opened directories or their errors into
+  `Profile::open`. The two slots share a bounded replacement routine. Test them
+  with private temporary directories, leaving the process environment unchanged.
+
+Run `cargo test --locked --lib campaign` for menu input, player journeys,
+accessibility and persistence. The
+[behaviour scenarios](../examples/tenement/play/campaign.feature) use the real
+campaign controller. A new operation needs a venue, a playable section, a
+briefing and an updated stage count. Check mission select, play through the old
+ending into the new mission and relaunch to verify replay.
+
+### Check the platform evaluators
+
+[ADR 0006](adrs/adr-0006-portable-action-evaluation.md) describes the two
+compile-time selections. Keep the `FireControl` and `ActionJoin` traits inside
+`play/combat`. Only the battle and its tests supply shots or defender facts.
+Both implementations share the hit threshold, damage function, equipment key
+and ordered output. The normal Unix test run compares both over generated
+histories. Windows uses the direct evaluator even with all features selected.
+
+Run these commands on Linux to compare the entire pilot, including the decision
+counts and trace hashes. Set `out` to an existing scratch task directory.
+
+```sh
+cargo test --locked --no-default-features --lib
+cargo run --release --locked --no-default-features --example tenement -- \
+  trial-series pilot > "$out/direct.json"
+cargo run --release --locked --example tenement -- \
+  trial-series pilot > "$out/incremental.json"
+cmp "$out/direct.json" "$out/incremental.json"
+```
+
+A successful comparison prints nothing. Use the default Unix build for
+measurements of incremental inference. The default `dbsp` Cargo feature selects
+the in-memory operators described in
+[ADR 0008](adrs/adr-0008-in-memory-dbsp.md). Timings for the earlier Feldera
+runtime apply only to that implementation.
+
+### Test the campaign window on Linux
+
+Use a task directory created with `git scratch create` for the evidence. Set
+`out` to its existing path, then run the following command.
+
+```sh
+CAMPAIGN_EVIDENCE="$out" make test-campaign-window
+```
+
+The target runs `make build` with the usual development flags, then drives the
+binary twice on a private X virtual framebuffer (Xvfb). Install `xvfb-run`,
+`xauth`, `xdotool`, `jq`, ImageMagick 7, GNU coreutils and a graphics driver
+such as Mesa Lavapipe. The two-minute window budget starts after the build. The
+driver isolates home, configuration, data and audio. It keeps logs and the two
+JSON records under a fresh `window.*` directory. This opt-in check needs no
+desktop session. The driver waits for gold ink on the warning, title,
+deployment button and tactical header. If those move, check the captured page
+before adjusting the probe. Ordinary Rust tests need none of the display tools.
+
+The [window orders](../tests/campaign.orders) express two winning routes from
+the Rush policy as native 1440 × 980 clicks. The first run turns off flashes,
+enables reduced motion and clears *No Hot Water*. The second run assumes those
+choices persisted and uses **Continue** to clear *Wash Day*. Verify that
+progress reaches one and then two. To update a route after a board change, use
+`trial-log 1 0 live-v1 rush` or the equivalent for operation 2. Check the route
+against the [player controls](users-guide.md#play-the-campaign) before
+replacing the fixture. Never initialize the save to the desired result.
+
 ## Tenement example
 
-The example owns its map parser, embedded PNG catalogue and compositor. Keep
-presentation dependencies in development dependencies. The `image` crate
-decodes and composites stamps. The `pixels` framebuffer presents the same RGBA
-output exported by the command line. The `winit` event loop owns window and
-surface lifetime. The example has no dependency on game state. The map format
-is local to this example.
+The `image` crate decodes and composites stamps. The window presents the same
+RGBA output exported by the command line. The map parser and embedded art
+catalogue serve both the workshop and the campaign. The standalone scene viewer
+can load a layout without constructing a battle.
 
-Run `cargo test --example tenement` to check the layouts and animation strips.
-See the [production notes](pixellab-field-notes.md) for packing and the
+Run `cargo test --lib` to check the layouts and animation strips. See the
+[production notes](pixellab-field-notes.md) for packing and the
 [viewer guide](users-guide.md#tenement-viewer) for projection rules.
 
 ### Registered and grid layouts
@@ -418,9 +516,9 @@ code generation backend and linker flags are unchanged.
 The [in-memory DBSP decision](adrs/adr-0008-in-memory-dbsp.md) explains how to
 specialize the one-event filter. The battle and its tests use the private
 `FireControl` interface to supply one shot at a time. For example,
-`cargo test --locked --example tenement fire_control` checks that a miss after
-a hit deals zero damage. Run `make rust-audit` on the checked-in lockfile after
-dependency changes.
+`cargo test --locked --lib fire_control` checks that a miss after a hit deals
+zero damage. Run `make rust-audit` on the checked-in lockfile after dependency
+changes.
 
 ### Edit an operation
 
@@ -448,7 +546,7 @@ dependency changes.
 cargo build --locked --example tenement
 target/debug/examples/tenement play 1 0 "$out/tenement.png" 30
 target/debug/examples/tenement voxels 1 0 > "$out/board.json"
-cargo test --locked --example tenement
+cargo test --locked --lib
 ```
 
 Pass the JSON text as `blocks_json` to
@@ -476,8 +574,8 @@ The
 [Skyjoust harness](https://github.com/leynos/skyjoust/tree/aaeadfbbbb5e838ae28457042ae578aeff2c7e73)
 runs [the extraction scenario](../examples/tenement/play/extraction.feature)
 with a battle as a non-send resource in the scenario world. The battle owns its
-own Bevy world and shot evaluator. Exercise orders through Battle to keep the
-controller, rendering and tests on the same validation path.
+own Bevy world and per-battle evaluators. Exercise orders through Battle to
+keep the controller, rendering and tests on the same validation path.
 
 Rodio holds one voice and one effect channel. Fish Audio supplied five short
 radio calls. The selection, impact and shot effects are decoded excerpts from
@@ -509,21 +607,21 @@ extraction and replay check. Success is silent. A divergent replay exits with
 an error. A recording is privileged debugging data.
 
 The private `ActionJoin` boundary connects `battle/tactics.rs` to
-[the eligibility operator](../examples/tenement/play/combat/eligibility/mod.rs).
+[the eligibility operator](../examples/tenement/play/combat/incremental/mod.rs).
 The battle retains the last successful inputs and the ordered output. The
 operator uses the actor and capability prefix of an ordered row to find the
 affected proposals. The [join identity](adrs/adr-0008-in-memory-dbsp.md)
 combines additions and retractions before any output changes. For example,
 removing a rifle on the same step as proposing a shot produces no new shot. Run
-`cargo test --locked --example tenement eligibility` to check the signed
-changes and the response to an inconsistent prior set.
+`cargo test --locked --lib play::combat` to check the signed changes and the
+response to an inconsistent prior set.
 
-The tenement example owns one tactics circuit per battle. At each hostile
-decision, `battle/tactics.rs` updates the acting slot, integrates signed join
-results, and reads only that slot. Board edges supply legal neighbours to both
-routing and tactics. Use `play/matches.rs` for headless policy tests. The
-runner fixes the activation order and caps play at ten rounds. It uses the
-mission seed for deployment and rolls and has no policy randomness.
+Each battle owns its tactics state. At each hostile decision,
+`battle/tactics.rs` updates the acting slot, applies the equipment join and
+reads only that slot. Board edges supply legal neighbours to both routing and
+tactics. Use `play/matches.rs` for headless policy tests. The runner fixes the
+activation order and caps play at ten rounds. It uses the mission seed for
+deployment and rolls and has no policy randomness.
 
 Use `Battle::observed` for squad policies, sprites, hit testing and previews.
 Only sensors and execution may consult enemy positions directly. The prototype
@@ -545,8 +643,8 @@ boundaries. Cutting power disables coordination.
 Use `battle/planner.rs` only on an immutable board with observer-specific
 blockers. Its score and pruning argument are in
 [ADR 0002](adrs/adr-0002-defender-decisions.md). The planner receives
-deduplicated proposals after the DBSP join. The arbitration pass can take a
-reactive fallback when another unit wins a tile.
+deduplicated proposals after the equipment join. The arbitration pass can take
+a reactive fallback when another unit wins a tile.
 
 `audit 9` counts proposals, hostile investigation routes, expanded first steps,
 safe prunes and budget omissions. Each call gets its own budget, including bids
@@ -729,9 +827,9 @@ register and rebuild the embedded art list without repainting. The
 [landmark workshop](production/landmarks.md) explains the anchors. Rebuild the
 example after either change. Players need neither Python nor a service account.
 
-Run `cargo test --example tenement play::view` to exercise all-stage flood
-fill, size bounds, A* validation and both player ascents. Inspect the atlas at
-each elevation. Reachability alone cannot detect a badly anchored sprite. The
+Run `cargo test --lib play::view` to exercise all-stage flood fill, size
+bounds, A* validation and both player ascents. Inspect the atlas at each
+elevation. Reachability alone cannot detect a badly anchored sprite. The
 test-only `Motion::obscured_in` compares an isolated silhouette with the same
 camera under a gallery. Use it for exhibits that must stay whole. For other
 scenery, test the intended occlusion, such as a belt across the base of a crane.

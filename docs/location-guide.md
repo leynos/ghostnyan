@@ -14,7 +14,11 @@ campaign.
 
 ## Play all 29 locations
 
-Use the first column of the campaign index as the operation number. Open an
+Run `cargo run` to [play the campaign](users-guide.md#play-the-campaign). Start
+at *No Hot Water*. Winning each mission opens the next and keeps the completed
+operation available in **Mission Select**.
+
+For the workshop, use the first column as the operation number. Open an
 [expanded district](users-guide.md#explore-the-full-districts) to see the
 three-storey layouts. Compare the drained lanes in operation 3 with the bowl
 and the performance deck in operation 8. Both have a sunken floor. Only the

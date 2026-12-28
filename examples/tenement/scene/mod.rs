@@ -245,14 +245,13 @@ mod tests {
             "folded"
         )]
         name: &str,
-    ) -> Result<()> {
-        let frames = decode(name, false)?;
+    ) {
+        let frames = decode(name, false).expect("decode frames");
         assert_eq!(frames.len(), 4, "{name} needs a four-frame loop");
-        let scene = Scene::parse(&format!("{name} 9 2 0"))?;
+        let scene = Scene::parse(&format!("{name} 9 2 0")).expect("parse test scene");
         let sample = |tick| imageops::crop_imm(&scene.draw(tick), 570, 150, 120, 120).to_image();
         assert_ne!(sample(0), sample(1), "{name} must move outside the rain");
         assert_eq!(sample(0), sample(4), "{name} must loop");
-        Ok(())
     }
 
     #[rstest]
@@ -272,19 +271,19 @@ mod tests {
     }
 
     #[test]
-    fn rectangle_matches_individual_tiles() -> Result<()> {
-        let rectangle = Scene::parse("boards 4 2 1 2 1\n-guard 5 2 1")?;
-        let singles = Scene::parse("-guard 5 2 1\nboards 4 2 1\nboards 5 2 1")?;
+    fn rectangle_matches_individual_tiles() {
+        let rectangle = Scene::parse("boards 4 2 1 2 1\n-guard 5 2 1").expect("parse test scene");
+        let singles =
+            Scene::parse("-guard 5 2 1\nboards 4 2 1\nboards 5 2 1").expect("parse test scene");
         assert!(
             rectangle.draw(0) == singles.draw(0),
             "floor must remain behind the guard"
         );
-        Ok(())
     }
 
     #[test]
-    fn registered_scene_has_independent_actors() -> Result<()> {
-        let view = crate::layout("infiltration")?;
+    fn registered_scene_has_independent_actors() {
+        let view = crate::commands::layout("infiltration").expect("parse fixture layout");
         assert_eq!(view.dimensions(), (1672, 941), "preserve the source frame");
         let actors = view
             .stamps
@@ -314,18 +313,16 @@ mod tests {
                 "actor at {x},{y} must be animated"
             );
         }
-        Ok(())
     }
 
     #[test]
-    fn layouts_differ() -> Result<()> {
-        let raid = crate::layout("raid")?;
-        let service = crate::layout("service")?;
+    fn layouts_differ() {
+        let raid = crate::commands::layout("raid").expect("parse fixture layout");
+        let service = crate::commands::layout("service").expect("parse fixture layout");
         assert!(
             raid.draw(0) != service.draw(0),
             "alternative layout must change pixels"
         );
-        Ok(())
     }
 }
 
@@ -337,8 +334,8 @@ mod coverage {
     use super::*;
 
     #[rstest]
-    fn opaque_ground_has_no_pinholes(#[values("boards", "wet")] material: &str) -> Result<()> {
-        let patch = Scene::parse(&format!("{material} 1 1 0 10 10"))?;
+    fn opaque_ground_has_no_pinholes(#[values("boards", "wet")] material: &str) {
+        let patch = Scene::parse(&format!("{material} 1 1 0 10 10")).expect("parse test scene");
         let frame = patch.draw(0);
         for x in 285..530 {
             for y in 194..315 {
@@ -349,13 +346,12 @@ mod coverage {
                 );
             }
         }
-        Ok(())
     }
 
     #[test]
-    fn moving_an_actor_restores_the_backdrop() -> Result<()> {
-        let original = Scene::parse("@block\nclose-silver 690 242")?;
-        let moved = Scene::parse("@block\nclose-silver 990 400")?;
+    fn moving_an_actor_restores_the_backdrop() {
+        let original = Scene::parse("@block\nclose-silver 690 242").expect("parse test scene");
+        let moved = Scene::parse("@block\nclose-silver 990 400").expect("parse test scene");
         let region = |frame: &RgbaImage| imageops::crop_imm(frame, 594, 50, 192, 192).to_image();
         let clear = region(&original.base);
         assert!(
@@ -366,6 +362,5 @@ mod coverage {
             region(&moved.draw(0)) == clear,
             "moving silver must clear the landing"
         );
-        Ok(())
     }
 }

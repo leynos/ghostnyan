@@ -144,60 +144,6 @@ impl Battle {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use proptest::prelude::*;
-
-    use super::{Battle, Pos, Source};
-    use crate::{Result, play::district::District};
-
-    #[test]
-    fn reports_and_expiry() -> Result<()> {
-        let mut b = Battle::new(District::generate(18, 0)?)?;
-        b.edit(4, |u| u.pos = Pos(-2, 3, 0));
-        b.edit(5, |u| u.pos = Pos(-1, -2, 0));
-        b.observe();
-        assert_eq!(b.recipient(4), Some(5), "shield should lack a contact");
-        b.begin();
-        b.resolve(4, super::super::Intent::Report(5))?;
-        let delivered = b.contacts[5].ok_or("no report")?;
-        assert_eq!(delivered.source, Source::Radio(4), "retain provenance");
-        b.offline = true;
-        b.observe();
-        assert_eq!(
-            b.contacts[5],
-            Some(delivered),
-            "power loss preserves memory"
-        );
-        b.turn += 3;
-        b.observe();
-        b.report_to(4, 5);
-        assert_eq!(
-            b.contacts[5], None,
-            "expired reports cannot refresh offline"
-        );
-        Ok(())
-    }
-
-    proptest! {
-        #![proptest_config(ProptestConfig::with_cases(12))]
-        #[test]
-        fn hidden_positions(x in -2..4_i32){
-            let mut b=Battle::new(District::generate(18,0).expect("map")).expect("match");
-            b.edit(4,|u|u.pos=Pos(-1,-2,0));
-            b.noise(Pos(0,4,0));
-            let before=b.contacts[4].expect("region");
-            prop_assert_eq!(before.pos,Pos(1,4,0));
-            let first=b.choose(4).expect("investigation");
-            prop_assert!(matches!(first,super::super::Intent::Step(_)));
-            b.edit(0,|u|u.pos=Pos(x,4,0));
-            b.observe();
-            prop_assert_eq!(before,b.contacts[4].expect("still hidden"));
-            prop_assert_eq!(first,b.choose(4).expect("same evidence"));
-        }
-    }
-}
-
 impl Battle {
     /// Check every edge, including diagonal flanks, against physical occupants.
     pub(super) fn clear(&self, route: &super::Route) -> bool {
@@ -225,5 +171,61 @@ impl Battle {
             .map(|(_, u)| u.pos)
             .chain(self.seen.iter().copied())
             .collect();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! Check the order and expiry of defender observations.
+    use proptest::prelude::*;
+
+    use super::{Battle, Pos, Source};
+    use crate::play::district::District;
+
+    #[test]
+    fn reports_and_expiry() {
+        let mut b = Battle::new(District::generate(18, 0).expect("generate compact map"))
+            .expect("deploy test squad");
+        b.edit(4, |u| u.pos = Pos(-2, 3, 0));
+        b.edit(5, |u| u.pos = Pos(-1, -2, 0));
+        b.observe();
+        assert_eq!(b.recipient(4), Some(5), "shield should lack a contact");
+        b.begin();
+        b.resolve(4, super::super::Intent::Report(5))
+            .expect("resolve enemy action");
+        let delivered = b.contacts[5].expect("no report");
+        assert_eq!(delivered.source, Source::Radio(4), "retain provenance");
+        b.offline = true;
+        b.observe();
+        assert_eq!(
+            b.contacts[5],
+            Some(delivered),
+            "power loss preserves memory"
+        );
+        b.turn += 3;
+        b.observe();
+        b.report_to(4, 5);
+        assert_eq!(
+            b.contacts[5], None,
+            "expired reports cannot refresh offline"
+        );
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(12))]
+        #[test]
+        fn hidden_positions(x in -2..4_i32){
+            let mut b=Battle::new(District::generate(18,0).expect("map")).expect("match");
+            b.edit(4,|u|u.pos=Pos(-1,-2,0));
+            b.noise(Pos(0,4,0));
+            let before=b.contacts[4].expect("region");
+            prop_assert_eq!(before.pos,Pos(1,4,0));
+            let first=b.choose(4).expect("investigation");
+            prop_assert!(matches!(first,super::super::Intent::Step(_)));
+            b.edit(0,|u|u.pos=Pos(x,4,0));
+            b.observe();
+            prop_assert_eq!(before,b.contacts[4].expect("still hidden"));
+            prop_assert_eq!(first,b.choose(4).expect("same evidence"));
+        }
     }
 }
