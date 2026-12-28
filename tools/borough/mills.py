@@ -38,7 +38,6 @@ def gasworks():
     for x, y in [(-12, 1), (-8, 3), (-4, 2), (-1, 0)]:
         s.mark("d.warm", x, y, 1)
     s.wall(0, "gas", 8, -6, 2, side=True)
-    s.solid(0, (8, -6, 8, -2), 3)
     s.prop("redboiler", 12, 0, size=(3, 3), height=3, light="cinder")
     s.prop("valvebank", -6, 7, size=(2, 2), light="warm")
     s.prop("valvebank", 9, 4, 1, (2, 2))
@@ -226,7 +225,6 @@ def oilfield():
     s.shelf(2, (7, -10, 14, -7), (-14, -10, -12, 3))
     s.piers(0, "iron", (-11, -8), (-4, -8), (7, -3), (14, -4))
     s.wall(0, "oilfield", 9, -1, 2)
-    s.solid(0, (9, -1, 14, -1), 3)
     s.prop("workbench", 10, 3, size=(3, 1), light="warm")
     s.prop("pipeelbow", -6, -1, light="warm")
     s.prop("valvebank", 12, 7, size=(2, 2))

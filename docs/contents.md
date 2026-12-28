@@ -35,6 +35,11 @@
 
 ## Tactical prototype
 
+- [Fieldwork ExecPlan](execplans/fieldwork.md) covers the first crossing,
+  orders, guidance and soundtrack.
+- [Shared sides](adrs/adr-0007-shared-sides.md) defines rooms and working
+  thresholds.
+
 - [Portable action evaluation](adrs/adr-0006-portable-action-evaluation.md)
   defines the common shot and equipment rules on Unix and Windows.
 - [Local campaign progress](adrs/adr-0005-local-campaign-progress.md) defines

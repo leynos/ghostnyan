@@ -73,6 +73,41 @@ link page has three rows for ascent, descent and rungs. Compare the last rung
 with the next stride. An isolated ladder loop cannot reveal a boot passing
 through a gallery edge.
 
+## Cross a threshold
+
+![Indigo approaches, opens, crosses and closes the flat door](threshold.jpg)
+
+*Indigo enters the flat. The silhouette behind the wall gives way to the
+ordinary sprite where the opening reveals the corridor.*
+
+To see both directions, use the following trace from the project root. The
+first confirmation includes three approach steps. The return is a single 8
+action point step. These are absolute world coordinates.
+
+```sh
+cargo run --release --example tenement -- city-check 1 0 <<'ORDERS'
+30 4 z
+10 8,5,0 click
+75 ok
+10 7,5,0 click
+66 ok
+ORDERS
+```
+
+Run the same trace with `city-film` to inspect the frames. Check the reach,
+turn of the leaf, planted boot and latch in that order. A 30 Hz take uses 12
+ticks to open, eight to cross and 12 to close. Keep a copy of the colour and
+depth behind each displaced column. Restore both before drawing another pose or
+changing the floor. A skip must close the leaf too.
+
+Use short, dry contacts. The two Audiogen door recordings have a separate
+channel so the next heel does not cut off the latch. The quieter catch opens
+the door. The heavier clunk closes it. Trim the leading silence, filter low
+rumble and fade the release before exporting 24 kHz mono waveforms. Alternate
+two slightly different pitches of the stair tread nine ticks apart. Ladder
+rungs use a separate metallic contact every eleven ticks. Listen on descent as
+well as ascent and compare with the eight-tick street gait.
+
 ## Film an actual order
 
 The first expanded operation has a

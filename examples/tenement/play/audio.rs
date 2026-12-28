@@ -1,4 +1,4 @@
-//! One optional device and bounded voice and effect channels.
+//! One optional device and bounded voice, door and effect channels.
 
 use std::io::Cursor;
 
@@ -8,6 +8,7 @@ use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink};
 #[derive(Clone, Copy)]
 pub(super) enum Sound {
     Voice(&'static [u8], &'static str, u8),
+    Door(&'static [u8]),
     Effect(&'static [u8]),
 }
 
@@ -47,6 +48,10 @@ impl Sound {
             ),
             "boot" => Self::Effect(include_bytes!("sounds/boot.wav")),
             "heel" => Self::Effect(include_bytes!("sounds/heel.wav")),
+            "open" => Self::Door(include_bytes!("sounds/open.wav")),
+            "close" => Self::Door(include_bytes!("sounds/close.wav")),
+            "tread" => Self::Effect(include_bytes!("sounds/tread.wav")),
+            "riser" => Self::Effect(include_bytes!("sounds/riser.wav")),
             "rung" => Self::Effect(include_bytes!("sounds/rung.wav")),
             "shot" => Self::Effect(include_bytes!("sounds/shot.wav")),
             "metal" => Self::Effect(include_bytes!("sounds/metal.wav")),
@@ -58,6 +63,7 @@ impl Sound {
 
 pub(super) struct Audio {
     device: Option<(OutputStream, OutputStreamHandle)>,
+    door: Option<Sink>,
     effect: Option<Sink>,
     voice: Option<Sink>,
     pub muted: bool,
@@ -71,13 +77,19 @@ impl Audio {
             muted: device.is_none(),
             device,
             effect: None,
+            door: None,
             voice: None,
         }
     }
-    /// Stop both streams when the player mutes playback.
+    /// Stop active streams when the player mutes playback.
     pub fn toggle(&mut self) {
         self.muted = !self.muted || self.device.is_none();
         self.voice = None;
+        self.stop_effects();
+    }
+    /// Stop movement sounds immediately, e.g. when skipping the rest of a walk.
+    pub(super) fn stop_effects(&mut self) {
+        self.door = None;
         self.effect = None;
     }
     /// Silence a radio line without cutting off a footfall.
@@ -85,7 +97,7 @@ impl Audio {
 
     /// Freeze the active cues while the player's menu is open.
     pub(super) fn paused(&self, paused: bool) {
-        for sink in self.voice.iter().chain(&self.effect) {
+        for sink in self.voice.iter().chain(&self.effect).chain(&self.door) {
             if paused {
                 sink.pause();
             } else {
@@ -104,6 +116,7 @@ impl Audio {
         }
         let (bytes, channel) = match cue {
             Sound::Voice(sample, ..) => (sample, &mut self.voice),
+            Sound::Door(sample) => (sample, &mut self.door),
             Sound::Effect(sample) => (sample, &mut self.effect),
         };
         let sink = Sink::try_new(handle)?;
@@ -138,5 +151,26 @@ mod tests {
             samples * 30 <= rate * u64::from(ticks),
             "caption for {cue} must last at least as long as the recording"
         );
+    }
+
+    #[test]
+    fn door_tails_do_not_compete_with_boot_contacts() {
+        let mut heard = std::collections::BTreeSet::new();
+        for name in ["open", "close", "boot", "heel", "tread", "riser", "rung"] {
+            let cue = Sound::named(name).expect("movement sound");
+            let bytes = match cue {
+                Sound::Door(sample) if matches!(name, "open" | "close") => sample,
+                Sound::Effect(sample) if !matches!(name, "open" | "close") => sample,
+                _ => panic!("{name} is in the wrong mixer channel"),
+            };
+            let samples = Decoder::new(Cursor::new(bytes))
+                .expect("decodable effect")
+                .collect::<Vec<_>>();
+            assert!(
+                samples.iter().any(|s| s.unsigned_abs() > 500),
+                "{name} must be audible"
+            );
+            assert!(heard.insert(samples), "duplicate recording for {name}");
+        }
     }
 }

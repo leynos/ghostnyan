@@ -37,6 +37,11 @@ Water*. Read the briefing, check **Controls** if needed and choose **Deploy**.
    package. The optional **POWER** tile shuts down the loader for an extra 40
    AP.
 
+Walk to a square beyond a door to open it. A straight step through costs 8 AP
+including the 4 AP opening charge. Check the **INCL DOOR** amount before
+confirming. The door shuts behind you. A closed door blocks a shot, even when
+another operative sees the target. You can stand right against a wall.
+
 **Home** centres the selected operative. Use **Q** and **E** to pan left and
 right, **W** and **D** to pan up and down, and **Z** to change zoom. **Page
 Up** and **Page Down** change the active floor. A dim lower floor is visible

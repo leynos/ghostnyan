@@ -14,6 +14,7 @@ from borough import (
     quay,
     transit,
 )
+from borough.partitions import walls
 from borough.site import MISSION, RESERVED, encode
 from voxel_forge.vox_io import export_vox
 
@@ -78,6 +79,7 @@ def verify(section):
     missing = (RESERVED | set(links)) - floor
     if missing:
         raise ValueError(f"unsupported mission cells: {missing}")
+    partitions = walls(section.splitlines(), floor, links)
     todo = [(-3, 5, 0)]
     unseen = floor.copy()
     while todo:
@@ -86,7 +88,8 @@ def verify(section):
             continue
         unseen.remove(p)
         x, y, z = p
-        todo.extend([(x + 1, y, z), (x - 1, y, z), (x, y - 1, z), (x, y + 1, z)])
+        adjacent = [(x + 1, y, z), (x - 1, y, z), (x, y - 1, z), (x, y + 1, z)]
+        todo.extend(q for q in adjacent if (p, q) not in partitions)
         if p in links:
             todo.append(links[p])
     if unseen:

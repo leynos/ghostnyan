@@ -43,11 +43,16 @@ def diversion():
     for z in (0, 1):
         s.prop("curtain", 8, -2, z, (2, 2))
         s.prop("curtain", 4, -5, z, (2, 2))
-        s.wall(z, "ward", 2, -9, 3, side=True)
-        s.solid(z, (2, -9, 2, -3), 3)
+        s.wall(z, "ward", 2, -10, 2, side=True, pattern=("20", "12")[z])
+        s.mark("-door.ward3" if z == 0 else "-w.ward0", 2, -4, z)
         s.mark("d.ice", 6, -2, z)
         s.prop("handcart", 10, -7, z)
         s.mark("-d.redline", 0, 3, z, 13)
+    s.room(0, (2, -10, 10, -2))
+    s.mark("-door.ward3", 11, -10)
+    s.wall(0, "ward", 11, -7, 2, side=True, pattern="02")
+    for x, bay in [(2, 2), (5, 1), (8, 0)]:
+        s.mark(f"cut.ward{bay}", x, -1)
     s.prop("triage", 8, 3, 1, (2, 2), light="ice")
     s.prop("gurney", 0, 5, 1, (2, 1))
     s.shelf(1, (-14, -10, -6, -4), (1, -10, 14, -7))

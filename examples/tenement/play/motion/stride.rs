@@ -1,6 +1,7 @@
 //! Ground-paced walking and reversible traversal of the model's stair and ladder links.
 
-use super::{Anchor, Bearing, Clip, Playback, Pos, Sight};
+use super::{Anchor, Bearing, Clip, Partitions, Playback, Pos, Side, Sight};
+use crate::play::board::Partition;
 
 const STEP: i32 = 8;
 const APPROACH: i32 = 5;
@@ -24,20 +25,27 @@ impl Edge {
 
     /// Keep footfalls on the gait clock even when a diagonal outlasts a step.
     const fn sound(self, at: i32, phase: i32) -> &'static str {
-        let (tick, period) = if self.from.2 == self.to.2 {
-            (at + phase, STEP)
-        } else if self.from.planar(self.to) == 1 {
-            return if (at - APPROACH).rem_euclid(11) == 4 {
+        if self.from.2 == self.to.2 {
+            return match (at + phase).rem_euclid(2 * STEP) {
+                3 => "boot",
+                11 => "heel",
+                _ => "",
+            };
+        }
+        let climb = at - APPROACH;
+        if climb < 0 || climb >= self.duration() - 2 * APPROACH {
+            return "";
+        }
+        if self.from.planar(self.to) == 1 {
+            return if climb.rem_euclid(11) == 4 {
                 "rung"
             } else {
                 ""
             };
-        } else {
-            (at, 9)
-        };
-        match tick.rem_euclid(2 * period) {
-            3 => "boot",
-            n if n == period + 3 => "heel",
+        }
+        match climb.rem_euclid(18) {
+            3 => "tread",
+            12 => "riser",
             _ => "",
         }
     }
@@ -142,35 +150,69 @@ fn between(a: Anchor, b: Anchor, t: i32, span: i32) -> Anchor {
     }
 }
 
+pub(super) struct Walker {
+    pub sight: Sight,
+    pub slot: usize,
+}
+
 impl Playback {
     /// Advance the gait continuously across corners instead of restarting each tile.
-    pub(super) fn walk(&mut self, mut sight: Sight, slot: usize, path: &[Pos]) {
-        self.stance(&sight, slot, true);
+    pub(super) fn walk(&mut self, mut walker: Walker, path: &[Pos], partitions: &Partitions) {
+        let slot = walker.slot;
+        self.stance(&walker.sight, slot, true);
         let mut phase = 0;
         for (&from, &to) in path.iter().zip(path.iter().skip(1)) {
             let edge = Edge { from, to };
             let angle = edge.direction();
             if phase == 0 {
-                self.turn(&sight, slot, angle);
+                self.turn(&walker.sight, slot, angle);
             } else if let Some(facing) = self.bearings.get_mut(slot) {
                 *facing = angle;
             }
-            self.cross(&sight, slot, (edge, phase));
-            if let Some(Some(u)) = sight.units.get_mut(slot) {
+            let door = (partitions.get(from, to) == Some(Partition::Door))
+                .then(|| Side::between(from, to));
+            if let Some(side) = door {
+                self.swing(&walker, side, true);
+            }
+            self.cross(&walker, (edge, phase), door);
+            if let Some(Some(u)) = walker.sight.units.get_mut(slot) {
                 u.pos = to;
+            }
+            if let Some(side) = door {
+                self.swing(&walker, side, false);
             }
             phase += edge.duration();
         }
     }
 
-    fn cross(&mut self, sight: &Sight, slot: usize, (edge, phase): (Edge, i32)) {
+    /// The arm reaches before the leaf moves. Closing starts once the boot lands.
+    fn swing(&mut self, walker: &Walker, side: Side, opening: bool) {
+        for tick in 0_u8..12 {
+            let mut frame = self.rest(&walker.sight);
+            let travel = tick.saturating_sub(2).min(8);
+            frame.opening = Some((side, if opening { travel } else { 8 - travel }));
+            if opening {
+                frame.set(walker.slot, Clip::Reach, u32::from(tick.min(11 - tick)));
+            }
+            frame.sound = match (opening, tick) {
+                (true, 1) => "open",
+                (false, 8) => "close",
+                _ => "",
+            };
+            self.pending.push_back(frame);
+        }
+    }
+
+    /// Keep the opening fully clear throughout the eight frames of a step.
+    fn cross(&mut self, walker: &Walker, (edge, phase): (Edge, i32), door: Option<Side>) {
         for at in 0..edge.duration() {
-            let mut frame = self.rest(sight);
+            let mut frame = self.rest(&walker.sight);
             let (clip, index) = edge.art(at, phase);
-            frame.set(slot, clip, index);
+            frame.set(walker.slot, clip, index);
+            frame.opening = door.map(|side| (side, 8));
             frame.sound = edge.sound(at, phase);
-            frame.travelling = Some((slot, edge.floor(at)));
-            if let Some(Some(pose)) = frame.poses.get_mut(slot) {
+            frame.travelling = Some((walker.slot, edge.floor(at)));
+            if let Some(Some(pose)) = frame.poses.get_mut(walker.slot) {
                 pose.foot = edge.anchor(at);
             }
             self.pending.push_back(frame);

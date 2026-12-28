@@ -98,8 +98,14 @@ def court():
         s.prop("alabaster", x, -1, height=3, light="warm")
     for x in (-11, -5, 3, 7):
         s.prop("b.street", x, 7, light="warm")
-    s.solid(0, (12, -9, 12, 8), 3)
-    s.wall(0, "cells", 13, -9, 6, side=True)
+    # The terrace's right-hand face backs the holding cell.
+    s.room(0, (11, -10, 13, -2))
+    s.wall(0, "cells", 11, -10, pattern="2")
+    s.mark("door.cells1", 11, -1)
+    for y, bay in [(-10, 3), (-7, 2), (-4, 0)]:
+        s.mark(f"-cut.cells{bay}", 14, y)
+    s.prop("service", 13, -9)
+    s.mark("d.warm", 12, -3)
     s.prop("archive", -12, 4, 1, (3, 3), height=3, light="warm")
     s.prop("archive", 12, 7, 1, (3, 3), height=3, light="warm")
     s.prop("benchdesk", 6, -8, 1, (3, 1), light="warm")

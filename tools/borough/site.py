@@ -180,6 +180,12 @@ class Site:
             self.elevations[a, b, z, side] = panel
             self.mark(("-" if side else "") + "w." + panel, a, b, z)
 
+    def room(self, z, rect):
+        """Require a closed, accessible room, e.g. room(0, (8,1,13,9))."""
+        x, y, u, v = rect
+        area(rect)
+        self.mark("@room", x, y, z, u - x + 1, v - y + 1)
+
     def fence(self, z, x, y, count, *, side=False, style="mesh"):
         """Occupy a blocked fence line. Leave a gap explicitly for a gate."""
         for i in range(count):
@@ -269,7 +275,12 @@ class Site:
         self._support()
         self.pieces = [
             (
-                ("+" if (x, y, z) in self.ledges and name != "service" else "") + name,
+                (
+                    "+"
+                    if (x, y, z) in self.ledges and name not in {"service", "@room"}
+                    else ""
+                )
+                + name,
                 x,
                 y,
                 z,

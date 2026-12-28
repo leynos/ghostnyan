@@ -15,11 +15,9 @@ def baths():
     s.cut(1, (4, -6, 8, -2), (8, 1, 10, 5))
     s.flights(((7, 5), (-7, 1)), ((11, -2), (-14, -6)))
     for y in range(-5, 10):
-        s.solid(0, (-8, y, -8, y), 3)
         s.mark("-w.bath", -7, y, 0)
     for x in range(-7, 7):
         lane = x in (-5, -2, 1, 4)
-        s.solid(0, (x, -7, x, -7), 3)
         s.mark("w.turn" if lane else "w.bath", x, -6)
         if lane:
             s.mark("d.lane", x, -6, 0, 1, 15)

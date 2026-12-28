@@ -106,6 +106,7 @@ impl Game {
             .decks
             .remove(&z)
             .ok_or("missing prepared deck")?;
+        self.scene.doorway(None);
         let old = std::mem::replace(&mut self.scene, next);
         if self.level >= 0 {
             self.camera.replace(old, self.level);

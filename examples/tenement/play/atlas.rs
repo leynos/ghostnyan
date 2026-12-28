@@ -5,7 +5,7 @@ use image::ImageEncoder;
 
 use super::{
     battle::Battle,
-    board::Pos,
+    board::{Partition, Pos},
     district::{District, EXIT, SWITCH},
 };
 use crate::Result;
@@ -25,6 +25,23 @@ fn cell(text: &mut String, kind: &str, p: Pos, floor: Option<i32>) -> Result<()>
     Ok(())
 }
 
+/// Publish only sides touching a walking surface on the requested level.
+fn boundaries(text: &mut String, map: &District, floor: Option<i32>) -> Result<()> {
+    for (side, kind) in map.board.partitions.iter() {
+        if !map.board.floor.contains(&side.front) && !map.board.floor.contains(&side.back) {
+            continue;
+        }
+        let line = match (kind, side.back.0 != side.front.0) {
+            (Partition::Door, true) => "door-x",
+            (Partition::Door, false) => "door-y",
+            (Partition::Wall, true) => "wall-x",
+            (Partition::Wall, false) => "wall-y",
+        };
+        cell(text, line, side.front, floor)?;
+    }
+    Ok(())
+}
+
 fn describe(b: &Battle, floor: Option<i32>) -> Result<String> {
     let map = &b.map;
     let mut text = format!("{}|{}|{}\n", map.name, map.area, map.item);
@@ -34,6 +51,7 @@ fn describe(b: &Battle, floor: Option<i32>) -> Result<String> {
     for &p in &map.board.cover {
         cell(&mut text, "blocked", p, floor)?;
     }
+    boundaries(&mut text, map, floor)?;
     for (&p, &q) in &map.board.links {
         cell(
             &mut text,

@@ -208,6 +208,10 @@ impl Game {
         {
             self.cue(cue)?;
         }
+        if let Some(device) = &mut self.audio {
+            device.stop_effects();
+        }
+        self.scene.doorway(None);
         self.playback.finish();
         self.camera.settle();
         if moving && let Some(u) = self.battle.unit(self.battle.selected) {
@@ -219,7 +223,11 @@ impl Game {
 
     fn present(&mut self) {
         let events = self.battle.take_events();
-        self.playback.schedule(events, self.feedback.reduced);
+        self.playback.schedule(
+            events,
+            &self.battle.map.board.partitions,
+            self.feedback.reduced,
+        );
         if self.playback.playing() {
             self.hover = None;
             self.confirm = None;
@@ -325,6 +333,15 @@ impl Game {
             tick: weather,
             flashes: self.flashes(),
         };
+        let opening = frame
+            .opening
+            .filter(|(side, _)| self.visible(side.front))
+            .map(|(side, phase)| crate::district::Opening {
+                front: (side.front.0, side.front.1),
+                along_y: side.back.0 != side.front.0,
+                phase,
+            });
+        self.scene.doorway(opening);
         self.hud.draw(self, self.backdrop(ambient)?, &frame)
     }
 }

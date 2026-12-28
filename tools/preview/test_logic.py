@@ -34,10 +34,21 @@ class Wording(unittest.TestCase):
             ):
                 evidence.verify_checks(output)
 
+    def test_choose_shield_scenario_by_title(self):
+        feature = evidence.FEATURE.read_text()
+        extra = "\n  Scenario: A later case\n    Given another order\n"
+        scenario = evidence.shield_scenario(feature + extra)
+        self.assertIn("When Indigo disables the rifle", scenario)
+        self.assertIn("And the shield reports to the loader", scenario)
+        self.assertNotIn("another order", scenario)
+        for invalid in [extra, feature + feature]:
+            with self.assertRaisesRegex(ValueError, "shield scenario"):
+                evidence.shield_scenario(invalid)
+
     def test_story_requires_a_real_retraction(self):
         with TemporaryDirectory() as name:
             path = Path(name)
-            feature = evidence.FEATURE.read_text().rsplit("Scenario:", 1)[1]
+            feature = evidence.shield_scenario(evidence.FEATURE.read_text())
             (path / "shield.feature").write_text(feature)
             for title, take in [("shield", evidence.SHIELD), ("early", evidence.EARLY)]:
                 trace = run(
@@ -56,6 +67,11 @@ class Wording(unittest.TestCase):
             )
             self.assertEqual(case.after["removed"]["shoot"], 4)
             self.assertEqual(case.early["removed"]["shoot"], 0)
+            self.assertEqual(case.steps[0], ["Given", "the shield can shoot Indigo"])
+            (path / "shield.feature").write_text("Another scene")
+            with self.assertRaisesRegex(ValueError, "recorded shield scenario"):
+                evidence.shield(path)
+            (path / "shield.feature").write_text(feature)
             file = path / "shield.json"
             trace = json.loads(file.read_bytes())
             for row in trace:
