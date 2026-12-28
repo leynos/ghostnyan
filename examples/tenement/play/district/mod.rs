@@ -8,12 +8,13 @@ use crate::Result;
 
 pub(super) const EXIT: Pos = Pos(-3, 5, 0);
 pub(super) const CREW: [Pos; 4] = [Pos(-2, 4, 0), Pos(0, 5, 0), Pos(1, 4, 0), Pos(4, 5, 0)];
-pub(super) const HOSTILES: [Pos; 3] = [Pos(-1, -2, 0), Pos(4, 2, 0), Pos(3, -3, 1)];
 pub(super) const SWITCH: Pos = Pos(0, 1, 0);
 
 pub(super) struct District {
     pub id: usize,
     pub expanded: bool,
+    pub crew: [Pos; 4],
+    watch: [Pos; 2],
     pub seed: u32,
     pub name: &'static str,
     pub area: &'static str,
@@ -45,6 +46,8 @@ impl District {
         let mut plan = Self {
             id,
             expanded: false,
+            crew: CREW,
+            watch: [Pos(-1, -2, 0), Pos(4, 2, 0)],
             seed,
             name,
             area,
@@ -285,19 +288,19 @@ impl District {
 
     /// Anchor the shield and loader to the moving gallery.
     pub const fn hostiles(&self) -> [Pos; 3] {
+        let [guard, mut shield] = self.watch;
         if self.expanded {
-            return [Pos(-1, -2, 0), Pos(4, 2, 0), Pos(3, -7, 2)];
+            return [guard, shield, Pos(3, -7, 2)];
         }
-        let [guard, mut shield, mut loader] = HOSTILES;
         shield.0 += self.extra;
-        loader.0 += self.extra;
-        loader.1 = self.cache.1 - 1;
+        let loader = Pos(3 + self.extra, self.cache.1 - 1, 1);
         [guard, shield, loader]
     }
 
     fn validate(&self) -> Result<()> {
         let empty = Cells::new();
-        for p in CREW
+        for p in self
+            .crew
             .into_iter()
             .chain(self.board.links.keys().copied())
             .chain(self.hostiles())

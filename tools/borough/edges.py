@@ -1,0 +1,168 @@
+"""Continuous lips, rails, structural supports and lighting at isometric seams."""
+
+from math import sin
+from random import Random
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+
+def shear(flat):
+    """Project one vertical, tile-wide strip between two deck vertices."""
+    width = flat.width
+    face = Image.new("RGBA", (width, flat.height + width // 2))
+    for col in range(width):
+        face.paste(flat.crop((col, 0, col + 1, flat.height)), (col, col // 2))
+    return face
+
+
+def parapet(style):
+    """Expose a distinct profile on the near edge of each floor cell."""
+    height = {"mesh": 124, "stone": 56, "glass": 61}.get(style, 62)
+    flat = Image.new("RGBA", (56, height))
+    pen = ImageDraw.Draw(flat)
+    metal = {"night": "#8c94a9", "brass": "#ffcd77", "mesh": "#878997"}.get(
+        style, "#eed897"
+    )
+    if style == "mesh":
+        for x in range(-130, 196, 7):
+            for side in (-1, 1):
+                end = x + side * height
+                pen.line((x, 0, end, height), "#151720de", 2)
+                pen.line((x, 1, end, height + 1), "#878697b2")
+        for y in (7, 16):
+            pen.line((0, y, 56, y - 2), "#9899a5")
+    if style == "stone":
+        pen.rectangle((0, 4, 56, 56), "#454047")
+        for i in range(3):
+            pen.rectangle(
+                (i + 6, 12 + i, 50 - i, 46 - i),
+                outline=("#292934", "#877d70", "#302f38")[i],
+            )
+        pen.polygon([(28, 18), (45, 29), (28, 40), (11, 29)], "#716964", "#b09c7c")
+        pen.line((0, 6, 56, 6), "#958678", 2)
+    if style == "glass":
+        pen.rectangle((0, 3, 55, height - 4), "#77abc142")
+        pen.polygon([(30, 4), (42, 4), (12, 55), (0, 55)], "#bee8ff34")
+    for y in [2, height - 4] if style in ("stone", "glass", "mesh") else [2, 26, 47]:
+        pen.line((0, y, 56, y), "#0d1018", 6 if y == 2 else 4)
+        pen.line((0, y - 1, 56, y - 1), metal, 2 if y == 2 else 1)
+    pen.line((3, 2, 3, height), "#17181d", 6)
+    pen.line((1, 0, 1, height), metal, 1)
+    return shear(flat)
+
+
+def lip(style):
+    """Give the deck a load-bearing beam or a cantilevered slab."""
+    concrete = style in ("plinth", "white")
+    light = {
+        "plinth": "#918779",
+        "white": "#e1ddcd",
+        "girder": "#666c78",
+        "signal": "#ecb952",
+    }[style]
+    size = 30 if concrete else 21
+    image = Image.new("RGBA", (56, size), "#171a25")
+    p = ImageDraw.Draw(image)
+    p.rectangle((0, 2, 54, size - 5), "#48464b" if concrete else "#303542")
+    p.line((0, 0, 56, 0), light, 3)
+    p.line((0, size - 5, 56, size - 5), light)
+    for x in range(4, 56, 16):
+        if style == "signal":
+            p.polygon([(x, 3), (x + 8, 3), (x, 14), (x - 8, 14)], "#c78d38")
+        else:
+            p.ellipse((x, 6, x + 2, 8), fill="#181b22", outline="#746e6a")
+    return shear(image)
+
+
+def pillar(kind):
+    """Build a one-storey support with a cap and a weight-bearing foot."""
+    width = 34 if kind == "iron" else 52
+    tall = 193
+    image = Image.new("RGBA", (width + 12, tall + 24))
+    p = ImageDraw.Draw(image)
+    tones = {
+        "tile": ["#313745", "#537c91", "#294966", "#122536"],
+        "iron": ["#3e4550", "#939caa", "#383a46", "#171a24"],
+        "concrete": ["#454555", "#81818b", "#555764", "#343440"],
+        "alabaster": ["#92877d", "#efe9cc", "#c1b5aa", "#857b75"],
+    }[kind]
+    p.rectangle((6, 10, width + 6, tall + 10), tones[0], "#171622")
+    for x, colour in [(11, tones[1]), (16, tones[2]), (width * 2 // 3, tones[3])]:
+        p.rectangle((x, 10, width + 5, tall + 10), colour)
+    if kind in ("tile", "concrete"):
+        for y in range(12, tall, 13 if kind == "tile" else 58):
+            p.line((6, y, width + 6, y), "#212737a5")
+    for y in (8, 28, tall - 12, tall + 8):
+        stone = "#8d8479" if kind == "concrete" else "#cd9045"
+        p.rectangle((2, y - 7, width + 10, y + 6), "#28262d", "#181824")
+        p.line((3, y - 5, width + 9, y - 5), stone, 3)
+        p.line((4, y + 2, width + 8, y + 2), "#695f55", 2)
+    # Give stone columns fluting, flanges and a lit centre. A small seeded
+    # value field ties repeated supports to the grain of the painted walls.
+    if kind == "alabaster":
+        for x in range(13, width, 7):
+            p.line((x, 38, x, tall - 22), "#776954", 1)
+            p.line((x + 1, 38, x + 1, tall - 22), "#e5d9b8", 2)
+    elif kind == "iron":
+        for x in (8, width):
+            p.line((x, 36, x, tall - 21), "#687385", 3)
+            for y in range(40, tall - 21, 21):
+                p.ellipse((x - 2, y - 1, x + 2, y + 3), "#101423", "#95928b")
+    ink = np.array(image)
+    v, u = np.indices(ink.shape[:2])
+    rng = np.random.default_rng(width)
+    texture = rng.normal(size=v.shape) * 6 + rng.normal(size=(1, image.width)) * 5
+    factor = 0.62 + 0.29 * np.sin((v + 8) / tall * np.pi) - 0.21 * (u / image.width)
+    if kind != "alabaster":
+        factor += 0.13
+    rgb = ink[:, :, :3] * factor[..., None] + texture[..., None]
+    ink[:, :, :3] = np.clip(rgb, 0, 255)
+    return Image.fromarray(ink)
+
+
+def shadow(size):
+    """Feather a contact patch without darkening the walker's silhouette."""
+    w = (106, 210, 340, 485, 660)[size - 1]
+    v, u = np.indices((w // 2, w))
+    blur = (u / w - 0.5) ** 2 * 4 + (2 * v / w - 0.5) ** 2 * 4
+    s = np.zeros((*v.shape, 4), dtype=np.uint8)
+    s[:, :, :3] = (4, 5, 12)
+    s[:, :, 3] = (np.maximum(0, 1 - blur) ** 0.7 * 197).astype(np.uint8)
+    return Image.fromarray(s)
+
+
+def reflection(colour):
+    """Scatter light across a wet patch using sparse, horizontal highlights."""
+    rng = Random(132)
+    image = Image.new("RGBA", (216, 280))
+    p = ImageDraw.Draw(image)
+    for i in range(88, 0, -1):
+        opacity = int(2 + (88 - i) * 0.44)
+        p.ellipse((108 - i, 123 - i, 108 + i, 123 + i * 1.55), (*colour, opacity))
+    for _ in range(750):
+        y = rng.randrange(-83, 137)
+        f = (137 - y) / 240
+        x = 108 + int(rng.gauss(0, 6 + (1 - f) * 26) + 8 * sin(y * 0.54))
+        a = int(rng.uniform(6, 190) * f)
+        p.line((x - 3, y + 124, x + rng.randrange(2, 18), y + 124), (*colour, a))
+    return image
+
+
+def build(output):
+    """Export the modular trim and decals, e.g. r.mesh.png for one fence bay."""
+    for style in ("night", "stone", "glass", "brass", "mesh"):
+        parapet(style).save(output / f"r.{style}.png")
+    for style in ("white", "plinth", "girder", "signal"):
+        lip(style).save(output / f"e.{style}.png")
+    for style in ("tile", "iron", "concrete", "alabaster"):
+        pillar(style).save(output / f"p.{style}.png")
+    for size in range(1, 6):
+        shadow(size).save(output / f"d.shadow{size}.png")
+    for key, colour in [
+        ("warm", (255, 176, 94)),
+        ("neon", (219, 93, 255)),
+        ("ice", (147, 210, 255)),
+        ("cinder", (255, 82, 28)),
+    ]:
+        reflection(colour).save(output / f"d.{key}.png")

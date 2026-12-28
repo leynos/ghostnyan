@@ -49,6 +49,12 @@ documentation set.
 - [Author and check maps](developers-guide.md#playable-operations).
 - [Geometry and combat decision](adrs/adr-0001-operation-geometry.md).
 - [Defender decisions](adrs/adr-0002-defender-decisions.md).
+- [Vertical stages](execplans/vertical-stages.md) records the three-storey
+  prototype.
+- [District geometry, motion and balance](execplans/landmarks.md) covers the
+  expanded campaign.
+- [District sections](adrs/adr-0003-district-sections.md) explains the shared
+  source for collision and scenery.
 - [Playable prototype ExecPlan](execplans/tactics.md).
 
 ## Scene artwork

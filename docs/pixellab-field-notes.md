@@ -693,3 +693,91 @@ The first gallery render left the bridge floating in black space. Dimmed lower
 floors, illuminated edge rails and the occasional support give the same plan a
 readable height. Check the lowest view too. A support that looks right under a
 bridge can land on a route downstairs.
+
+## Pick a model by the joint you have to hide
+
+For the [landmark workshop](production/landmarks.md), I made 483 source images
+in PixelLab. These were candidates. I discarded some, used several as parts of
+the same object and cut other objects into modules. The numbers below are the
+`usage.generations` returned for this batch. Read the usage on your own job
+before estimating a run.
+
+| Task                          | V2 endpoint          | Images | Generations each |
+| ----------------------------- | -------------------- | -----: | ---------------: |
+| Material sample               | `create-texture`     | 28     | 15               |
+| Flat wall elevation           | `create-image-pixen` | 40     | 1                |
+| Transparent furniture         | `create-image-pixen` | 351    | 1                |
+| Large object with fine detail | `generate-image-v2`  | 64     | 25               |
+
+Use the [API schema](https://api.pixellab.ai/v2/openapi.json) to check the body
+for the chosen endpoint. The texture request took `size` and a description. The
+image requests took an `image_size` object with `width` and `height`. On this
+run the transparent Pixen request had a 65,536-pixel area limit. A 240 by 268
+plant fitted it. The 224 by 202 lobster counter failed a different constraint.
+Changing its height to 200 made both axes multiples of four.
+
+The seam determines what to ask PixelLab for.
+
+- **Pavement.** Ask for a small, square sample of the material under even
+  light. Give the surface a name, scale and condition, for example dark
+  weathered concrete with coarse aggregate and faint shuttering lines. Inspect
+  it repeated four times both ways. The most conspicuous crack will become a
+  grid. Put distinct damage on separate decals.
+- **A row of windows.** Ask Pixen for a full-bleed, straight-on elevation.
+  Use `view: side`, `direction: south` and `no_background: false`. Leave out
+  the floor and people. Project it onto a vertical face once. Mirroring a lit
+  face can put its highlights on the wrong side. Check the join at a corner,
+  with the lamps switched on.
+- **Loose furniture.** For Pixen, use `view: low top-down`,
+  `direction: south-east`, a selective outline, high detail and a transparent
+  background. Specify the support and what is on it. A tray of crabs on an ice
+  counter sets the scale better than a list of seafood. Check for loose pieces
+  near the edge. A stray envelope enlarged the bounds of a pigeonhole unit and
+  moved the cabinet off its mark.
+- **A focal object.** Spend the larger canvas on one recognizable form.
+  For the beomjong, the useful part of the 512 by 512 prompt was “one heavy
+  cast bell with intricate relief carvings of clouds and cranes, bronze patina
+  with dull gold glints, ornate wide floral band at lip”. Asking for the crown
+  and chain without a stand left room for the separate striker and roof. For
+  the parking ramp a 672 by 384 landscape request kept the turn broad enough to
+  read. Judge the lane against a car at the final size, before fitting the
+  railings.
+
+A generator has no knowledge of the board's projection. Recover the ground
+contact from the final alpha bounds and inspect the object between two units.
+For long infrastructure, register the bends, straight sections and end fittings
+on the grid. Use the same control points to place the solids and the art. A
+sorting belt that turns the right corner but passes through the operator is
+still a failed placement.
+
+### Save enough evidence to make the next iteration cheaper
+
+Keep a record by asset name in scratch. Save the request without headers, the
+response's job identifier and usage, and the decoded output. A pending job can
+be polled again with `GET /v2/background-jobs/{id}`. An empty file is not a
+completed image. Verify the entire image decodes before reusing it. A 422
+response usually needs a change to the body. Replaying it unchanged will rarely
+help.
+
+Compare the artwork in three passes. First compare silhouettes on a neutral
+contact sheet. Next inspect the ground camera at play size with the interface
+up. Finally look at each cutaway against the overhead plan. The second pass
+caught an entire squad behind masonry at the pump station. The third caught the
+museum skeleton cutting through a gallery. A route check cannot see either
+problem. The game now samples the visible body at each deployment in addition
+to checking the map.
+
+After the interruption I matched the local directory name, receipt, server job
+identifier, expected frame count and decoded frame count in a ledger. I fetched
+the ten missing results by their saved identifiers. Three other submissions had
+only an empty directory. With no positive evidence that the service had
+rejected them, I left them out of the next batch. Treat an interrupted POST as
+an unknown outcome. A retry of the GET for a known job carries a different risk
+from submitting the work again.
+
+On the second pass through the upper floors, three small props per venue went
+much further than another large centrepiece. On the liner, upholstered seats,
+the chart table and drinks bar made the difference between a second engine room
+and a passenger deck. Register the largest objects first. Check the remaining
+free space on each floor, including the partial floor visible from below,
+before commissioning the small pieces.

@@ -609,19 +609,32 @@ Run `cargo run --release --example tenement -- city 1 0` for No Hot Water.
 Replace 1 with a stage number through 29. For a headless view, append an output
 PNG path. The original `play` command still opens the compact encounters used
 in the films. The new layouts retain the ten-round prototype rules and the same
-squad and defenders. They have not been tuned for campaign difficulty.
+squad and defenders. The team and opposing patrol start in different formations
+to suit the local cover and approaches. They have not been tuned for campaign
+difficulty.
 
 Use Q and E to pan left and right, W and D to pan up and down. Page Up and Page
 Down expose the next storey or cut away the one above. Home centres the
-selected operative. A dim floor below supplies context. Only the current floor
-accepts clicks. Switch floors and click a destination twice to confirm a route
-through a stair or ladder. The route price includes each ascent or descent.
-Only the current floor's route segment is highlighted. Movement across a cut
-plane resolves immediately. Retrieve the objective on the roof, then return to
-the ground exit. Left and right arrows change venues.
+selected operative. Press Z to move between the wide opening view and a close
+view at native resolution. Neither changes the cost of an order.
+
+Lower floors stay visible in dim light. A strip of the floor above a stair or
+ladder shows where it leads. The Korean bell pavilion, the courtroom and the
+stage stand on solid terraces. Their tops remain visible from below. Cutting
+away a gallery reveals the route underneath. Only the current floor accepts
+clicks. Switch floors and click a destination twice to confirm a route through
+a stair or ladder. The route price includes each ascent or descent. Only the
+current floor's route segment is highlighted. Movement across a cut plane
+resolves immediately. Retrieve the objective on the roof, then return to the
+ground exit. Left and right arrows change venues.
+
+Try operation 5 for the parcel conveyors, 9 for the bell pavilion and 24 for
+the sidings and substation. The [location guide](location-guide.md) lists all
+29. The [landmark workshop](production/landmarks.md) explains how to change
+the layout and inspect it with a single command.
 
 Add `--city` to the atlas command above with seed zero and a separate output
 directory. Each stage has three isometric images and three overhead plans,
-numbered from zero at street level. The private operations atlas opens on the
-roof. Select Ground, Gallery or Roof to inspect the matching floor in either
+numbered from zero at street level. The operations atlas opens at street level.
+Select Ground, Gallery or Roof to inspect the matching floor in either
 projection. Compact restores the original two-level reference.

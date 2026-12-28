@@ -164,7 +164,7 @@ fn unseen_guard_is_not_a_target() -> TestResult<()> {
     let hidden = Pos(-2, 3, 0);
     b.edit(4, |u| u.pos = hidden);
     b.smoke = Some(hidden);
-    assert!(!b.sees(super::CREW[0], hidden), "smoke must hide the guard");
+    assert!(!b.sees(b.map.crew[0], hidden), "smoke must hide the guard");
     assert!(
         matches!(b.preview(hidden), Order::Walk(_)),
         "preview must match an empty tile"

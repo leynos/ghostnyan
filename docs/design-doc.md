@@ -752,6 +752,11 @@ observations the faction never received.
 Optional close-up attack animations must remain skippable, including boss
 techniques.
 
+The expanded prototype uses
+[one section for placement and collision](adrs/adr-0003-district-sections.md).
+This keeps a stair, a gantry or a solid terrace in register with the tactical
+board across changes of floor.
+
 #### First playable slice
 
 Build one tenement map, four operatives, a rifle militia unit, a shield unit

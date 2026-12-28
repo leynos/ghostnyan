@@ -38,6 +38,7 @@ pub(super) struct Game {
     pan: i32,
     row: i32,
     level: i32,
+    lens: view::Lens,
     hover: Option<Pos>,
     confirm: Option<Pos>,
 }
@@ -64,6 +65,7 @@ impl Game {
             pan: 0,
             row: 0,
             level: 0,
+            lens: view::Lens::Close,
             hover: None,
             confirm: None,
         })
@@ -170,9 +172,10 @@ impl Game {
             self.hover = None;
             return;
         }
-        let body = self.battle.observed().find(|(_, u)| {
-            let (a, b) = self.screen(u.pos);
-            (a - x).abs() < 26 && (b - 90..=b).contains(&y)
+        let (col, row) = self.lens.canvas((x, y));
+        let body = self.battle.observed().find(|(_, unit)| {
+            let (a, b) = self.screen(unit.pos);
+            (a - col).abs() < 26 && (b - 90..=b).contains(&row)
         });
         let tile = {
             self.battle
@@ -182,14 +185,14 @@ impl Game {
                 .iter()
                 .find(|p| {
                     let (a, b) = self.screen(**p);
-                    (a - x).abs() + 2 * (b - y).abs() <= 56
+                    (a - col).abs() + 2 * (b - row).abs() <= 56
                 })
                 .copied()
         };
         self.hover = tile
             .filter(|p| {
                 let (a, b) = self.screen(*p);
-                (a - x).abs() + 2 * (b - y).abs() <= 26
+                (a - col).abs() + 2 * (b - row).abs() <= 26
             })
             .or_else(|| body.map(|(_, u)| u.pos))
             .or(tile);
@@ -262,7 +265,7 @@ impl Game {
         {
             motion.shift(skin, offset);
         }
-        self.hud.draw(self, &self.scene.draw(tick))
+        self.hud.draw(self, self.scene.draw(tick))
     }
 }
 

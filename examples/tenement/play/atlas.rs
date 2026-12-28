@@ -16,7 +16,7 @@ fn cell(text: &mut String, kind: &str, p: Pos, floor: Option<i32>) -> Result<()>
         return Ok(());
     }
     let (sx, sy) = if floor.is_some() {
-        Pos(p.0 + 18, p.1 + 4, 0)
+        Pos(p.0 + 23, p.1 + 7, 0)
     } else {
         Pos(p.0 + 8, p.1 + 4, p.2)
     }
@@ -74,7 +74,7 @@ pub(crate) fn deck(id: usize, z: i32, out: &mut impl Write) -> Result<()> {
     render(
         &b,
         Some(z),
-        (&b.map.slice(Pos(-18, -4, z))?, (3040, 1800)),
+        (&b.map.slice(Pos(-23, -7, z))?, (3264, 2400)),
         out,
     )
 }
