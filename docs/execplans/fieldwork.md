@@ -143,6 +143,19 @@ same repository gates as the implementation. Do not submit new generation
 requests or install skills globally. The approved game code at 09a5658 remains
 the rollback point for this documentation layer.
 
+### M4. Qualify the dated preview
+
+Verify the bases and head revisions of PRs 24, 25 and 26. Append them to stack
+11 and create the named preview branch from the verified tip. Use
+`build-preview-20261228` for a separate
+[read-only workflow](../.github/workflows/preview-20261228.yml). Run the local
+gates below plus actionlint before the build push. Require a native compiler,
+campaign tests, replay and identical results across all four platforms. Inspect
+architecture and hashes after collection. Place the dated tag on the source
+commit and publish a prerelease containing the four qualified executables and
+checksums. Verify downloaded copies. Stop on a ref collision or a mismatched
+build and preserve existing artefacts.
+
 ## Verification plan
 
 Start each changed contract with a failing regression, then implement and
@@ -242,7 +255,10 @@ necessary while preserving existing deliverables.
   `production-skills` above the application. Validated the seven entry points
   and 22 reference documents. Rehearsed the hospital clip, observer trace and
   three pruning budgets using built assets.
-- [ ] Extend the stack and qualify the requested four preview binaries.
+- [x] 2026-12-28 16:52 UTC. Verified stack 11 through draft PR 26 and pushed
+  `preview-20261228` at b4faf05. No pull requests were merged.
+- [ ] Qualify and publish the requested four preview binaries. Retain the
+  build run and publication evidence with the release.
 
 ## Surprises & discoveries
 

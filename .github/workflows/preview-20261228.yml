@@ -1,0 +1,112 @@
+name: Qualify the 28 December campaign preview
+
+on:
+  push:
+    branches: [build-preview-20261228]
+
+permissions:
+  contents: read
+
+env:
+  SOURCE: b4faf05199bbcc9fe3e2dc6827ef08cbbc2e4efd
+  CARGO_BUILD_JOBS: '3'
+  # Use bzip2-sys's bundled codec across distributions with different sonames.
+  BZIP2_NO_PKG_CONFIG: '1'
+  RUSTFLAGS: ''
+
+jobs:
+  campaign:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            ext: ''
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            ext: ''
+          - runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            ext: '.exe'
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            ext: '.exe'
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      EXT: ${{ matrix.ext }}
+    steps:
+      - name: Check out the exact tip of the application stack
+        uses: actions/checkout@900f2210b1d28bbbd0bd22d17926b9e224e8f231
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Install Linux audio headers and linker
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install --no-install-recommends -y libasound2-dev pkg-config clang
+      - name: Match the native compiler to the pin
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          pin=$(awk -F'"' '/^channel = / {print $2; exit}' rust-toolchain.toml)
+          test -n "$pin"
+          toolchain="$pin-$TARGET"
+          rustup toolchain install "$toolchain" --profile minimal --no-self-update --force-non-host
+          rustc "+$toolchain" -vV | tr -d '\r' | tee compiler.txt
+          grep -Fx "host: $TARGET" compiler.txt
+          echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
+      - name: Build the campaign and replay driver
+        run: cargo build --release --locked --bin ghostnyan --example tenement
+      - name: Check the Linux runtime dependencies
+        if: runner.os == 'Linux'
+        run: |
+          readelf -Wd target/release/ghostnyan | grep NEEDED | tee libraries.txt
+          if grep -q 'libbz2' libraries.txt; then
+            echo 'The preview still needs a distribution-specific bzip2 library.' >&2
+            exit 1
+          fi
+      - name: Check campaign progress and replay a complete extraction
+        run: |
+          cargo test --locked --release --lib -- play::campaign::tests::journey | tee journey.log
+          grep -F '2 passed; 0 failed' journey.log
+          driver="target/release/examples/tenement$EXT"
+          "$driver" replay-check
+          "$driver" city-check 1 0 < tools/preview/night/tenement.inputs 2>&1 | tee night.log
+          grep -F '2634 verified 25 decisions Won' night.log
+          "$driver" trial-series pilot > pilot.json
+      - name: Compare all 783 outcomes with the reviewed build
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          rows = json.loads(Path("pilot.json").read_bytes())["rows"]
+          fields = ("stage", "seed", "plan", "pack", "result")
+          data = [{field: row[field] for field in fields} for row in rows]
+          digest = hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+          print(f"{len(rows)} pilot results: {digest}")
+          if len(rows) != 783 or digest != "fad1dd9393e198fcff411a09e17675dfdc6cc422cb4d114410a7b5b9aa9aa34f":
+              raise SystemExit("Pilot outcomes differ from the reviewed campaign")
+          PY
+      - name: Package only the playable executable
+        run: |
+          mkdir dist
+          name="ghostnyan-$TARGET$EXT"
+          cp "target/release/ghostnyan$EXT" "dist/$name"
+          cd dist
+          sha256sum --binary "$name" > "$name.sha256"
+      - name: Retain the tested binary and checksum for collection
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: campaign-${{ matrix.target }}
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error

@@ -180,6 +180,30 @@ releases on the dated nightly that `rust-toolchain.toml` pins, while every
 other project releases on stable with an empty `RUSTFLAGS`. Each artefact gets a
 `shasum -a 256` checksum file beside the binary.
 
+### Qualify the 28 December 2026 preview
+
+The [preview job](../.github/workflows/preview-20261228.yml) lives on
+`build-preview-20261228`. It checks out the exact `preview-20261228` commit
+from stack 11 on native Ubuntu 24.04 and Windows runners for x86-64 and
+AArch64. These jobs have read-only repository access. They pin the host
+toolchain from the source tree, clear development `RUSTFLAGS` and run
+`cargo build --release --locked` for the game and replay driver. Linux uses
+Clang, the system linker, ALSA and DBSP. The preview sets
+`BZIP2_NO_PKG_CONFIG=1` to build the bundled codec in `bzip2-sys`. Check the
+ELF dependencies for an unexpected reference to a distribution's `libbz2`.
+Windows uses MSVC and the portable evaluator. The ordinary versioned release
+workflow is independent.
+
+Each job tests the two campaign journeys, replays an extraction and compares
+the outcomes of all 783 pilot games with the reviewed reference. The digest
+covers the ordered JSON list of stage, seed, plan, pack and result, encoded
+with sorted keys and compact separators. A change to even one result needs
+investigation. Collect the four native executables and their checksums only
+from a successful run at the reviewed source. Check the ELF or PE machine
+identifier and executable checksum locally. Verify that the branch, stack tip
+and tag name the same source before attaching the files to the GitHub
+prerelease. Re-download the published files and check them again.
+
 ## Spelling policy
 
 Markdown uses en-GB-oxendict spelling enforced by the shared
