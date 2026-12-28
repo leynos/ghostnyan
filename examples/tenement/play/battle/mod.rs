@@ -7,7 +7,7 @@ use bevy_ecs::prelude::{Component, Entity, World};
 
 use super::{
     board::{Cells, Pos, Route},
-    combat::Ballistics,
+    combat::{Ballistics, FireControl},
     district::{CREW, District, EXIT, SWITCH},
 };
 use crate::Result;

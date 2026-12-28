@@ -10,7 +10,7 @@ use rstest_bdd_macros::{given, scenario, then, when};
 use super::{
     battle::{Battle, Status},
     board::{Board, Cells, Pos},
-    combat::Ballistics,
+    combat::{Ballistics, FireControl},
     district::{CREW, District, EXIT, SWITCH},
 };
 use crate::Result as TestResult;
@@ -126,6 +126,27 @@ fn fire_control(#[case] roll: i32, #[case] expected: i32) -> TestResult<()> {
         45,
         "do not retain earlier hits"
     );
+    Ok(())
+}
+
+#[rstest]
+#[case::miss(0, 0, 2)]
+#[case::threshold(70, 70, 6)]
+#[case::absorbed(100, 99, 80)]
+fn fire_control_forgets_hits_between_steps(
+    #[case] chance: i32,
+    #[case] roll: i32,
+    #[case] armour: i32,
+) -> TestResult<()> {
+    let circuit = Ballistics::new()?;
+    let hit = (32, 6, 4, 70, 69);
+    assert_eq!(circuit.resolve(hit)?, 30, "prime the circuit with a hit");
+    assert_eq!(
+        circuit.resolve((32, armour, 4, chance, roll))?,
+        0,
+        "a miss or absorbed hit cannot repeat the previous damage"
+    );
+    assert_eq!(circuit.resolve(hit)?, 30, "repeat hits are distinct events");
     Ok(())
 }
 

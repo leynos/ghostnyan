@@ -410,10 +410,17 @@ Start with [ADR 0001](adrs/adr-0001-operation-geometry.md) and the
 [controls](users-guide.md#play-a-tactical-operation). The example uses the
 pinned Rust nightly and existing Linux Clang and mold flags. Install the
 Advanced Linux Sound Architecture (ALSA) development headers and pkg-config on
-Linux for Rodio. Cargo supplies a GNU C11 default for native C builds on x86-64
-and AArch64 GNU/Linux because the mimalloc dependency in the DBSP build fails
-with C23 atomics. An explicit target-specific environment setting takes
-precedence. The Rust code generation backend is unchanged.
+Linux for Rodio. The pull request and main coverage workflows install
+`libasound2-dev` and `pkg-config` on Ubuntu. Removing Feldera also removes its
+bundled allocator and the need to force GNU C11 for native builds. The Rust
+code generation backend and linker flags are unchanged.
+
+The [in-memory DBSP decision](adrs/adr-0008-in-memory-dbsp.md) explains how to
+specialize the one-event filter. The battle and its tests use the private
+`FireControl` interface to supply one shot at a time. For example,
+`cargo test --locked --example tenement fire_control` checks that a miss after
+a hit deals zero damage. Run `make rust-audit` on the checked-in lockfile after
+dependency changes.
 
 ### Edit an operation
 
@@ -469,8 +476,8 @@ The
 [Skyjoust harness](https://github.com/leynos/skyjoust/tree/aaeadfbbbb5e838ae28457042ae578aeff2c7e73)
 runs [the extraction scenario](../examples/tenement/play/extraction.feature)
 with a battle as a non-send resource in the scenario world. The battle owns its
-own Bevy world and single-worker circuit. Exercise orders through Battle to
-keep the controller, rendering and tests on the same validation path.
+own Bevy world and shot evaluator. Exercise orders through Battle to keep the
+controller, rendering and tests on the same validation path.
 
 Rodio holds one voice and one effect channel. Fish Audio supplied five short
 radio calls. The selection, impact and shot effects are decoded excerpts from
