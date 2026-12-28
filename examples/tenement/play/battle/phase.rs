@@ -105,7 +105,7 @@ impl Battle {
             Intent::Shoot(target) if self.eligible(i, target) => {
                 self.interrupt(i, u.pos)?;
                 if self.eligible(i, target) {
-                    self.fire((i, target), (24, 10, chance), Aim::Snap)?;
+                    self.fire((i, target), (self.patrol.power(), 10, chance), Aim::Snap)?;
                 }
             }
             Intent::Report(n) => self.report_to(i, n),
@@ -140,7 +140,7 @@ impl Battle {
         if self.status == Status::Live && self.defender.is_none() {
             self.begin();
             for i in 4..7 {
-                let intent = self.coordinated(i)?;
+                let intent = self.decide(i)?;
                 self.resolve(i, intent)?;
             }
         }

@@ -6,6 +6,9 @@ the next floor comes into view. The map, foot and rim should agree throughout
 the climb. Then try the service ladder on the right. The body stays on the
 front of the ladder on both journeys.
 
+See [The Missing Shot](../self-play.md#rebuild-the-missing-shot) for an edit
+that aligns the same attack on two different branches.
+
 ## Choose a pose before animating
 
 Use the [sprite workshop](sprites.md) to make one clean, full-height figure.

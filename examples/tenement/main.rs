@@ -249,6 +249,12 @@ fn main() -> Result<()> {
             args.next().map_or(Ok(0), |s| s.parse())?,
             &mut std::io::stdout().lock(),
         ),
+        Some("city-explain") => play::capture::explain(
+            args.next().ok_or("missing stage")?.parse()?,
+            args.next().ok_or("missing seed")?.parse()?,
+            std::io::stdin().lock(),
+            &mut std::io::stdout().lock(),
+        ),
         Some(name @ ("city-film" | "city-check")) => play::capture::city(
             args.next().ok_or("missing stage")?.parse()?,
             args.next().ok_or("missing seed")?.parse()?,
@@ -260,6 +266,14 @@ fn main() -> Result<()> {
         Some(name @ ("inference-film" | "trace")) => {
             play::capture::inference(&mut std::io::stdout().lock(), name == "inference-film")
         }
+        Some("trial-series") if args.len() == 1 => play::trials::series(
+            &args.next().ok_or("missing split")?,
+            &mut std::io::stdout().lock(),
+        ),
+        Some(
+            cmd @ ("trial-set" | "trial-log" | "trial-opener" | "trial-tree" | "trial-prefix"
+            | "trial-contact"),
+        ) => play::trials::run(cmd, args, &mut std::io::stdout().lock()),
         Some("audit") => play::matches::audit(args.next().map_or(Ok(9), |v| v.parse())?),
         Some("review") => {
             let id = args.next().ok_or("missing mission")?.parse()?;
@@ -296,6 +310,8 @@ fn present(command: Option<&str>, mut args: impl ExactSizeIterator<Item = String
             };
             Presentation::Game(Box::new(start(id, seed, args.len() == 0)?))
         }
+        Some("trial-play") => Presentation::Game(Box::new(play::trials::viewer(&mut args)?)),
+        Some("trial-resume") => Presentation::Game(Box::new(play::trials::resume(&mut args)?)),
         Some("frames") => {
             let name = args.next().ok_or("frames needs a district name")?;
             return stream::shot(&layout(&name)?, &mut std::io::stdout().lock());

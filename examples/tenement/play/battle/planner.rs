@@ -3,7 +3,7 @@
 use super::{Cells, Intent, Pos};
 use crate::play::board::Board;
 
-#[derive(Clone, Copy, Default, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Default, Debug, Eq, PartialEq, serde::Serialize)]
 pub(in crate::play) struct Work {
     pub expanded: usize,
     pub pruned: usize,

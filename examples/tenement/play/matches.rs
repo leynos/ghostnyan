@@ -8,23 +8,37 @@ use crate::Result;
 
 /// Route towards an objective and take the longest currently affordable prefix.
 fn advance(b: &mut Battle, slot: usize, goal: Pos) -> Result<()> {
-    let Some(actor) = b.unit(slot).filter(|u| u.hp > 0) else {
-        return Ok(());
-    };
-    let occupied = b.known(slot);
-    b.select(slot);
-    if let Some(path) = b.map.board.route(actor.pos, goal, &occupied) {
-        let destination = path
-            .steps
-            .iter()
-            .rev()
-            .find(|p| matches!(b.preview(**p), super::Order::Walk(_)))
-            .copied();
-        if let Some(p) = destination {
+    if b.unit(slot).is_some_and(|u| u.hp > 0) {
+        b.select(slot);
+        if let Some(p) = waypoint(b, goal) {
             b.act(p)?;
         }
     }
     Ok(())
+}
+
+/// Reassess the next three cells on a large board. For example, a runner at a
+/// corner must first take the visible approach before trying the far side.
+pub(super) fn waypoint(b: &Battle, goal: Pos) -> Option<Pos> {
+    let slot = b.selected;
+    let here = b.unit(slot)?.pos;
+    let path = b.map.board.route(here, goal, &b.known(slot))?;
+    let onwards = path.steps.iter().skip(1);
+    let limit = if b.map.expanded {
+        onwards
+            .clone()
+            .take(3)
+            .take_while(|p| p.2 == here.2 && b.sees(here, **p))
+            .count()
+            .max(1)
+    } else {
+        onwards.len()
+    };
+    onwards
+        .take(limit)
+        .rev()
+        .copied()
+        .find(|p| matches!(b.preview(*p), super::Order::Walk(_)))
 }
 
 /// Play one bounded mission. The policy never reads upcoming combat rolls.

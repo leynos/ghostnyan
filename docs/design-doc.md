@@ -757,6 +757,13 @@ The expanded prototype uses
 This keeps a stair, a gantry or a solid terrace in register with the tactical
 board across changes of floor.
 
+The
+[expanded trial design](adrs/adr-0004-paired-trials-and-bounded-histories.md)
+uses this same board to compare patrols. Record survival and pace separately
+from extraction. A victory with four surviving operatives still leaves open the
+question of whether all four could have reached the exit. The
+[paired experiments](self-play.md) keep candidate rules outside ordinary play.
+
 #### First playable slice
 
 Build one tenement map, four operatives, a rifle militia unit, a shield unit

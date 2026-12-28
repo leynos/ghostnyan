@@ -92,17 +92,36 @@ separate terms of reference.
   replay. Inspect the 29 cuts, confirm 1,680 decoded pictures, ten radio cues
   and a complete stereo mix. Upload with subtitles and cover. YouTube confirmed
   private visibility. Keep identifiers out of the public tree.
-- [ ] M3. Exercise the expanded campaign with distinct squad strategies,
+- [x] M3. Exercise the expanded campaign with distinct squad strategies,
   paired seeds and versioned balance candidates. Record outcomes, pacing,
   failure modes and representative replay traces. Refine and repeat with
   held-out seeds. Document results, provide playable comparisons and retain
   human review before adopting a new default. Check a small explicit tree of
   choices with Stateright. Retain the complete prefix so different histories
   cannot be merged because their positions happen to match.
-- [ ] Complete the second requested film. Show the real DBSP inputs, executable
+- [x] 2026-12-28 05:08 UTC. Reproduce 783 pilot games, 2,088 held-out games
+  and a separate 2,088 opening comparisons on the expanded maps. Check 252,556
+  recorded decisions, a 121-node tree and the two continuations of the tenement
+  replay. Retain the shipped setting. Publish the procedure, scores and
+  limitations in the [self-play guide](../self-play.md).
+- [x] Complete the second requested film. Show the real DBSP inputs, executable
   behavioural scenarios and checked decision tree in the explainer. Keep the
   masters in scratch and off the atlas. The user subsequently requested
   verified private YouTube uploads via `youtubeuploader`.
+- [x] 2026-12-28 05:11 UTC. Check all 3,360 frames of The Missing Shot for
+  decoding errors and inspect 24 frames, including the last. Verify the mix and
+  English captions. YouTube confirmed private visibility on upload.
+- [x] 2026-12-28 05:23 UTC. Match atlas deployments to trial seeds. Compare
+  52,983 terrain entries with their sculpted boards and reproject all 232
+  landings. Verify 174 unchanged images and 87 gridded views. Check that the
+  linked scale tool restores the same position across devices and that a
+  downloaded comparison distinguishes a reserved tile from walkable floor.
+- [x] 2026-12-28 05:26 UTC. Publish atlas version 6 with the same public
+  audience. Preserve the earlier films and keep the two new masters private.
+- [x] 2026-12-28 05:27 UTC. Extend the tree check to five phases on the
+  tenement and pier. Each has 202 histories after stopping on extraction. Break
+  the paired results down by location and check that the original three
+  summaries remain identical.
 
 ## Constraints
 
@@ -182,6 +201,41 @@ Use the same deterministic model for interactive play, animation capture and
 self-play. Keep the three changes reviewable separately. Compare candidates on
 matching stages and seeds so the environment cannot bias the result.
 
+### Expanded trial protocol
+
+Freeze the three policies and tune on seeds 0, 1 and 2. Reserve 101, 211, 307,
+401, 503, 601, 701 and 809 for a single evaluation of the frozen candidates.
+Cover all 29 stages and keep a separate row per stage, policy, seed and pack.
+The first comparison varies only hostile shot power. Use 24 as the shipped
+control and try 32 and 45 from the existing weapon table. Keep the hit rule,
+action costs and deadline fixed. Review health, command counts, losses, route
+failures and round of extraction alongside win rate. Require identical fresh
+runs, full replay, a clean invariant check and a complete matrix before
+comparison. An error invalidates the comparison. No score can select a shipped
+pack.
+
+Run Stateright separately on short sequences of the same squad policies. One
+edge covers one player phase and the intervening defenders. Retain full
+histories, verify replays at every node and report the bound, terminals and
+shortest witnesses. Compare a small tree with a direct enumeration. Do not
+count branches as independent matches.
+
+### Follow-up on the pier
+
+One pilot defeat on stage 21, seed 1, prompted a separate comparison. The
+loader occupied the objective. After Copper fell, Silver crossed the same
+landing in both directions and ran out of time. Blackout in phase one followed
+by Cover recovered the tickets in four rounds in this case.
+
+Keep the fixed-policy results and the film unchanged. Before examining new
+results, register a separate `opening-v1` comparison on seeds 997, 1009, 1103,
+1213, 1301, 1409, 1511 and 1601. Run the same 29 locations and three patrols.
+Give each opening the same continuation, Cover from the second phase onwards.
+Compare each opening with Cover from the start on the same patrol, stage and
+seed. Count wins with four survivors, wins by round four and paired changes in
+each direction. Run the same replay checks. Reject any attempt to pool the two
+protocols. No policy or setting can promote itself.
+
 ## Outcomes and retrospective
 
 A ready-to-use picture of a whole ramp was too small for a vehicle. The revised
@@ -203,6 +257,30 @@ comparison of a bare prop against a completed gallery caught four pixels of
 railing across a crane. Recessing a different edge left one isolated cell. The
 reachability check rejected that board before export. Repeat the visual and
 connectivity passes together.
+
+The compact courier initially sent long orders across blind landings. The pilot
+exposed 771 blocked orders. Renew the route after three steps, at changes of
+floor and around bends, and reload where necessary. The repeat had no blocked
+orders, but one legal loop still lost the pier. Preserve the loss as a
+regression case and offer a playable handover before the decision.
+
+Against heavy patrols the fixed Cover plan kept 91 more squads intact than
+Rush, which won 57 more games by round four. In the separate opening trial,
+Rush followed by Cover achieved both goals in 194 of 232 games. Cover from the
+start did so in 123. Neither result warrants an automatic change to enemy
+weapons. The ten-round mission goal alone failed to distinguish the plans on
+the held-out seeds.
+
+Use an early disarm as a control. A trace that ends with no shots can mean the
+shield lost four opportunities or that it never had any. Requiring the opening
+shot caught that difference. A full dry run of the editor also caught a
+strategy panel sliding below the frame between otherwise sound stills.
+
+Checking the same deployment on the atlas and in a trial exposed a metadata
+error. The exporter had recorded the last floor number as the seed. A service
+cabinet could therefore differ when replaying the supposed seed. Pass the floor
+by name. Use the active board to label the ground under the reference figure. A
+staircase seen through a cutaway can lie on another level.
 
 ## Revision note
 

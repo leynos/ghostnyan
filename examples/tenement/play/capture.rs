@@ -136,13 +136,32 @@ pub(crate) fn city(
     id: usize,
     seed: u32,
     input_file: impl Read,
-    mut out: Option<&mut dyn Write>,
+    out: Option<&mut dyn Write>,
 ) -> Result<()> {
+    let mut game = Game::city(id, seed, false)?;
+    perform(&mut game, input_file, out)
+}
+
+/// Inspect a recorded city script, e.g. the withdrawal of a shield's firing options.
+pub(crate) fn explain(
+    id: usize,
+    seed: u32,
+    input_file: impl Read,
+    out: &mut impl Write,
+) -> Result<()> {
+    let mut game = Game::city(id, seed, false)?;
+    game.battle.inspect_decisions();
+    perform(&mut game, input_file, None)?;
+    serde_json::to_writer(out, game.battle.decisions())?;
+    Ok(())
+}
+
+/// Both exports replay the same input on the same thirty-tick clock.
+fn perform(game: &mut Game, input_file: impl Read, mut out: Option<&mut dyn Write>) -> Result<()> {
     let mut script = String::new();
     if input_file.take(16_385).read_to_string(&mut script)? > 16_384 {
         return Err("city film input exceeds 16 KiB".into());
     }
-    let mut game = Game::city(id, seed, false)?;
     game.battle.record();
     let mut tick = 0usize;
     let mut log = std::io::stderr().lock();
@@ -151,7 +170,7 @@ pub(crate) fn city(
         if line.is_empty() {
             continue;
         }
-        let count = cue(&mut game, line, tick)?;
+        let count = cue(game, line, tick)?;
         writeln!(
             log,
             "{tick} {line} {:?} {:?}",
@@ -233,6 +252,66 @@ mod tests {
             cue(&mut game, line, tick).is_err(),
             "invalid instruction accepted at {tick}: {line}"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn printed_decisions_match_the_shield_orders() -> Result<()> {
+        let script = include_bytes!("../../../tools/preview/night/shield.inputs");
+        let mut bytes = Vec::new();
+        explain(1, 0, script.as_slice(), &mut bytes)?;
+        let report: Vec<serde_json::Value> = serde_json::from_slice(&bytes)?;
+        let shield = report
+            .iter()
+            .filter(|d| d.get("slot").and_then(serde_json::Value::as_u64) == Some(5))
+            .collect::<Vec<_>>();
+        let [first, second] = shield.as_slice() else {
+            return Err("expected both shield decisions".into());
+        };
+        assert_eq!(
+            first.pointer("/admitted/shoot"),
+            Some(&serde_json::json!(4)),
+            "positive control needs four shots"
+        );
+        assert_eq!(
+            second.pointer("/chosen/Report"),
+            Some(&serde_json::json!(6)),
+            "the loader must receive the report"
+        );
+        insta::assert_snapshot!(serde_json::to_string_pretty(&second)?, @r#"
+        {
+          "added": {
+            "report": 0,
+            "shoot": 0,
+            "step": 0,
+            "wait": 0
+          },
+          "admitted": {
+            "report": 1,
+            "shoot": 0,
+            "step": 8,
+            "wait": 1
+          },
+          "chosen": {
+            "Report": 6
+          },
+          "gun": false,
+          "proposed": {
+            "report": 1,
+            "shoot": 4,
+            "step": 8,
+            "wait": 1
+          },
+          "removed": {
+            "report": 0,
+            "shoot": 4,
+            "step": 0,
+            "wait": 0
+          },
+          "slot": 5,
+          "turn": 2
+        }
+        "#);
         Ok(())
     }
 

@@ -33,6 +33,17 @@ class Take:
     decisions: int = 0
     status: str = "Live"
     seed: int = 0
+    contact: tuple[str, str, int] | None = None
+
+    def command(self, game):
+        """Capture a continuous battle or one verified branch, e.g. Indigo's shot."""
+        scene = [str(self.stage), str(self.seed)]
+        if self.contact is None:
+            return [game, "city-film", *scene]
+        pack, history, slot = self.contact
+        if self.commands or not 1 <= slot <= 4:
+            raise ValueError("choose a friendly branch subject without manual orders")
+        return [game, "trial-contact", *scene, pack, history, str(slot)]
 
     def verify(self, record):
         """Reject a cut-short run, a missed command or a different outcome."""
@@ -42,7 +53,12 @@ class Take:
 
     def key(self, binary):
         """A new executable, order, stage or seed requires fresh frames."""
-        payload = f"rgb30/{binary}/{self.stage}/{self.seed}/".encode() + self.commands
+        if self.contact is not None:
+            payload = "\0".join(self.command(binary)).encode()
+        else:
+            payload = (
+                f"rgb30/{binary}/{self.stage}/{self.seed}/".encode() + self.commands
+            )
         return sha256(payload).hexdigest()[:24]
 
 
@@ -70,7 +86,7 @@ def pipe(command, timeout, **options):
 
 def record(game, take, folder):
     """Encode the native RGB samples losslessly. Discard both ends on failure."""
-    command = [game, "city-film", str(take.stage), str(take.seed)]
+    command = take.command(game)
     movie = folder / "capture.mkv"
     source = folder / "commands"
     source.write_bytes(take.commands)

@@ -178,7 +178,7 @@ def main():
         for stage in range(1, 30):
             for floor in range(3):
                 stem = f"{stage:02}-{floor}-iso"
-                frame, _, cells = read(args.game, stage, floor, "deck")
+                frame, _, cells = read(args.game, stage, floor=floor)
                 atlas_overlay(frame, cells, args.output / f"{stem}.jpg")
 
 

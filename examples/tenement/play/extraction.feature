@@ -14,3 +14,9 @@ Feature: A squad shares one operation
     Given a guard and a shield sharing one approach
     When the shield loses its drive before commitment
     Then the guard can withdraw into the released tile
+
+  Scenario: Disarm a shield without breaking the radio
+    Given the shield can shoot Indigo
+    When Indigo disables the rifle
+    Then four shots disappear
+    And the shield reports to the loader
