@@ -20,6 +20,16 @@ impl Weapon {
             Self::Baton => Self::Quiet,
         }
     }
+    /// Reverse the output cycle, e.g. one step back from standard selects quiet.
+    pub const fn previous(self) -> Self {
+        match self {
+            Self::Standard => Self::Quiet,
+            Self::Surge => Self::Standard,
+            Self::Pistol => Self::Surge,
+            Self::Baton => Self::Pistol,
+            Self::Quiet => Self::Baton,
+        }
+    }
     pub const fn label(self) -> &'static str {
         match self {
             Self::Quiet => "QUIET",

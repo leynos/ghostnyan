@@ -85,6 +85,7 @@ pub(in crate::play) enum Notice {
     Strike,
     Moved(i32),
     Turned(Turn),
+    Door(crate::play::board::DoorAction),
     Use(Utility),
     Denied(Rejection),
     Fire {

@@ -1,6 +1,5 @@
-//! Architectural boundaries live between adjacent cells. Only a crossing
-//! order opens a door, and it has shut again before the next observation.
-use std::collections::BTreeMap;
+//! Keep the authored sides and manually opened leaves in one movement and sight graph.
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::{Board, Pos};
 
@@ -18,6 +17,17 @@ pub(in crate::play) struct Side {
 }
 
 impl Side {
+    /// Find the other tile, e.g. from either side of a door but never a diagonal.
+    pub fn opposite(self, from: Pos) -> Option<Pos> {
+        if self.back == from {
+            Some(self.front)
+        } else if self.front == from {
+            Some(self.back)
+        } else {
+            None
+        }
+    }
+
     /// Canonicalize the same side from either room, e.g. for the return trip.
     pub fn between(a: Pos, b: Pos) -> Self {
         Self {
@@ -27,8 +37,26 @@ impl Side {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in crate::play) enum DoorAction {
+    Open(Side),
+    Close(Side),
+}
+
+impl DoorAction {
+    /// Keep the intended side fixed across a preview, confirmation and replay.
+    pub const fn side(self) -> Side {
+        match self {
+            Self::Open(side) | Self::Close(side) => side,
+        }
+    }
+}
+
 #[derive(Debug, Default)]
-pub(in crate::play) struct Partitions(BTreeMap<Side, Partition>);
+pub(in crate::play) struct Partitions {
+    sides: BTreeMap<Side, Partition>,
+    open: BTreeSet<Side>,
+}
 
 impl Partitions {
     /// Register one face once, e.g. the centre of a bay carrying an active door.
@@ -36,7 +64,7 @@ impl Partitions {
         if side.back.2 != side.front.2 || side.back.planar(side.front) != 1 {
             return Err(format!("not a shared side: {side:?}").into());
         }
-        let std::collections::btree_map::Entry::Vacant(entry) = self.0.entry(side) else {
+        let std::collections::btree_map::Entry::Vacant(entry) = self.sides.entry(side) else {
             return Err(format!("duplicate partition at {side:?}").into());
         };
         entry.insert(kind);
@@ -45,12 +73,53 @@ impl Partitions {
 
     /// Read the published boundaries, e.g. for a floor plan.
     pub fn iter(&self) -> impl Iterator<Item = (Side, Partition)> + '_ {
-        self.0.iter().map(|(&p, &kind)| (p, kind))
+        self.sides.iter().map(|(&p, &kind)| (p, kind))
     }
 
     /// Look up a closed side, e.g. for a straight approach to a door.
     pub fn get(&self, from: Pos, to: Pos) -> Option<Partition> {
-        self.0.get(&Side::between(from, to)).copied()
+        let side = Side::between(from, to);
+        self.sides
+            .get(&side)
+            .copied()
+            .filter(|_| !self.open.contains(&side))
+    }
+
+    /// List deliberately opened doorways in stable order for painting and replay.
+    pub fn openings(&self) -> impl Iterator<Item = Side> + '_ { self.open.iter().copied() }
+
+    /// Offer every orthogonally adjacent leaf in a stable order from either face.
+    pub fn adjacent(&self, pos: Pos) -> impl Iterator<Item = DoorAction> + '_ {
+        self.sides
+            .keys()
+            .copied()
+            .filter(move |s| s.opposite(pos).is_some())
+            .filter_map(|side| self.action(side))
+    }
+
+    /// A wall or gap never offers a door order.
+    pub fn action(&self, side: Side) -> Option<DoorAction> {
+        if self.sides.get(&side) != Some(&Partition::Door) {
+            return None;
+        }
+        Some(if self.open.contains(&side) {
+            DoorAction::Close(side)
+        } else {
+            DoorAction::Open(side)
+        })
+    }
+
+    /// Apply a validated order, keeping open leaves a subset of authored doors.
+    pub fn apply(&mut self, order: DoorAction) {
+        match order {
+            DoorAction::Open(side) if self.sides.get(&side) == Some(&Partition::Door) => {
+                self.open.insert(side);
+            }
+            DoorAction::Close(side) => {
+                self.open.remove(&side);
+            }
+            DoorAction::Open(_) => (),
+        }
     }
 
     /// Quote the door share of a route, e.g. eight AP on an out-and-back trip.
@@ -64,7 +133,7 @@ impl Partitions {
 
     /// Reject either shortcut around the corner, including the far sides.
     pub(super) fn corner(&self, a: Pos, b: Pos) -> bool {
-        self.0.is_empty()
+        self.sides.is_empty()
             || [Pos(a.0, b.1, a.2), Pos(b.0, a.1, a.2)]
                 .into_iter()
                 .all(|p| self.get(a, p).is_none() && self.get(p, b).is_none())
@@ -74,7 +143,7 @@ impl Partitions {
     /// have parameters (2i+1)/(2|dx|) and (2j+1)/(2|dy|). Compare by multiplying
     /// out the denominators. A tie touches all four sides incident to a corner.
     pub(super) fn sight(&self, from: Pos, to: Pos) -> bool {
-        if self.0.is_empty() {
+        if self.sides.is_empty() {
             return true;
         }
         let (dx, dy) = (to.0 - from.0, to.1 - from.1);

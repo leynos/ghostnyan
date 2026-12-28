@@ -1,5 +1,8 @@
 //! Translate typed simulation effects into the HUD and audio vocabulary.
-use super::battle::{Aim, NAMES, Notice, Rejection, Utility};
+use super::{
+    battle::{Aim, NAMES, Notice, Rejection, Utility},
+    board::{Board, DoorAction},
+};
 
 impl Rejection {
     pub const fn text(self) -> &'static str {
@@ -22,6 +25,8 @@ impl Rejection {
 impl Notice {
     pub const fn sound(self) -> &'static str {
         match self {
+            Self::Door(DoorAction::Open(_)) => "open",
+            Self::Door(DoorAction::Close(_)) => "close",
             Self::Ready => "ready",
             Self::Win => "clear",
             Self::Loss => "lost",
@@ -66,6 +71,13 @@ impl Notice {
                 } else {
                     format!("{name}  /  {aim:?} hit for {damage}")
                 };
+            }
+            Self::Door(order) => {
+                let verb = match order {
+                    DoorAction::Open(_) => "opened",
+                    DoorAction::Close(_) => "closed",
+                };
+                return format!("Door {verb}  /  -{} AP", Board::OPEN);
             }
             Self::Strike => "Baton strike",
             Self::Drop => "Package dropped",

@@ -156,6 +156,7 @@ impl<'map> Builder<'map> {
             }
             if floor.first().is_some_and(|piece| piece.priority().0 < 0) {
                 recede(&mut self.base);
+                self.motion.doors.recede();
             }
         }
         self.motion.set_opening(&mut self.base, None);
@@ -234,15 +235,21 @@ fn prepare(map: &str, size: (u32, u32)) -> Result<Builder<'_>> {
     Ok(builder)
 }
 
+/// Attenuate a storey once while preserving the alpha of a detached leaf.
+const fn dim(ink: Rgba<u8>) -> Rgba<u8> {
+    let [r, g, b, alpha] = ink.0;
+    Rgba([
+        r - r.div_ceil(4) + 3,
+        g - g.div_ceil(4) + 4,
+        b - b.div_ceil(4) + 8,
+        alpha,
+    ])
+}
+
 /// Keep depth across cut planes so a tall machine still masks a more distant deck.
 fn recede(base: &mut RgbaImage) {
     for pixel in base.pixels_mut() {
-        let [r, g, b, _] = pixel.0;
-        *pixel = Rgba([
-            r - r.div_ceil(4) + 3,
-            g - g.div_ceil(4) + 4,
-            b - b.div_ceil(4) + 8,
-            255,
-        ]);
+        *pixel = dim(*pixel);
+        pixel.0[3] = 255;
     }
 }

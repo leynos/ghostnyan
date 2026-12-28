@@ -96,6 +96,30 @@ impl Game {
         Ok(())
     }
 
+    /// Override only the swinging leaf while preserving every held door in the cut.
+    pub(super) fn paint_doors(&mut self, moving: Option<(super::board::Side, u8)>) {
+        let floor = self.level;
+        let held = self
+            .battle
+            .map
+            .board
+            .partitions
+            .openings()
+            .filter(|&door| moving.is_none_or(|(side, _)| side != door))
+            .map(|side| (side, 8));
+        let poses = moving
+            .into_iter()
+            .chain(held)
+            .filter(|(side, _)| side.front.2 <= floor)
+            .map(|(side, phase)| crate::district::Opening {
+                front: (side.front.0, side.front.1),
+                along_y: side.back.0 != side.front.0,
+                level: side.front.2 - floor,
+                phase,
+            });
+        self.scene.doorway(poses);
+    }
+
     fn change_plane(&mut self, z: i32) -> Result<()> {
         if self.level == z {
             return Ok(());
@@ -106,7 +130,7 @@ impl Game {
             .decks
             .remove(&z)
             .ok_or("missing prepared deck")?;
-        self.scene.doorway(None);
+        self.paint_doors(None);
         let old = std::mem::replace(&mut self.scene, next);
         if self.level >= 0 {
             self.camera.replace(old, self.level);
@@ -143,8 +167,10 @@ impl Game {
         }
         let Pos(x, y, z) = Pos(self.pan, self.row, self.level);
         let target = match key {
-            Key::Named(NamedKey::PageUp) => Pos(x, y, z + 1),
-            Key::Named(NamedKey::PageDown) => Pos(x, y, z - 1),
+            Key::Named(k @ (NamedKey::PageUp | NamedKey::PageDown)) => {
+                self.page(*k)?;
+                return Ok(true);
+            }
             Key::Named(NamedKey::Home) => {
                 self.battle
                     .unit(self.battle.selected)

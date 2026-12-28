@@ -5,6 +5,7 @@ use super::{Aim, EXIT, GOLD, GREEN, Game, Hud, NAMES, Order, PAPER, RgbaImage, S
 use crate::play::{
     Pos,
     battle::{Notice, Sight, Unit},
+    board::{Board, DoorAction},
     district::SWITCH,
 };
 
@@ -115,29 +116,34 @@ impl<'a> Guide<'a> {
     }
 
     fn landing(&self, p: Pos, q: Pos) -> Advice {
-        let link = if p.planar(q) > 1 { "STAIRS" } else { "LADDER" };
+        let (verb, link) = super::markers::Marker::climb_words(p, q);
         let way = if p.2 < q.2 { "UP" } else { "DOWN" };
         let standing = self
             .seen
             .unit(self.seen.selected)
             .is_some_and(|u| u.pos == p);
-        let action = if self.game.confirm == Some(q) && standing {
-            "ENTER to cross now."
+        let heading = format!("{link}   /   {way} TO F{}", q.2 + 1);
+        if standing && self.game.landings.first == Some(p) {
+            let actor = NAMES.get(self.seen.selected).unwrap_or(&"the operative");
+            return [
+                heading,
+                format!("Click {actor}. Choose {verb}."),
+                format!("Confirm to cross for {} AP.", Board::CLIMB),
+                "Shortcut   [U] then ENTER".into(),
+            ];
+        }
+        let (action, confirm) = if self.game.confirm == Some(q) && standing {
+            ("Click the sign again.", "Or press ENTER to cross.")
         } else if standing {
-            "[U] or click the sign."
+            ("Click the operative for orders.", "[U] or click the sign.")
         } else {
-            "Stop here, then press [U]."
+            ("Stop here to use the link.", "Then click the operative.")
         };
         [
-            format!("{link}   /   {way} TO F{}", q.2 + 1),
-            "Crossing costs 20 AP.".into(),
+            heading,
+            format!("Crossing costs {} AP.", Board::CLIMB),
             action.into(),
-            if standing {
-                "Click your body to turn."
-            } else {
-                "ENTER confirms each move."
-            }
-            .into(),
+            confirm.into(),
         ]
     }
 
@@ -232,11 +238,53 @@ impl<'a> Guide<'a> {
         None
     }
 
+    /// Distinguish inspecting a floor remotely from standing beside an interaction.
+    fn at_feet(&self, actor: Unit) -> Option<Advice> {
+        let g = self.game;
+        if actor.pos == EXIT {
+            return Some(self.escape());
+        }
+        if let Some(&dest) = g.battle.map.board.links.get(&actor.pos) {
+            return Some(self.landing(actor.pos, dest));
+        }
+        if let Some(order) = g.battle.map.board.partitions.adjacent(actor.pos).next() {
+            let open = matches!(order, DoorAction::Close(_));
+            return Some([
+                if open {
+                    "DOOR   /   OPEN"
+                } else {
+                    "DOOR   /   CLOSED"
+                }
+                .into(),
+                "Click the operative for orders.".into(),
+                if open {
+                    "Close to block sight."
+                } else {
+                    "Open to see through."
+                }
+                .into(),
+                format!("{} AP   /   Stay in place.", Board::OPEN),
+            ]);
+        }
+        None
+    }
+
     /// Keep the hand-off visible until the next order, including after a skip.
     pub(super) fn advice(&self) -> Option<Advice> {
         let g = self.game;
         if g.playback.playing() {
             return None;
+        }
+        if let Some(p) = g.landings.first
+            && g.confirm.is_none()
+            && g.visible(p)
+            && self
+                .seen
+                .unit(self.seen.selected)
+                .is_some_and(|u| u.pos == p)
+            && let Some(&to) = g.battle.map.board.links.get(&p)
+        {
+            return Some(self.landing(p, to));
         }
         if let Some((p, _)) = &g.feedback.preview
             && let Some(note) = self.inspection(*p).or_else(|| self.route(*p))
@@ -251,11 +299,10 @@ impl<'a> Guide<'a> {
             _ => (),
         }
         let actor = self.seen.unit(self.seen.selected)?;
-        if actor.pos == EXIT {
-            return Some(self.escape());
-        }
-        if let Some(&dest) = g.battle.map.board.links.get(&actor.pos) {
-            return Some(self.landing(actor.pos, dest));
+        if g.visible(actor.pos)
+            && let Some(note) = self.at_feet(actor)
+        {
+            return Some(note);
         }
         if self.waiting() > 0
             && let Some(p) = self.seen.cache

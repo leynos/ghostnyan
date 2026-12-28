@@ -66,6 +66,7 @@ impl Campaign {
             && game.capturing()
         {
             game.key(key)?;
+            self.after_order();
             return Ok(false);
         }
         match key {

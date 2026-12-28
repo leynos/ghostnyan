@@ -1,8 +1,9 @@
-//! Price and confirm a turn without obscuring the selected sprite.
-use super::{DARK, GOLD, GREEN, Game, Hud, PAPER, RED, RgbaImage, bar};
+//! Preview and confirm one operative order in the fixed command panel.
+use super::{DARK, GOLD, GREEN, Game, Hud, Ink, PAPER, RED, RgbaImage, bar};
 use crate::play::{
     battle::{Bearing, Spin, Turn, Unit},
-    controls::{Bounds, Button},
+    board::DoorAction,
+    controls::{Bounds, Button, Choice, Local, Menu, Offer},
     motion::Point,
 };
 
@@ -79,43 +80,159 @@ fn quote(turn: Turn, unit: Unit) -> String {
     format!("{start} > {end}   {degrees} DEG {arc}   /   -{cost} AP   /   {left} LEFT")
 }
 
+/// Shorten the labels when several doors share one square.
+fn action_name(local: Local, unit: Unit, compact: bool) -> String {
+    match local {
+        Local::Climb { from, to } => {
+            let (verb, link) = super::markers::Marker::climb_words(from, to);
+            if compact {
+                format!("{verb} F{}", to.2 + 1)
+            } else {
+                format!("{verb} {link}  >  F{}", to.2 + 1)
+            }
+        }
+        Local::Door(order) => {
+            let verb = match order {
+                DoorAction::Open(_) => "OPEN",
+                DoorAction::Close(_) => "CLOSE",
+            };
+            let to = order.side().opposite(unit.pos).unwrap_or(unit.pos);
+            let way = direction(Bearing::towards(unit.pos, to));
+            if compact {
+                format!("{verb} {way}")
+            } else {
+                format!("{verb} DOOR  /  {way}")
+            }
+        }
+    }
+}
+
+fn headline(menu: &Menu, unit: Unit) -> (String, Ink) {
+    match menu.choice {
+        Choice::Tile(offer) => {
+            let action = action_name(offer.action, unit, false);
+            match offer.price {
+                Ok(ap) => (
+                    format!("{action}   /   -{ap} AP   /   {} LEFT", unit.ap - ap),
+                    GOLD,
+                ),
+                Err(reason) => (
+                    format!("{action}   /   {}", reason.text().to_uppercase()),
+                    RED,
+                ),
+            }
+        }
+        Choice::Facing(turn) if menu.has_actions() && turn.cost() == 0 => (
+            "ORDERS   /   TURN 45 DEG FOR 1 AP   OR   CHOOSE AN ACTION".into(),
+            GOLD,
+        ),
+        Choice::Facing(turn) => (
+            quote(turn, unit),
+            if turn.cost() > unit.ap - unit.reserve {
+                RED
+            } else {
+                GOLD
+            },
+        ),
+    }
+}
+
+fn tile_label(offer: Offer, unit: Unit, width: i32) -> (String, Ink) {
+    let name = action_name(offer.action, unit, width < 210);
+    let (price, ink) = match offer.price {
+        Ok(cost) => (format!("{cost} AP"), GREEN),
+        Err(reason) => (reason.text().to_uppercase(), RED),
+    };
+    let label = if width >= 400 {
+        format!("[1]  {name}   {price}")
+    } else {
+        name
+    };
+    (label, ink)
+}
+
+const fn confirmation(choice: Choice) -> &'static str {
+    match choice {
+        Choice::Facing(_) => "TURN",
+        Choice::Tile(Offer {
+            action: Local::Climb { .. },
+            ..
+        }) => "CLIMB",
+        Choice::Tile(Offer {
+            action: Local::Door(DoorAction::Open(_)),
+            ..
+        }) => "OPEN",
+        Choice::Tile(Offer {
+            action: Local::Door(DoorAction::Close(_)),
+            ..
+        }) => "CLOSE",
+    }
+}
+
 impl Hud {
-    /// Keep the footer and button geometry together, e.g. before a half-turn.
-    pub(super) fn compass(&self, im: &mut RgbaImage, g: &Game, order: (Turn, Unit)) {
-        let (turn, unit) = order;
-        let valid = g.battle.turn_preview(turn).is_ok();
-        let ink = if !valid && turn.cost() != 0 {
-            RED
-        } else {
-            GOLD
-        };
-        self.fonts
-            .text(im, ((451, 760), 26, ink), &quote(turn, unit));
-        dial(im, turn.apply(unit.bearing));
-        for button in Button::ALL {
-            let hot = g.pointer.and_then(Button::at) == Some(button);
-            self.button(im, button, (hot, valid));
+    /// Draw all offered actions in the same rectangles used for hit testing.
+    pub(super) fn compass(&self, im: &mut RgbaImage, g: &Game, (menu, unit): (&Menu, Unit)) {
+        let valid = menu.choice.valid(&g.battle);
+        let (line, ink) = headline(menu, unit);
+        self.fonts.text(im, ((451, 760), 26, ink), &line);
+        dial(im, menu.choice.turn().apply(unit.bearing));
+        for (button, bounds) in menu.buttons() {
+            let (label, colour) = match button {
+                Button::Rotate(Spin::Anticlockwise) if menu.has_actions() => {
+                    ("< ANTICLOCKWISE".into(), PAPER)
+                }
+                Button::Rotate(Spin::Clockwise) if menu.has_actions() => {
+                    ("CLOCKWISE >".into(), PAPER)
+                }
+                Button::Rotate(Spin::Anticlockwise) => ("[LEFT]   <  ANTICLOCKWISE".into(), PAPER),
+                Button::Rotate(Spin::Clockwise) => ("CLOCKWISE  >   [RIGHT]".into(), PAPER),
+                Button::Tile(offer) => tile_label(offer, unit, bounds.2),
+                Button::Cancel => ("[ESC]    CANCEL".into(), GOLD),
+                Button::Commit if valid => (
+                    format!("[ENTER]    CONFIRM {}", confirmation(menu.choice)),
+                    GREEN,
+                ),
+                Button::Commit => ("CONFIRM".into(), [144, 155, 169, 255]),
+            };
+            let hot = g.pointer.is_some_and(|p| bounds.contains(p))
+                && (valid || button != Button::Commit);
+            let selected = matches!(button,Button::Tile(offer) if menu.choice==Choice::Tile(offer));
+            self.button(im, (bounds, &label, colour), (hot, selected));
         }
     }
 
-    fn button(&self, im: &mut RgbaImage, button: Button, (hot, valid): (bool, bool)) {
-        let Bounds(x, y, width, height) = button.bounds();
-        let (label, colour) = match button {
-            Button::Rotate(Spin::Anticlockwise) => ("[LEFT]   <  ANTICLOCKWISE", PAPER),
-            Button::Rotate(Spin::Clockwise) => ("CLOCKWISE  >   [RIGHT]", PAPER),
-            Button::Cancel => ("[ESC]    CANCEL", GOLD),
-            Button::Commit if valid => ("[ENTER]    CONFIRM TURN", GREEN),
-            Button::Commit => ("CONFIRM TURN", [144, 155, 169, 255]),
-        };
-        let active = hot && (valid || button != Button::Commit);
-        let (base, text) = if active {
+    fn button(
+        &self,
+        im: &mut RgbaImage,
+        (bounds, label, colour): (Bounds, &str, Ink),
+        (hot, selected): (bool, bool),
+    ) {
+        let Bounds(x, y, width, height) = bounds;
+        let (base, text) = if hot {
             (colour, DARK)
+        } else if selected {
+            ([28, 67, 74, 255], PAPER)
         } else {
             ([31, 39, 51, 255], colour)
         };
         bar(im, (x, y), (width, height), base);
         bar(im, (x, y), (6, height), colour);
-        let left = x + (width - self.fonts.width(26, label)).midpoint(0);
-        self.fonts.text(im, ((left, y + 9), 26, text), label);
+        if selected {
+            bar(im, (x, y + height - 4), (width, 4), colour);
+        }
+        let size = (14..=26)
+            .rev()
+            .find(|&s| self.fonts.width(s, label) <= width - 15)
+            .unwrap_or(14);
+        let left = x + (width - self.fonts.width(size, label)).midpoint(0);
+        self.fonts.text(
+            im,
+            (
+                (left, y + (height - i32::from(size)).midpoint(0) - 2),
+                size,
+                text,
+            ),
+            label,
+        );
     }
 }

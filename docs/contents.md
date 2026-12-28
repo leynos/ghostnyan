@@ -58,6 +58,10 @@ to test changes.
 
 ## Tactical prototype
 
+- [Operative menu ExecPlan](execplans/operative-menu.md) covers mouse
+  controls, first visits to landings and the preview refresh.
+- [Explicit door orders](adrs/adr-0009-explicit-door-orders.md) explains
+  how a held door affects movement, sight, animation and replay.
 - [WSLg deployment investigation](debugging/debugging-plan-2026-12-28-deployment.md)
   covers the desktop crash and the separate delay at device startup.
 - [Deployment audio ExecPlan](execplans/deployment-audio.md) covers

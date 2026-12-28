@@ -1,6 +1,7 @@
 //! Print-style operation masthead, on-map markers and contextual command ribbon.
 
 mod compass;
+mod floors;
 mod ground;
 mod guidance;
 #[cfg(test)]
@@ -184,21 +185,20 @@ impl Hud {
         self.fonts.text(im, ((126, 2), 54, PAPER), m.name);
         self.fonts
             .text(im, ((560, 8), 23, GOLD), &m.area.to_uppercase());
-        self.fonts.text(
-            im,
-            ((560, 39), 19, PAPER),
-            &if b.patrol != super::battle::Patrol::Live {
+        if g.has_floor_buttons() {
+            self.floors(im, g);
+        } else {
+            let line = if b.patrol == super::battle::Patrol::Live {
+                format!("SEED {}   /   PAN {pan}+{}", m.seed, m.extra - pan)
+            } else {
                 format!(
                     "F{} / 3   TRIAL   ENEMY POWER {}",
                     g.level + 1,
                     b.patrol.power()
                 )
-            } else if m.expanded {
-                format!("F{} / 3   QWED  PG UP/DN  Z ZOOM", g.level + 1)
-            } else {
-                format!("SEED {}   /   PAN {pan}+{}", m.seed, m.extra - pan)
-            },
-        );
+            };
+            self.fonts.text(im, ((560, 39), 19, PAPER), &line);
+        }
         let phase = if b.defender.is_some() || frame.sight.turn != b.turn {
             "ENEMY PHASE"
         } else if b.status == Status::Live || g.playback.playing() {
@@ -258,8 +258,8 @@ impl Hud {
             ((201, 882), 21, GREEN),
             &format!("RESERVE {:02}", actor.reserve),
         );
-        if let Some(turn) = g.turning() {
-            self.compass(im, g, (turn, actor));
+        if let Some(menu) = g.menu() {
+            self.compass(im, g, (menu, actor));
         } else {
             self.orders(im, g, (frame, hint));
             self.tips(im, &guidance::Guide::new(g, &frame.sight));
@@ -306,12 +306,13 @@ impl Hud {
             self.fonts.subtitle(im, line);
             return;
         }
-        if g.turning().is_some() {
-            self.fonts.text(
-                im,
-                ((205, 939), 22, PAPER),
-                "TURN    LEFT / RIGHT TO PREVIEW    ENTER TO COMMIT    ESC TO CANCEL",
-            );
+        if let Some(menu) = g.menu() {
+            let help = if menu.has_actions() {
+                "CLICK AN ACTION OR TURN    LEFT / RIGHT TO ROTATE    ENTER CONFIRM    ESC CANCEL"
+            } else {
+                "TURN    LEFT / RIGHT TO PREVIEW    ENTER TO COMMIT    ESC TO CANCEL"
+            };
+            self.fonts.text(im, ((205, 939), 22, PAPER), help);
             return;
         }
         if g.radio.is_some() {
@@ -320,8 +321,8 @@ impl Hud {
                 ((205, 939), 22, PAPER),
                 &format!(
                     concat!(
-                        "CLICK PREVIEW   ENTER GO/SKIP   T TURN   U CLIMB   RMB AIM   ",
-                        "MIDDLE DRAG   SPACE END   M {}   ESC PAUSE"
+                        "CLICK PREVIEW   ENTER GO/SKIP   T ORDERS   WHEEL WEAPON   RMB AIM   ",
+                        "DRAG MIDDLE   SPACE END   M {}   ESC PAUSE"
                     ),
                     sound
                 ),

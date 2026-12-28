@@ -137,6 +137,35 @@ mod tests {
 
     use super::super::{Battle, District, Intent, Status, Utility};
 
+    #[test]
+    fn a_missing_open_side_changes_the_digest_and_breaks_replay() {
+        use crate::play::board::{DoorAction, Pos, Side};
+
+        let mut battle = Battle::new(District::tower(1, 0).expect("tenement")).expect("squad");
+        let (outside, inside) = (Pos(7, 5, 0), Pos(8, 5, 0));
+        battle.select(3);
+        battle.record();
+        battle.act(outside).expect("approach");
+        battle.operate(DoorAction::Open(Side::between(outside, inside)));
+        battle.act(inside).expect("cross");
+        let mut tape = battle.tape.expect("recorded orders");
+        tape.replay().expect("legal crossing");
+        let digest = tape.digest().expect("fingerprint");
+        let frame = tape.frames.last_mut().expect("crossing");
+        assert_eq!(
+            frame.openings.len(),
+            1,
+            "the door remains open after the walk"
+        );
+        frame.openings.clear();
+        assert_ne!(
+            digest,
+            tape.digest().expect("fingerprint"),
+            "include held sides"
+        );
+        assert!(tape.replay().is_err(), "replay rejects divergent doors");
+    }
+
     #[rstest]
     #[case("overlap")]
     #[case("budget")]
