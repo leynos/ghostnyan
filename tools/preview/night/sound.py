@@ -71,11 +71,11 @@ def _bus(names, pad):
     return "".join(names) + f"amix=inputs={len(names)}:normalize=0,{pad}"
 
 
-def mix(folder, title, frames, music, voices, effects, level):
+def mix(folder, title, frames, music, voices, effects, level, *, subtitles=None):
     """Mix one score, dialogue and cues and return the WAV and SRT paths."""
     duration = frames / FPS
     caption = folder / (title + ".srt")
-    caption.write_text(captions(voices, frames))
+    caption.write_text(captions(voices if subtitles is None else subtitles, frames))
     wave = folder / (title + ".wav")
     fx = sorted(effects, key=lambda c: c.frame)
     command = FF + ["-y", "-filter_complex_threads", "4", "-i", music]

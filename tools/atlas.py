@@ -32,10 +32,13 @@ KEYS = {
 }
 
 
-def read(game, mission, seed, mode="atlas"):
-    """Reject a partial stream before writing a map."""
+def read(game, mission, seed=0, *, floor=None):
+    """Read a compact deployment or a seed-zero district, e.g. read(game, 1, floor=2)."""
+    if floor is not None and (seed != 0 or floor not in range(3)):
+        raise ValueError("district floors 0 to 2 require seed zero")
+    mode, selector = ("atlas", seed) if floor is None else ("deck", floor)
     raw = subprocess.run(
-        [game, mode, str(mission), str(seed)],
+        [game, mode, str(mission), str(selector)],
         capture_output=True,
         timeout=120,
         check=False,
@@ -186,11 +189,36 @@ def floor_plan(cells):
     return im
 
 
+def terrain(cells):
+    """Index the active board at [y + 10][x + 14], e.g. S at a stair landing."""
+    board = {}
+    landings = {}
+    for kind, x, y, *_ in cells:
+        point = (x, y)
+        if not (-14 <= x <= 14 and -10 <= y <= 10):
+            raise ValueError(f"outside district at {point}")
+        if kind in ("floor", "blocked"):
+            if point in board:
+                raise ValueError(f"terrain overlap at {point}")
+            board[point] = "." if kind == "floor" else "#"
+        elif kind in ("stairs", "ladder"):
+            if point in landings:
+                raise ValueError(f"landing overlap at {point}")
+            landings[point] = "S" if kind == "stairs" else "H"
+    for point, kind in landings.items():
+        if board.get(point) != ".":
+            raise ValueError(f"missing floor at landing {point}")
+        board[point] = kind
+    return [
+        "".join(board.get((x, y), "-") for x in range(-14, 15)) for y in range(-10, 11)
+    ]
+
+
 def city(game, out, mission):
-    """Export one stage with a switchable floor index for the private atlas."""
+    """Export one stage with a switchable floor index for the operations atlas."""
     decks = []
     for level in range(3):
-        im, meta, cells = read(game, mission, level, "deck")
+        im, meta, cells = read(game, mission, floor=level)
         if not cells or any(c[3] != level for c in cells):
             raise ValueError(f"Invalid section {mission}/{level}")
         key = f"{mission:02}-{level}"
@@ -201,6 +229,7 @@ def city(game, out, mission):
         decks.append(
             {
                 "tiles": meta["tiles"],
+                "terrain": terrain(cells),
                 "width": im.width,
                 "height": im.height,
                 "pins": [(k, u, v) for k, _, _, _, u, v in cells if k in KEYS],

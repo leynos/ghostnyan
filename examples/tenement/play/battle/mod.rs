@@ -1,9 +1,11 @@
 //! Validated orders and phase resolution over Bevy components.
 
 mod attack;
+mod patrol;
 mod phase;
 pub(super) use attack::Weapon;
 use bevy_ecs::prelude::{Component, Entity, World};
+pub(super) use patrol::Patrol;
 
 use super::{
     board::{Cells, Pos, Route},
@@ -20,6 +22,7 @@ mod tactics;
 mod team;
 mod witness;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility, damage};
+pub(super) use record::survey::Events;
 use record::{Command, Tape};
 pub(super) use witness::{Action, Event, Exchange, Sight};
 
@@ -32,6 +35,7 @@ pub(super) const NAMES: [&str; 7] = [
 
 pub(super) struct Battle {
     pub map: District,
+    pub patrol: Patrol,
     world: World,
     ids: Vec<Entity>,
     circuit: Ballistics,
@@ -57,7 +61,10 @@ pub(super) struct Battle {
 
 impl Battle {
     /// Spawn four operatives and three defenders for a campaign location.
-    pub fn new(map: District) -> Result<Self> {
+    pub fn new(map: District) -> Result<Self> { Self::with_patrol(map, Patrol::Live) }
+
+    /// Deploy with explicit hostile power, e.g. the line patrol in a review.
+    pub fn with_patrol(map: District, patrol: Patrol) -> Result<Self> {
         let mut world = World::new();
         let ids = map
             .crew
@@ -104,6 +111,7 @@ impl Battle {
             circuit: Ballistics::new()?,
             tactics: tactics::Tactics::new()?,
             map,
+            patrol,
             turn: 1,
             selected: 0,
             aim: Aim::Snap,
@@ -142,7 +150,8 @@ impl Battle {
             .collect()
     }
 
-    fn sees(&self, a: Pos, b: Pos) -> bool {
+    /// Sight between known tiles, e.g. stop a route before a blind corner.
+    pub(super) fn sees(&self, a: Pos, b: Pos) -> bool {
         let range = if self.map.id == 18 { 3 } else { 9 };
         a.planar(b) <= range
             && self.map.board.sight(a, b)

@@ -1,4 +1,5 @@
 //! Optional in-memory decision log. Playback never asks the original policy.
+pub(super) mod survey;
 use super::{
     Aim,
     Battle,
@@ -42,6 +43,7 @@ pub(super) struct Frame {
 #[derive(Debug, PartialEq, Eq)]
 pub(in crate::play) struct Tape {
     mission: usize,
+    patrol: super::Patrol,
     expanded: bool,
     seed: u32,
     length: usize,
@@ -54,6 +56,7 @@ impl Battle {
     pub fn record(&mut self) {
         self.tape = Some(Tape {
             mission: self.map.id,
+            patrol: self.patrol,
             expanded: self.map.expanded,
             seed: self.map.seed,
             length: 0,
@@ -136,7 +139,7 @@ impl Tape {
         } else {
             District::generate
         };
-        let mut battle = Battle::new(load(self.mission, self.seed)?)?;
+        let mut battle = Battle::with_patrol(load(self.mission, self.seed)?, self.patrol)?;
         battle.record();
         for (n, frame) in self.frames.iter().take(count).enumerate() {
             battle.playback(frame.command)?;

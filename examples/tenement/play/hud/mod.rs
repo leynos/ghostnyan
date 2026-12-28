@@ -133,7 +133,13 @@ impl Hud {
         self.text(
             im,
             ((560, 39), 19, PAPER),
-            &if m.expanded {
+            &if b.patrol != super::battle::Patrol::Live {
+                format!(
+                    "F{} / 3   TRIAL   ENEMY POWER {}",
+                    g.level + 1,
+                    b.patrol.power()
+                )
+            } else if m.expanded {
                 format!("F{} / 3   QWED  PG UP/DN  Z ZOOM", g.level + 1)
             } else {
                 format!("SEED {}   /   PAN {pan}+{}", m.seed, m.extra - pan)

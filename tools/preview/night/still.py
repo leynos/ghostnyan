@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from film import GOLD, INK, MINT, PAPER, label, ramp
 from PIL import Image, ImageDraw, ImageOps
 
-from .edit import ACTION, END, REEL, validate
+from .edit import ACTION, END, REEL, retimed, validate
 from .printwork import (
     BANDS,
     CREW,
@@ -25,7 +25,7 @@ from .printwork import (
     type_line,
 )
 from .sound import cast, field_radio, mix
-from .stock import MEDIA, ROOT, SIZE, encode, samples
+from .stock import MEDIA, ROOT, SIZE, encode
 
 # Editorial captions describe the command. Stats and outcomes stay in the HUD.
 CARDS = {
@@ -211,26 +211,11 @@ def frames(rushes, prints):
             for i in range(cut.duration):
                 yield art(cut, i, prints)
             continue
-        movie, _ = rushes.capture(cut.take)
-        local = 0
-        for tick, frame in enumerate(
-            samples(movie, cut.first, cut.last - cut.first), cut.first
-        ):
-            while local < cut.duration and cut.tick(local) == tick:
-                image = exposed(cut, local, frame)
-                if cut.kind in (
-                    "floors",
-                    "rifle",
-                    "climb",
-                    "ladder",
-                    "pickup",
-                    "escape",
-                ):
-                    stripe(image, local)
-                yield image
-                local += 1
-        if local != cut.duration:
-            raise EOFError(f"missing end of {cut.kind}")
+        for local, frame in retimed(rushes, cut):
+            image = exposed(cut, local, frame)
+            if cut.kind in ("floors", "rifle", "climb", "ladder", "pickup", "escape"):
+                stripe(image, local)
+            yield image
 
 
 def render(out, rushes):

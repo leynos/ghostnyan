@@ -42,7 +42,8 @@ impl Battle {
             .collect()
     }
 
-    fn online(&self, i: usize) -> bool {
+    /// Eligibility for a defender activation, e.g. the loader needs power.
+    pub(super) fn online(&self, i: usize) -> bool {
         !(i == 6 && self.offline) && self.unit(i).is_some_and(|u| u.hp > 0)
     }
 

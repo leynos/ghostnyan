@@ -15,6 +15,7 @@ pub(super) struct Tactics {
     eligibility: Eligibility,
     facts: Facts,
     active: BTreeSet<Row>,
+    ledger: Option<Vec<Decision>>,
 }
 
 impl Tactics {
@@ -24,6 +25,7 @@ impl Tactics {
             eligibility: Eligibility::new()?,
             facts: Facts::default(),
             active: BTreeSet::new(),
+            ledger: None,
         })
     }
 
@@ -65,7 +67,7 @@ impl Battle {
     /// Rank legal responses by score, breaking ties in deployment and tile order.
     pub(super) fn choose(&mut self, i: usize) -> Result<Intent> {
         let u = self.unit(i).ok_or("unknown defender")?;
-        if u.hp <= 0 || i == 6 && self.offline {
+        if !self.online(i) {
             return Ok(Intent::Wait);
         }
         let mut enabled = BTreeSet::from([(i, 0)]);
@@ -143,6 +145,74 @@ impl Battle {
             }
         }
         Ok((rows, known))
+    }
+}
+
+/// Counts retain the same first-step duplicates as the DBSP join.
+#[derive(Default, Debug, PartialEq, Eq, serde::Serialize)]
+pub(in crate::play) struct Counts {
+    pub shoot: usize,
+    step: usize,
+    report: usize,
+    wait: usize,
+}
+
+impl Counts {
+    fn rows<'a>(rows: impl Iterator<Item = &'a Row>, slot: usize) -> Self {
+        let mut result = Self::default();
+        for row in rows.filter(|row| row.0 == slot) {
+            match row.1 {
+                1 => result.shoot += 1,
+                2 => result.step += 1,
+                3 => result.report += 1,
+                _ => result.wait += 1,
+            }
+        }
+        result
+    }
+}
+
+/// Privileged diagnostics for the selected actor only. Exclude speculative bids.
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
+pub(in crate::play) struct Decision {
+    pub turn: i32,
+    pub slot: usize,
+    pub gun: bool,
+    pub proposed: Counts,
+    pub admitted: Counts,
+    pub added: Counts,
+    pub removed: Counts,
+    pub chosen: Intent,
+}
+
+impl Battle {
+    /// Opt in to a private decision record, e.g. the shield's first two turns.
+    pub fn inspect_decisions(&mut self) { self.tactics.ledger = Some(Vec::new()); }
+
+    /// Read only completed selections. A regular player gets no diagnostics.
+    pub fn decisions(&self) -> &[Decision] { self.tactics.ledger.as_deref().unwrap_or_default() }
+
+    /// Capture the net change for one active slot across its own arbitration.
+    pub(super) fn decide(&mut self, slot: usize) -> Result<Intent> {
+        if self.tactics.ledger.is_none() || !self.online(slot) {
+            return self.coordinated(slot);
+        }
+        let prior = self.tactics.active.clone();
+        let chosen = self.coordinated(slot)?;
+        let t = &mut self.tactics;
+        if let Some(ledger) = &mut t.ledger {
+            ledger.push(Decision {
+                turn: self.turn,
+                slot,
+                gun: t.facts.enabled.contains(&(slot, 1)),
+                proposed: Counts::rows(t.facts.offers.iter(), slot),
+                admitted: Counts::rows(t.active.iter(), slot),
+                added: Counts::rows(t.active.difference(&prior), slot),
+                removed: Counts::rows(prior.difference(&t.active), slot),
+                chosen,
+            });
+        }
+        Ok(chosen)
     }
 }
 

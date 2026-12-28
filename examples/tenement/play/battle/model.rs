@@ -16,7 +16,7 @@ pub(in crate::play) struct Unit {
     pub rounds: i32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize)]
 pub(in crate::play) enum Status {
     Live,
     Won,
@@ -63,7 +63,7 @@ pub(in crate::play) enum Utility {
     Smoke,
     Guard,
 }
-#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]
+#[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, serde::Serialize)]
 pub(in crate::play) enum Intent {
     Shoot(usize),
     Step(Pos),

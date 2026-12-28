@@ -434,7 +434,7 @@ dependency changes.
    Bare stamps such as `slick:2:5` are decorative. Optional width and height
    repeat a decorative stamp. Coordinates with x of four or more move with the
    far wing. Reserve additional cells for oversized solid props in
-   [District](../examples/tenement/play/district.rs).
+   [District](../examples/tenement/play/district/mod.rs).
 3. Compare seeds 0, 1 and 2. The remainder modulo three adds zero, six or
    twelve columns. A seeded linear congruential generator places secondary
    cover before scripted changes. Reproduce a layout with the same revision,
@@ -496,9 +496,9 @@ sounds. Animation consumes the route returned by the committed move. A new
 click revalidates its destination.
 
 Call `Battle::record` at deployment to collect the ordered decisions and
-effects in an [in-memory tape](../examples/tenement/play/battle/record.rs). Its
-frame index gives the sequence. Playback checks exact post-command state and
-rolls and consumes recorded enemy choices without asking the AI. Keep
+effects in an [in-memory tape](../examples/tenement/play/battle/record/mod.rs).
+Its frame index gives the sequence. Playback checks exact post-command state
+and rolls and consumes recorded enemy choices without asking the AI. Keep
 recordings local to this build and bounded by the driving scenario. The
 disabled path skips snapshot construction. A recorder intended for persistent
 interchange will need an explicit format revision and input limits before
@@ -559,6 +559,42 @@ compilation and rendering. For performance comparisons build once with
 host. Keep the raw rows in scratch. Compare median and 95th percentile by
 phase, alongside the number of decisions and terminal outcomes.
 
+### Inspect an expanded encounter
+
+Use the [trial guide](self-play.md) to reproduce a branch or compare complete
+protocols. The
+[history decision](adrs/adr-0004-paired-trials-and-bounded-histories.md)
+explains the bounds. The following boundaries apply to the playable example.
+
+- `matches::waypoint` owns the affordable A* prefix shared by both patrol
+  experiments and the compact squad. `trials/policy.rs` selects a role and
+  submits one observed order at a time. `battle/patrol.rs` owns the three named
+  attack powers. Only the trial entry points select a candidate.
+- `trials/mod.rs` fixes the seed sets and continuation policy. Use
+  `trial-log` for a repeated plan and `trial-opener` for a first choice
+  followed by Cover. A changed pairing needs a new protocol name and a
+  corresponding validation rule in `tools/preview/scorebook.py`. Keep the
+  held-out seeds out of the tuning loop.
+- `battle/record/survey.rs` checks the replay and accumulates effects from
+  each committed order. `trials/tree.rs` uses the same check for each
+  Stateright prefix. The digest includes hidden state. Never use it as a
+  player-facing observation.
+- Only the offline `city-explain` path and tests enable the extra decision
+  ledger in `battle/tactics.rs`. The counts are net changes across one actor's
+  arbitration. A trace can contain proposals that need a missing capability.
+  Playback never recreates those bids.
+- `trials/footage.rs` selects already observed exchanges after validation.
+  The film may show privileged explanation in separate graphics. Its
+  `trial-contact` images use only the game camera. `night/edit.py` shares the
+  source clock across both field films. `night/evidence.py` requires the named
+  tests to pass before encoding the explainer.
+
+Build the release example once using the repository toolchain. Use the usual
+development flags for the five Cargo tests run by the editor. Render directly
+with `uv run tools/preview/dispatch.py "$out" --film logic`. The editor uses
+the local release example and pinned FFmpeg from imageio. It leaves publishing
+and access control to the operator.
+
 ### Rebuild the presentation reels
 
 From the repository root, set `out` to an existing scratch task and run
@@ -594,6 +630,17 @@ The exporter checks every projected tile and requires markers to occupy
 walkable cells. It replaces files by stage and writes the index last. Use an
 empty scratch directory, discard incomplete output on failure and publish only
 a complete export. Keep this omniscient view separate from the player HUD.
+
+The last argument to `tenement deck 21 2` is a floor index. The expanded atlas
+uses seed zero on all three floors. Call `atlas.read` with the keyword
+`floor=2` to inspect the roof. A compact export still accepts a seed.
+`atlas.terrain` indexes the game's static cells for the scale tool in the
+published atlas. Read `decks[z].terrain[y + 10][x + 14]` in the city index. A
+dot means floor, a hash means blocked, a dash means no surface, and S and H
+denote stair and ladder landings. The scale tool and the comparison PNG use the
+same cell. Consult the game for current occupancy and legal orders. After
+building the release example, run `uv run tools/test_atlas.py` to check both
+camera protocols and reproject the landings against their map pins.
 
 ### Sculpt the vertical campaign
 

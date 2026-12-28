@@ -11,6 +11,7 @@ mod feedback;
 mod hud;
 pub(super) mod matches;
 mod motion;
+pub(super) mod trials;
 mod view;
 
 use battle::{Aim, Battle, Order, Utility};
