@@ -7,6 +7,8 @@ mod print;
 #[cfg(test)]
 mod tests;
 
+use std::cell::OnceCell;
+
 use image::{
     RgbaImage,
     imageops::{self, FilterType},
@@ -14,7 +16,7 @@ use image::{
 use winit::keyboard::{Key, NamedKey};
 
 use self::{menu::Action, print::Press};
-use super::{Game, battle::Status};
+use super::{Game, audio::Output, battle::Status};
 use crate::{
     Result,
     profile::{Options, Profile, STAGES},
@@ -59,7 +61,7 @@ pub(crate) struct Campaign {
     focus: usize,
     last: Option<usize>,
     age: usize,
-    sound: bool,
+    sound: Option<OnceCell<Output>>,
 }
 
 /// Use the opening camera without pins or actors for the briefing plate.
@@ -90,7 +92,7 @@ impl Campaign {
             focus: 0,
             last: None,
             age: 0,
-            sound,
+            sound: sound.then(OnceCell::new),
         })
     }
 
@@ -104,7 +106,7 @@ impl Campaign {
     /// Switching panels must leave the board, current turn and camera untouched.
     fn panel(&mut self, panel: Field, focus: usize) {
         if let Screen::Sortie(game, field) = &mut self.screen {
-            if let Some(device) = &game.audio {
+            if let Some(device) = &mut game.audio {
                 device.paused(!matches!(
                     panel,
                     Field::Live | Field::Finishing | Field::Report
@@ -141,7 +143,11 @@ impl Campaign {
 
     fn deploy(&mut self) -> Result<()> {
         if let Screen::Sortie(game, Field::Briefing(_)) = &mut self.screen {
-            game.deploy(self.profile.options, self.sound)?;
+            let output = self
+                .sound
+                .as_ref()
+                .map(|slot| slot.get_or_init(Output::open).clone());
+            game.deploy(self.profile.options, output)?;
             self.panel(Field::Live, 0);
         }
         Ok(())
@@ -167,9 +173,6 @@ impl Campaign {
         self.profile.configure(options);
         if let Screen::Sortie(game, Field::Options) = &mut self.screen {
             game.apply(options)?;
-            if let Some(device) = &game.audio {
-                device.paused(true);
-            }
         }
         Ok(())
     }

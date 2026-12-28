@@ -60,7 +60,7 @@ impl Game {
     /// Bind the opening view to its own board, e.g. the ground floor of a district.
     fn on_board(map: District, scene: Scene, sound: bool) -> Result<Self> {
         let battle = Battle::new(map)?;
-        let mut audio = sound.then(audio::Audio::open);
+        let mut audio = sound.then(|| audio::Audio::new(audio::Output::open()));
         if let (Some(device), Some(ready)) = (&mut audio, audio::Sound::named("ready")) {
             device.play(ready)?;
         }
@@ -283,6 +283,9 @@ impl Game {
     fn tick(&mut self, tick: usize) -> Result<Option<&'static str>> {
         if self.last_tick == Some(tick) {
             return Ok(None);
+        }
+        if let Some(device) = &mut self.audio {
+            device.update(std::time::Instant::now())?;
         }
         if let Some(radio) = &mut self.radio {
             radio.advance();

@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  SOURCE: e774ce8a704c50f77ade25f6c2b9a6644e7df83a
+  SOURCE: c020901a06528f835e7a8c299816db5a7a375cfe
   CARGO_BUILD_JOBS: '3'
   # Use bzip2-sys's bundled codec across distributions with different sonames.
   BZIP2_NO_PKG_CONFIG: '1'
@@ -72,6 +72,15 @@ jobs:
             echo 'The preview still needs a distribution-specific bzip2 library.' >&2
             exit 1
           fi
+      - name: Check sound startup and mission retries
+        run: |
+          cargo test --locked --release --lib -- play::audio:: retry_reuses_the_open_attempt | tee audio.log
+          grep -F '22 passed; 0 failed' audio.log
+      - name: Check WSLg and ordinary Linux display selection
+        if: runner.os == 'Linux'
+        run: |
+          cargo test --locked --release --lib -- window::tests::display_selection | tee display.log
+          grep -F '8 passed; 0 failed' display.log
       - name: Check campaign progress and replay a complete extraction
         run: |
           cargo test --locked --release --lib -- play::campaign::tests::journey | tee journey.log

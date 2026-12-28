@@ -247,3 +247,43 @@ fn final_report_stops_at_the_last_operation(home: TempDir) {
         "replay keeps all clearances"
     );
 }
+
+#[rstest]
+fn retry_reuses_the_open_attempt_but_resets_mute(home: TempDir) {
+    use crate::play::audio::{Audio, Output, Status as SoundStatus};
+
+    let mut app = open(&home).expect("fresh profile");
+    let output = Output::pending();
+    app.sound = Some(std::cell::OnceCell::from(output.clone()));
+    buttons(&mut app, &[Enter, Enter, Enter]);
+    let status = |campaign: &Campaign| active(campaign).audio.as_ref().map(Audio::status);
+    assert_eq!(
+        status(&app),
+        Some(SoundStatus::Starting),
+        "the first battle must be playable before an output exists"
+    );
+    type_keys(&mut app, "m");
+    assert_eq!(
+        status(&app),
+        Some(SoundStatus::Off),
+        "mute while connecting"
+    );
+    type_keys(&mut app, "r");
+    buttons(&mut app, &[End, Enter]);
+    assert_eq!(
+        status(&app),
+        Some(SoundStatus::Starting),
+        "retry resets battle mute"
+    );
+    let (mixer, _stream) = rodio::mixer::mixer(
+        2.try_into().expect("stereo"),
+        48_000.try_into().expect("sample rate"),
+    );
+    output.publish(Some(mixer));
+    app.draw(1).expect("the restarted game must draw");
+    assert_eq!(
+        status(&app),
+        Some(SoundStatus::On),
+        "the original output must reach the new battle"
+    );
+}

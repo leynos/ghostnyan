@@ -194,6 +194,10 @@ ELF dependencies for an unexpected reference to a distribution's `libbz2`.
 Windows uses MSVC and the portable evaluator. The ordinary versioned release
 workflow is independent.
 
+Each host checks sound startup and mission retries with a software mixer. Linux
+also runs the eight display selection cases, including the default WSLg sockets
+and an explicitly chosen compositor.
+
 Each job tests the two campaign journeys and five text cases, compares the
 inference trace, replays an extraction and compares the outcomes of all 783
 pilot games with the reviewed reference. The digest covers the ordered JSON
@@ -359,15 +363,15 @@ incremental compilation, linker and gate flags still apply.
   item and the carrier. Show target advice only for observed contacts and price
   a hit with `Battle::forecast`. Do not read ahead into a queued animation. A
   film and a live game must see the same hand-off.
-- `play/audio.rs` binds each spoken sample to its caption and reading time.
+- `play/audio/mod.rs` binds each spoken sample to its caption and reading time.
   `play/radio.rs` advances captions on game ticks, even on a machine without
   speakers. Pass motion and flash preferences to the renderer. When skipping a
   pose, consult only unplayed cues to preserve the last radio reply. The
   district's `Ambient` value carries the clock and the flash setting into each
-  floor. Neither setting changes a battle decision. Start the music sink paused
-  on deployment. Resume it with the game and preserve it when skipping
-  movement. The [audio workshop](production/motion.md#loop-the-score) covers
-  the seam, mute and voice checks.
+  floor. Neither setting changes a battle decision. Start the score on the
+  first live tick with an output. Resume it with the game and preserve it when
+  skipping movement. The [audio workshop](production/motion.md#loop-the-score)
+  covers the seam, mute and voice checks.
 - `src/profile` owns availability and persistence. Only a won campaign
   battle can submit a clearance. Inject opened directories or their errors into
   `Profile::open`. The two slots share a bounded replacement routine. Test them
@@ -425,6 +429,27 @@ desktop session. The driver waits for gold ink on the warning, title,
 deployment button, tactical header and turn controls. If those move, check the
 captured page before adjusting the probe. Ordinary Rust tests need none of the
 display tools.
+
+The first launch advertises the default WSLg Wayland socket and the private X11
+display. The socket does not exist inside the test directory. A game that still
+takes the native Wayland path will exit before the warning. The second launch
+provides only X11. Both runs click the campaign and deployment buttons.
+
+Both launches isolate PulseAudio and PipeWire. The first gives ALSA a named
+pipe as its configuration file. The driver releases the sound device only after
+the map has responded to input. A blocked window misses the tactical header. A
+game that skipped opening sound has no reader for the pipe, so the bounded
+write fails. The second launch uses the same silent output directly.
+
+The [display investigation](debugging/debugging-plan-2026-12-28-deployment.md)
+explains the failure. The Linux window adapter supplies the display test with a
+reader from `mockable::DefaultEnv`. The window selects X11 when it sees
+`WSL_DISTRO_NAME` or `WSL_INTEROP`, a non-empty `DISPLAY` and the standard
+`wayland-0` name or its absolute WSLg path. A custom compositor name or
+inherited `WAYLAND_SOCKET` keeps the normal winit selection. The choice is
+local to the event loop.
+[Issue 28](https://github.com/leynos/ghostnyan/issues/28) tracks the conditions
+for retiring this preference.
 
 The [window orders](../tests/campaign.orders) express two winning routes from
 the Rush policy as native 1440 × 980 clicks. The first run turns off flashes,
@@ -649,12 +674,37 @@ with a battle as a non-send resource in the scenario world. The battle owns its
 own Bevy world and per-battle evaluators. Exercise orders through Battle to
 keep the controller, rendering and tests on the same validation path.
 
-Rodio holds one voice and one effect channel. Fish Audio supplied five short
-radio calls. The selection, impact and shot effects are decoded excerpts from
-the trailer's Audiogen recordings. The HUD uses the film's portrait sheet,
-Oswald and DM Mono, with licences in
-[the film media directory](../tools/preview/media/). No generation service runs
-during play.
+### Sound during deployment
+
+The [output adapter](../examples/tenement/play/audio/output.rs) starts one
+worker at the first deployment. A campaign retains the connection for retries
+and later operations. A standalone workshop game owns its own connection.
+Headless runs create neither. Only this worker opens and drops the native
+stream. Each owner keeps a sender for a channel with zero capacity and an
+uninhabited message type. Dropping the last sender wakes the worker. If the
+operating system blocks inside device setup, the window can still exit. The
+worker releases any late stream when setup returns. CPAL can leave a helper
+waiting for a PulseAudio reply while the worker tries ALSA. Both may wait until
+process exit. Retrying a mission reuses the same attempt.
+
+Rodio 0.23 uses CPAL 0.18. On Linux the direct CPAL dependency enables its
+native PulseAudio host, including the local socket named by `PULSE_SERVER` on
+WSLg. CPAL can fall back to ALSA if it cannot connect. Other targets use their
+platform defaults. A failed open leaves the session silent until the next
+launch. Never retry per frame or per mission.
+
+Each [mission](../examples/tenement/play/audio/mod.rs) owns its music, radio,
+door and effect players. While waiting, retain only the score preference and
+the last radio line for at most 300 ms. Use a monotonic clock so a suspended
+window cannot restart expired speech. Pausing or muting drops pending speech.
+The game clock still controls subtitles and orders. Test changes with
+`cargo test --locked --lib play::audio` and the private window test above.
+
+Fish Audio supplied five short radio calls and the sign-off from the film. The
+selection, impact and shot effects are decoded excerpts from the trailer's
+Audiogen recordings. The HUD uses the film's portrait sheet, Oswald and DM
+Mono, with licences in [the film media directory](../tools/preview/media/). No
+generation service runs during play.
 
 ### Command recording and playback
 

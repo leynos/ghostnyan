@@ -22,6 +22,24 @@ Water*. Read the briefing, check **Controls** if needed and choose **Deploy**.
 
 ![Mission 1 briefing with the registry and both rescues](production/briefing.jpg)
 
+### Running on Windows Subsystem for Linux
+
+On a standard WSLg desktop the game uses X11 through XWayland. This avoids a
+[display service crash](https://github.com/microsoft/wslg/issues/1386) that can
+close the game and other windows with a broken pipe error. No changes to the
+desktop settings or saved campaign are needed.
+
+For the original 28 December preview, select X11 for just one launch. Run this
+command in a checkout, or replace `cargo run` with the Linux executable.
+
+```sh
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET cargo run
+```
+
+That command only changes the display. The original preview can still wait for
+a sound device on **Deploy**. The updated player opens sound in the background
+and can use the PulseAudio server provided by WSLg.
+
 ### Get the registry out
 
 1. Press **1** to select Onyx. Click the centre of a **SAVE** diamond on
@@ -101,6 +119,13 @@ immediately and are saved for the next launch.
 restores all sound for this battle only. Turning off strobe effects keeps
 movement animations available. Older settings files keep all four previous
 choices and begin with music enabled.
+
+You can play as soon as the map appears. The bottom ribbon shows `M ...` while
+the game connects to the sound device, **M ON** when connected and **M OFF**
+when muted or unavailable. Subtitles still follow the action. If sound starts
+late, the score can join in without replaying old footsteps or dialogue. If the
+device fails to open, check the desktop output and restart the game to try
+again. Your sound preferences are preserved.
 
 ### Continue and replay
 
