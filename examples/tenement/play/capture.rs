@@ -102,7 +102,7 @@ pub(crate) fn inference(out: &mut impl Write, render: bool) -> Result<()> {
         }
     }
     std::io::stderr().lock().write_all(&trace)?;
-    if trace != include_bytes!("../../../tools/preview/inference.trace") {
+    if trace != super::embedded::inference_trace().as_bytes() {
         return Err("review inference captions against changed trace".into());
     }
     out.flush()?;
