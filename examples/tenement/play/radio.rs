@@ -2,7 +2,7 @@
 
 use super::{
     Game,
-    audio::{Audio, Sound},
+    audio::{Audio, Output, Sound},
 };
 use crate::{Result, profile::Options};
 
@@ -32,19 +32,16 @@ impl Radio {
 
 impl Game {
     /// Attach player settings and queue the opening line at deployment.
-    pub(super) fn deploy(&mut self, options: Options, audio: bool) -> Result<()> {
-        self.audio = audio.then(Audio::open);
+    pub(super) fn deploy(&mut self, options: Options, output: Option<Output>) -> Result<()> {
+        self.audio = output.map(Audio::new);
         self.apply(options)?;
-        if let Some(device) = &self.audio {
-            device.paused(false);
-        }
         self.cue("ready")
     }
 
     /// Apply pause-menu changes, e.g. settle the camera when movement is reduced.
     pub(super) fn apply(&mut self, options: Options) -> Result<()> {
         if let Some(device) = &mut self.audio {
-            device.score(options.music)?;
+            device.score(options.music);
             if !options.dialogue.voice {
                 device.silence_voice();
             }

@@ -23,7 +23,7 @@ dirs = "7.0.0"
 image = { version = "0.25", default-features = false, features = ["png"] }
 num-traits = "0.2.19"
 pixels = "0.17.2"
-rodio = { version = "0.20", default-features = false, features = ["mp3", "wav"] }
+rodio = { version = "0.23.0", default-features = false, features = ["playback", "mp3", "wav"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 stateright = "0.31.0"
@@ -33,6 +33,8 @@ winit = "0.30"
 dbsp = { version = "0.98", optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+# Enable the native PulseAudio host on Rodio's CPAL dependency, including WSLg.
+cpal = { version = "0.18.2", features = ["pulseaudio"] }
 mockable = { version = "3.0.0", default-features = false }
 
 # The package.metadata.binstall pkg-url intentionally mixes Jinja2 values
