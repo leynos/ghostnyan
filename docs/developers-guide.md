@@ -665,3 +665,28 @@ example after either change. Players need neither Python nor a service account.
 Run `cargo test --example tenement play::view` to exercise all-stage flood
 fill, size bounds, A* validation and both player ascents. Inspect the atlas at
 each elevation. Reachability alone cannot detect a badly anchored sprite.
+
+### Present one observed order
+
+The Bevy world commits an order once. Only a viewer requests a transient feed
+with `Battle::watch` and drains it with `take_events`. The feed records visible
+endpoints before removal, so a lethal interrupt has a target and a cancelled
+attack has no muzzle flash. The privileged replay tape remains separate. Do not
+use it as the source of the player's view.
+
+`play/motion` converts those observations into poses, anchors and synchronized
+cues for one order or one opposing phase. The keyboard and mouse ignore new
+orders during playback. An explicit skip clears the queue. The inspected storey
+and the selected actor can then change without spending points. The camera
+caches up to three backing planes. The old and new planes share the same
+world-space crop while they dissolve. All UI layers consume the same foot
+anchor. Resolve terrain depth under the floor wash, put shadows and bodies over
+the wash, then paint health and combat markers.
+
+The window, `city-film` and `city-check` all use the game clock. The older
+`stage-film` samples the 30 Hz simulation at its original 12.5 frames per
+second. Only its authored edits can cut short an unfinished gesture. See the
+[motion workshop](production/motion.md) for regeneration and timing checks. The
+new portrait of Indigo uses ImageGen. The two boot contacts and steel rung are
+short cuts from separate original Sound recordings. They share the bounded
+effect channel and leave the radio channel free.

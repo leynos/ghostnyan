@@ -11,6 +11,7 @@ impl Battle {
             return;
         };
 
+        let before = self.observing();
         let event = match key {
             Utility::Vent if u.ap - u.reserve >= 25 && u.heat > 0 && u.kit & 2 == 0 => {
                 self.edit(i, |v| {
@@ -47,6 +48,7 @@ impl Battle {
             }
             _ => Notice::Denied(Rejection::Unavailable),
         };
+        self.handling(before.as_ref(), event);
         self.emit(event);
         self.checkpoint(Command::Use(i, key));
     }
@@ -110,7 +112,9 @@ impl Battle {
             Intent::Step(step)
                 if u.drive > 0 && self.map.board.can_step(u.pos, step, &self.occupied(i)) =>
             {
+                let start = self.observing();
                 self.edit(i, |e| e.pos = step);
+                self.crossing(i, start.as_ref());
                 self.interrupt(i, step)?;
             }
             _ => {}

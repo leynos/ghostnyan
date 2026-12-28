@@ -327,3 +327,27 @@ fn cover_patterns_preserve_access() -> TestResult<()> {
     }
     Ok(())
 }
+
+#[test]
+fn stairs_have_a_walkable_interior() -> TestResult<()> {
+    let mut game = super::Game::city(1, 0, false)?;
+    let target = Pos(-8, -3, 1);
+    game.battle.record();
+    game.execute(target)?;
+    assert_eq!(
+        game.battle.unit(0).map(|u| u.pos),
+        Some(target),
+        "the command must actually reach the upper landing"
+    );
+    assert!(
+        game.playback.playing(),
+        "climbing to another floor must show the steps in between"
+    );
+    let replay = game.battle.tape.ok_or("missing recording")?.replay()?;
+    assert_eq!(
+        replay.unit(0).map(|u| u.pos),
+        Some(target),
+        "the recording must preserve the expanded map"
+    );
+    Ok(())
+}

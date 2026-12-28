@@ -68,6 +68,17 @@ separate terms of reference.
   floors. Check all 232 views including the compact plans, model downloads and
   narrow displays. Publish atlas version 3 with the approved public audience.
   Pass all eight local gates, 193 game tests and 15 sculpt tests.
+- [x] 2026-12-28 02:15 UTC. Reconcile 862 outputs, pack 51 pages and check
+  3,716 frame borders. Test the order feed, input lock, moving camera and
+  floor, boot and bar composition. Recheck the museum ladder and all other
+  ascents. Publish atlas version 4. Verify the recorded tenement extraction in
+  four rounds and 25 decisions.
+- [ ] As requested on 28 December, check the kit against a standing adult,
+  a computer and the projected 2:1 lattice. Rework scale and registration,
+  alternate quiet wall panels with focal bays, and add deterministic wear to
+  appropriate surfaces. Compare the results across the campaign and refresh the
+  atlas before filming. Treat the animation and scenery changes as separate
+  commits in the second milestone.
 - [ ] M2. Animate the accepted actions of both sides. Drive direction, gait,
   climbing, weapons, reactions, interaction, utility and hit responses from
   visible events. Interpolate markers and camera. Draw translucent floor
@@ -173,6 +184,11 @@ the liner hid the entire passenger deck. Exposing its leading edge revealed two
 machinery sprites puncturing the carpet. Both now have negative tests against a
 solid slab. See the [workshop](../production/landmarks.md) for the transferable
 procedure.
+
+One ladder left a climber behind the rungs. Sampling only the landings had
+missed it. Moving the rung plane behind the hands exposed a second independent
+failure where the museum hoist blocked the middle of the climb. Reposition the
+hoist and repeat the depth test on the whole flight in both directions.
 
 ## Revision note
 

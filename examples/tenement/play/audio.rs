@@ -42,13 +42,16 @@ impl Audio {
             "pickup" => include_bytes!("sounds/pickup.mp3"),
             "lost" => include_bytes!("sounds/lost.mp3"),
             "guard" => include_bytes!("sounds/guard.mp3"),
+            "boot" => include_bytes!("sounds/boot.wav"),
+            "heel" => include_bytes!("sounds/heel.wav"),
+            "rung" => include_bytes!("sounds/rung.wav"),
             "shot" => include_bytes!("sounds/shot.wav"),
             "metal" => include_bytes!("sounds/metal.wav"),
             _ => include_bytes!("sounds/select.wav"),
         };
         let sink = Sink::try_new(handle)?;
         sink.append(Decoder::new(Cursor::new(bytes))?);
-        if matches!(cue, "shot" | "select" | "metal") {
+        if matches!(cue, "shot" | "select" | "metal" | "boot" | "heel" | "rung") {
             self.effect = Some(sink);
         } else {
             self.voice = Some(sink);

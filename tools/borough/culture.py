@@ -111,10 +111,10 @@ def museum():
         s.mark("d.warm", x, 4)
     s.shelf(1, (6, -3, 10, -1))
     s.prop("goddess", -6, -1, size=(3, 4), height=3, light="warm")
-    s.prop("cargohoist", -9, -5, size=(2, 3), height=3)
+    s.prop("cargohoist", -8, -5, size=(2, 3), height=3)
     s.mark("p.skeleton", 2, -3)
     s.mark("p.suspension", 2, -3)
-    for x in (-8, 6):
+    for x in (-10, 6):
         s.prop("alabaster", x, -5, height=3, light="warm")
     for x, y in [(-12, 4), (-7, 5), (3, 0), (10, 5), (-4, -8)]:
         s.prop("case", x, y, light="warm")

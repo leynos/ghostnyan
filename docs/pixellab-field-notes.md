@@ -781,3 +781,24 @@ the chart table and drinks bar made the difference between a second engine room
 and a passenger deck. Register the largest objects first. Check the remaining
 free space on each floor, including the partial floor visible from below,
 before commissioning the small pieces.
+
+### Test the whole action before accepting a contact sheet
+
+For the [tactical animation workshop](production/motion.md), compare a fixed
+first and last pose with an unconstrained ending. The first works well for a
+reload. On a disabled loader the very same constraint makes the machine bounce
+straight back up. A ten-frame action can return eleven images. Retain the
+endpoint only for a held finish. Check the entire take for clipping, including
+brief muzzle flashes and the highest point of a mechanical stride.
+
+The packer records which opposite angles share a mirrored take. A guard's
+missing left shot uses the opposite profile. Copper and Indigo use their rear
+magazine handling for the missing rear interaction. These three submissions
+lacked acknowledgements. Reusing a matching gesture avoids gambling on a
+duplicate charge. Mirroring can also reverse the side of a sling. Inspect
+adjacent directions together, especially on the shield unit.
+
+Check scale after the glow and alpha threshold. A handful of hot specks on
+otherwise excellent utility poses looked like a shot. Limit the spark mask to
+the affected actions. Apply the same size to each frame in a take, reducing it
+just enough to keep a clear border even in the most extended pose.

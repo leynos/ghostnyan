@@ -1,6 +1,7 @@
 //! Expand map rectangles into depth-ordered isometric stamps.
 
 mod weather;
+mod window;
 
 use std::{collections::HashMap, error::Error, sync::Arc};
 
