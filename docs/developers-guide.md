@@ -786,6 +786,18 @@ the section diff before copying the replacement into
 same environment to check the embedded result against all 29 recipes. External
 edits to a VOX file do not flow back into the recipes.
 
+Keep one blank line between operations. Use
+[`play::embedded::sections`](../examples/tenement/play/embedded.rs) in the
+district loader and any test that inspects generated maps. It borrows the
+checked-in text or converts Windows line endings once when first needed. This
+keeps the grid offsets and the borrowed stamp names valid across all missions.
+The film recorder uses the same conversion on its reference inference trace.
+Only a carriage return followed by a line feed becomes a single line feed.
+Spaces, lone carriage returns and the final newline still affect the trace. Run
+`cargo test --locked --lib play::embedded` for the text cases and
+`cargo run --locked --release --example tenement -- trace` to compare an actual
+battle with the recorded bytes.
+
 Each section has three groups of 21 rows and 29 columns followed by a list of
 stamps. Dashes mean void or water. Dots are floors. Capital S and H mark the
 lower stair and ladder ends. A caret reserves a stair shaft. A hash blocks
