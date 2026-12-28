@@ -18,6 +18,8 @@ inspection steps without a PixelLab account.
    vary the material and test a change of layout.
 4. [Stage and check a district](staging.md). Diagnose a blocked stair,
    check a vehicle footprint and capture the result for a film.
+5. [Build a large landmark](landmarks.md). Reserve a footprint, attach
+   components across storeys and compare a play crop with the plan.
 
 For the complete experiment log, including rejected outputs, observed charges
 and alternate endpoints, read the

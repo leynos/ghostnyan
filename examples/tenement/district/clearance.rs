@@ -223,3 +223,23 @@ fn ladder_landings(
     );
     Ok(())
 }
+
+impl super::Motion {
+    /// Sample a flight seen from five cells to the right, e.g. the lower cut of a ladder.
+    pub(crate) fn climb_obstructions(&self, stairs: bool) -> usize {
+        (1..16_u32)
+            .filter(|&step| {
+                let (col, row, limit) = if stairs {
+                    (204 + 14 * step, 388 - 19 * step, -55 - 11 * i64::from(step))
+                } else {
+                    (204, 394 - 13 * step, 0)
+                };
+                self.depth
+                    .get_pixel(col, row)
+                    .0
+                    .first()
+                    .is_some_and(|&actual| actual > limit)
+            })
+            .count()
+    }
+}

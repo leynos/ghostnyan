@@ -19,7 +19,7 @@ GAME: Path | None = None
 
 def deck(level: int) -> tuple[Image.Image, dict, list[tuple]]:
     """Return a source-sized image and one floor-aligned marker."""
-    image = Image.new("RGB", (3040, 1800), "#203040")
+    image = Image.new("RGB", (3264, 2400), "#203264")
     meta = {
         "id": 1,
         "name": "No Hot Water",
@@ -27,7 +27,7 @@ def deck(level: int) -> tuple[Image.Image, dict, list[tuple]]:
         "seed": level,
         "tiles": 1,
     }
-    cells = [("floor", 0, 0, level, 1520, 900), ("exit", 0, 0, level, 1520, 900)]
+    cells = [("floor", 0, 0, level, 1632, 1200), ("exit", 0, 0, level, 1632, 1200)]
     return image, meta, cells
 
 
@@ -50,16 +50,16 @@ class CityAtlasTests(unittest.TestCase):
                 self.assertEqual(
                     read.call_args_list[level].args, (Path("game"), 1, level, "deck")
                 )
-                self.assertEqual((record["width"], record["height"]), (3040, 1800))
+                self.assertEqual((record["width"], record["height"]), (3264, 2400))
                 with Image.open(out / f"01-{level}-iso.webp") as image:
-                    self.assertEqual(image.size, (2128, 1260))
+                    self.assertEqual(image.size, (2176, 1600))
                     _, u, v = record["pins"][0]
                     self.assertEqual(
                         (
                             round(u / record["width"] * image.width),
                             round(v / record["height"] * image.height),
                         ),
-                        (1064, 630),
+                        (1088, 800),
                     )
                 with Image.open(out / f"01-{level}-plan.png") as image:
                     self.assertEqual(image.size, (1560, 1160))
@@ -69,7 +69,7 @@ class CityAtlasTests(unittest.TestCase):
         def mismatched(_game: Path, _mission: int, level: int, _mode: str):
             image, meta, cells = deck(level)
             if level == 1:
-                cells[0] = ("floor", 0, 0, 2, 1520, 900)
+                cells[0] = ("floor", 0, 0, 2, 1632, 1200)
             return image, meta, cells
 
         with (

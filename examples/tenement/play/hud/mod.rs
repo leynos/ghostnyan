@@ -7,7 +7,7 @@ use num_traits::ToPrimitive;
 
 use super::{
     Game,
-    battle::{Aim, Battle, NAMES, Order, Side, Status, Unit},
+    battle::{Aim, Battle, NAMES, Order, Status},
     district::{EXIT, SWITCH},
 };
 
@@ -18,33 +18,8 @@ const RED: Ink = [255, 85, 57, 255];
 const DARK: Ink = [11, 16, 25, 255];
 const GREEN: Ink = [101, 255, 219, 255];
 
-/// Distinguish the active operative, allies and disabled defenders.
-const fn health_colour(i: usize, selected: usize, unit: Unit, offline: bool) -> Ink {
-    let disabled_loader = i == 6 && offline;
-    if i == selected {
-        GOLD
-    } else if matches!(Battle::side(i), Side::Crew) {
-        GREEN
-    } else if unit.gun == 0 || disabled_loader {
-        PAPER
-    } else {
-        RED
-    }
-}
-
-/// Describe the active cut plane or the compact seed in the masthead.
-fn camera_label(g: &Game) -> String {
-    if g.battle.map.expanded {
-        format!("F{} / 3   QWED PAN  PG UP/DN  HOME", g.level + 1)
-    } else {
-        format!(
-            "SEED {}   /   PAN {}+{}",
-            g.battle.map.seed,
-            g.pan,
-            g.battle.map.extra - g.pan
-        )
-    }
-}
+mod labels;
+use labels::{camera_label, health_colour};
 
 pub(super) struct Hud {
     title: FontRef<'static>,
@@ -162,7 +137,9 @@ impl Hud {
 
     fn marker(&self, im: &mut RgbaImage, p: (i32, i32), (name, c): (&str, Ink)) {
         let (x, y) = p;
-        if !(36..1400).contains(&x) || !(92..735).contains(&y) {
+        if !(36..im.width().to_i32().unwrap_or_default() - 40).contains(&x)
+            || !(50..im.height().to_i32().unwrap_or_default() - 28).contains(&y)
+        {
             return;
         }
         for radius in 44..48 {
@@ -177,8 +154,20 @@ impl Hud {
     fn board(&self, im: &mut RgbaImage, g: &Game) {
         let b = &g.battle;
         for &p in b.map.board.floor.iter().filter(|p| g.visible(**p)) {
-            diamond(im, g.screen(p), 55, [172, 206, 232, 46]);
+            diamond(
+                im,
+                g.screen(p),
+                55,
+                [172, 206, 232, if g.battle.map.expanded { 18 } else { 46 }],
+            );
         }
+        self.objectives(im, g);
+        self.health(im, g);
+    }
+
+    /// Mark visible access points and outstanding objectives.
+    fn objectives(&self, im: &mut RgbaImage, g: &Game) {
+        let b = &g.battle;
         for (&p, link) in &b.map.board.links {
             let tag = match link.kind {
                 super::board::LinkKind::Stairs => "STAIR",
@@ -196,7 +185,6 @@ impl Hud {
             self.marker(im, g.screen(*p), ("SAVE", GOLD));
         }
         self.marker(im, g.screen(EXIT), ("EXIT", GREEN));
-        self.health(im, g);
     }
     fn health(&self, im: &mut RgbaImage, g: &Game) {
         let b = &g.battle;
@@ -367,13 +355,18 @@ impl Hud {
         Ok(())
     }
 
-    /// Layer HUD over the live district at native resolution.
-    pub fn draw(&self, g: &Game, frame: &RgbaImage) -> crate::Result<RgbaImage> {
+    /// Keep type at native resolution while reducing the survey scene and markers together.
+    pub fn draw(&self, g: &Game, mut scene: RgbaImage) -> crate::Result<RgbaImage> {
+        self.board(&mut scene, g);
+        signals::impact(&mut scene, g);
+        let hint = Self::preview(&mut scene, g);
         let mut im = RgbaImage::new(super::CANVAS.0, super::CANVAS.1);
-        imageops::replace(&mut im, frame, 0, 0);
-        self.board(&mut im, g);
-        signals::impact(&mut im, g);
-        let hint = Self::preview(&mut im, g);
+        if scene.width() == im.width() {
+            imageops::replace(&mut im, &scene, 0, 0);
+        } else {
+            let smaller = imageops::thumbnail(&scene, 1440, 810);
+            imageops::replace(&mut im, &smaller, 0, 0);
+        }
         self.header(&mut im, g);
         self.footer(&mut im, g, &hint)?;
         if g.battle.status != Status::Live {
@@ -395,3 +388,6 @@ impl Hud {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod lens_tests;

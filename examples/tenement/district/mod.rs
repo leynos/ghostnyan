@@ -6,6 +6,9 @@ mod clearance;
 mod depth;
 mod motion;
 #[cfg(test)]
+mod review_tests;
+mod scenery;
+#[cfg(test)]
 mod tests;
 
 use std::collections::{HashMap, hash_map::Entry};
@@ -49,6 +52,9 @@ impl Cell {
 fn offset(name: &str, art: &RgbaImage) -> (i64, i64) {
     let w = i64::from(art.width());
     let h = i64::from(art.height());
+    if let Some(anchor) = scenery::anchor(name, w, h) {
+        return anchor;
+    }
     let half = w.midpoint(0);
     let left = if name.starts_with('-') { -w } else { 0 };
     match name.trim_start_matches('-') {
@@ -73,6 +79,9 @@ fn offset(name: &str, art: &RgbaImage) -> (i64, i64) {
 
 /// Keep one decoded copy of each static piece and orientation.
 fn sprite<'a, 'map>(atlas: &'a mut Atlas<'map>, lookup: (&'map str, i32)) -> Result<&'a RgbaImage> {
+    if lookup.0.starts_with("g.") {
+        return scenery::paving(atlas, lookup);
+    }
     let slot = match atlas.entry(lookup) {
         Entry::Occupied(slot) => return Ok(slot.into_mut()),
         Entry::Vacant(slot) => slot,
@@ -100,21 +109,35 @@ struct Builder<'map> {
     motion: Motion,
     pieces: Vec<Piece<'map>>,
     count: usize,
+    origin: (i32, i32),
+    night: bool,
 }
 
 impl<'map> Builder<'map> {
     /// Resolve the static scene once, including occlusion across storeys.
     fn bake(mut self) -> Result<(RgbaImage, Motion)> {
         self.pieces.sort_by_key(Piece::priority);
-        let mut previous = None;
-        for piece in self.pieces {
-            let z = piece.priority().0;
-            if previous.is_some_and(|floor| floor < 0 && floor != z) {
-                recede(&mut self.base, &mut self.motion.depth);
+        let mut light = self
+            .night
+            .then(|| depth::Light::new(self.base.dimensions()));
+        for floor in self
+            .pieces
+            .chunk_by(|a, b| a.priority().0 == b.priority().0)
+        {
+            if let Some(lamps) = &mut light {
+                lamps.expose(floor);
             }
-            previous = Some(z);
-            let art = sprite(&mut self.atlas, piece.key())?;
-            piece.paint(art, &mut self.base, &mut self.motion.depth);
+            for &piece in floor {
+                let art = sprite(&mut self.atlas, piece.key(self.origin))?;
+                piece.paint(
+                    art,
+                    (&mut self.base, &mut self.motion.depth),
+                    light.as_ref(),
+                );
+            }
+            if floor.first().is_some_and(|piece| piece.priority().0 < 0) {
+                recede(&mut self.base);
+            }
         }
         Ok((self.base, self.motion))
     }
@@ -134,6 +157,20 @@ impl<'map> Builder<'map> {
     /// Traverse each rectangle in map order.
     fn expand(&mut self, line: &'map str) -> Result<()> {
         let (name, [x, y, z, width, height]) = rectangle(line)?;
+        if name == "@night" {
+            if self.count != 0 || (x, y, z, width, height) != (0, 0, 0, 1, 1) {
+                return Err("place venue lighting before the scene".into());
+            }
+            self.night = true;
+            return Ok(());
+        }
+        if name == "@origin" {
+            if self.count != 0 || (z, width, height) != (0, 1, 1) {
+                return Err("place texture origin first".into());
+            }
+            self.origin = (x, y);
+            return Ok(());
+        }
         for col in x..x + width {
             for row in y..y + height {
                 self.place(name, Cell { x: col, y: row, z })?;
@@ -144,6 +181,7 @@ impl<'map> Builder<'map> {
 }
 
 /// Bake a layout, e.g. `assemble("@district\ndeck 0 0 1")` makes a raised landing.
+#[cfg(test)]
 pub(super) fn assemble(map: &str) -> Result<(RgbaImage, Motion)> { assemble_at(map, (1440, 810)) }
 
 /// Bake a district at a trusted canvas size, e.g. the full campaign stage.
@@ -154,6 +192,8 @@ pub(super) fn assemble_at(map: &str, size: (u32, u32)) -> Result<(RgbaImage, Mot
         motion: Motion::new(size)?,
         pieces: Vec::new(),
         count: 0,
+        origin: (0, 0),
+        night: false,
     };
     for (index, line) in map.lines().enumerate().skip(1) {
         let content = line.split_once('#').map_or(line, |(text, _)| text).trim();
@@ -169,15 +209,14 @@ pub(super) fn assemble_at(map: &str, size: (u32, u32)) -> Result<(RgbaImage, Mot
     builder.bake()
 }
 
-/// A cutaway retains context below the floor but cannot mask the active units.
-fn recede(base: &mut RgbaImage, depth: &mut Depth) {
-    depth.fill(i64::MIN);
+/// Keep depth across cut planes so a tall machine still masks a more distant deck.
+fn recede(base: &mut RgbaImage) {
     for pixel in base.pixels_mut() {
         let [r, g, b, _] = pixel.0;
         *pixel = Rgba([
-            r.div_euclid(2) + 4,
-            g.div_euclid(2) + 6,
-            b.div_euclid(2) + 13,
+            r - r.div_ceil(4) + 3,
+            g - g.div_ceil(4) + 4,
+            b - b.div_ceil(4) + 8,
             255,
         ]);
     }

@@ -6,8 +6,9 @@ use rstest::rstest;
 
 use super::*;
 
+mod gallery;
+
 struct Asset(&'static str);
-struct Location(&'static str);
 struct LayerPair(&'static str, &'static str, usize);
 
 #[rstest]
@@ -17,7 +18,8 @@ fn continuous_floor(
         Asset("asphalt"),
         Asset("basin"),
         Asset("iron"),
-        Asset("tiles")
+        Asset("tiles"),
+        Asset("g.slab")
     )]
     material: Asset,
 ) -> Result<()> {
@@ -181,84 +183,6 @@ fn rail_occludes_only_the_bars() -> Result<()> {
     Ok(())
 }
 
-#[rstest]
-fn district_examples(
-    #[values(
-        Location("tenement"),
-        Location("yard"),
-        Location("hospital"),
-        Location("conservatory"),
-        Location("foundry"),
-        Location("exchange"),
-        Location("market")
-    )]
-    location: Location,
-) -> Result<()> {
-    let name = location.0;
-    let example = crate::layout(name)?;
-    assert_eq!(
-        example.dimensions(),
-        (1440, 810),
-        "{name} needs the district canvas"
-    );
-    let sample = |tick| imageops::crop_imm(&example.draw(tick), 512, 0, 928, 810).to_image();
-    assert!(sample(0) != sample(21), "{name} must show motion indoors");
-    Ok(())
-}
-
-/// Subtract one patrol from the same map and measure its visible centre.
-fn patrol_centre(
-    base: &RgbaImage,
-    full: &Motion,
-    other: &Motion,
-    tick: usize,
-) -> (u128, u128, u128) {
-    let mut with_patrol = base.clone();
-    let mut without_patrol = base.clone();
-    full.draw(&mut with_patrol, tick);
-    other.draw(&mut without_patrol, tick);
-    let mut sample = (0, 0, 0);
-    for (x, y, pixel) in with_patrol.enumerate_pixels() {
-        if pixel != without_patrol.get_pixel(x, y) {
-            sample.0 += 1;
-            sample.1 += u128::from(x);
-            sample.2 += u128::from(y);
-        }
-    }
-    sample
-}
-
-#[rstest]
-#[case::hospital(0)]
-#[case::conservatory(1)]
-#[case::foundry(2)]
-#[case::exchange(3)]
-#[case::market(4)]
-fn every_gallery_map_shows_patrol_travel_without_rain(#[case] index: usize) -> Result<()> {
-    let &(name, map) = crate::tour::LOCATIONS
-        .get(index)
-        .ok_or("gallery location")?;
-    let patrol = map
-        .lines()
-        .find(|line| line.starts_with("patrol "))
-        .ok_or("gallery patrol")?;
-    let (base, full) = assemble(map)?;
-    let (_, other) = assemble(&map.replacen(patrol, "", 1))?;
-    let first = patrol_centre(&base, &full, &other, 0);
-    let last = patrol_centre(&base, &full, &other, 32);
-    assert!(
-        first.0 > 100 && last.0 > 100,
-        "{name} patrol must be visible at both ticks: {first:?} then {last:?}"
-    );
-    let x_shift = (first.1 * last.0).abs_diff(last.1 * first.0);
-    let y_shift = (first.2 * last.0).abs_diff(last.2 * first.0);
-    assert!(
-        x_shift.max(y_shift) > 20 * first.0 * last.0,
-        "{name} patrol centre must travel on screen: {first:?} then {last:?}"
-    );
-    Ok(())
-}
-
 /// Render the moving layer without screen-space rain.
 fn dry(pieces: &str, tick: usize) -> Result<RgbaImage> {
     let (mut out, motion) = assemble(&format!("@district\n{pieces}"))?;
@@ -388,3 +312,50 @@ fn cutaway_dims_lower_context_and_clears_its_depth() -> Result<()> {
 }
 
 mod lights;
+
+impl Motion {
+    /// Count unoccluded body samples, e.g. a clear deployment returns fifteen.
+    pub(crate) fn clearance(&self, [x, y, z]: [i32; 3]) -> usize {
+        let cell = Cell { x, y, z };
+        let (u, v) = cell.centre();
+        let open = |col: i64, row: i64| {
+            let (Ok(px), Ok(py)) = (u32::try_from(col), u32::try_from(row)) else {
+                return false;
+            };
+            self.depth
+                .get_pixel_checked(px, py)
+                .is_some_and(|Luma([d])| *d <= cell.distance())
+        };
+        let mut count = 0;
+        for rise in [12, 30, 46, 63, 85] {
+            for side in [-10, 0, 10] {
+                count += usize::from(open(u + side, v - rise));
+            }
+        }
+        count
+    }
+}
+
+#[test]
+fn spray_cannot_erase_the_falling_water() -> Result<()> {
+    let strip = image::load_from_memory(super::scenery::piece("p.torrent")?)?.into_rgba8();
+    assert_eq!(strip.dimensions(), (5120, 320), "sixteen full-frame jets");
+    for frame in 0..16 {
+        for row in 188..224 {
+            let covered = (137..193)
+                .filter(|x| {
+                    strip
+                        .get_pixel(frame * 320 + x, row)
+                        .0
+                        .last()
+                        .is_some_and(|a| *a >= 128)
+                })
+                .count();
+            assert!(
+                covered >= 20,
+                "broken water column at frame {frame} row {row}, only {covered} of 56 samples"
+            );
+        }
+    }
+    Ok(())
+}
