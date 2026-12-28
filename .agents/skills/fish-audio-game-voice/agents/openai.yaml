@@ -1,0 +1,4 @@
+interface:
+  display_name: "Fish Audio game voice"
+  short_description: "Produce consistent voice cues, narration, and radio mixes"
+  default_prompt: "Use $fish-audio-game-voice to prepare a repeatable radio dialogue session."

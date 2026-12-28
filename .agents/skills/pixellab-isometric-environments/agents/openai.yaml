@@ -1,0 +1,4 @@
+interface:
+  display_name: "PixelLab isometric environments"
+  short_description: "Produce and qualify grid-aligned terrain and props"
+  default_prompt: "Use $pixellab-isometric-environments to plan a tiled, two-storey pumping station."

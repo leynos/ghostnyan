@@ -33,6 +33,29 @@
   scripting stack, command execution patterns, and test expectations for helper
   scripts.
 
+## Repository-local agent skills
+
+Each link opens a skill with worked examples and checks. In a session at this
+checkout, use its name with a leading dollar sign. The
+[maintenance notes](developers-guide.md#maintain-the-local-skills) explain how
+to test changes.
+
+- [`$dbsp-game-logic`](../.agents/skills/dbsp-game-logic/SKILL.md) covers
+  incremental rules, retractions and pruning a combinatorial thicket of
+  candidate actions before a join.
+- [`$bevy-dbsp-bdd`](../.agents/skills/bevy-dbsp-bdd/SKILL.md) traces a
+  behavioural example through the Bevy harness, DBSP and `rstest-bdd`.
+- [`$pixellab-isometric-environments`](../.agents/skills/pixellab-isometric-environments/SKILL.md)
+  covers materials, tiles, projections, furniture and asset qualification.
+- [`$isometric-sprite-animation`](../.agents/skills/isometric-sprite-animation/SKILL.md)
+  covers sprite identity, facing, skeletons, animation and stair contact.
+- [`$stateright-game-self-play`](../.agents/skills/stateright-game-self-play/SKILL.md)
+  compares paired trials, search pruning and exhaustive histories.
+- [`$voxel-forge-tactical-maps`](../.agents/skills/voxel-forge-tactical-maps/SKILL.md)
+  covers sculpting, room and route invariants, A* and proof boundaries.
+- [`$fish-audio-game-voice`](../.agents/skills/fish-audio-game-voice/SKILL.md)
+  covers casting, pronunciation, recovery, captions and the final mix.
+
 ## Tactical prototype
 
 - [Fieldwork ExecPlan](execplans/fieldwork.md) covers the first crossing,

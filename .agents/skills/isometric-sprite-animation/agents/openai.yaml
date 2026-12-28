@@ -1,0 +1,4 @@
+interface:
+  display_name: "Isometric sprite animation"
+  short_description: "Register directional sprites, footfalls and actions"
+  default_prompt: "Use $isometric-sprite-animation to fix a backwards stair descent and check boot contact."
