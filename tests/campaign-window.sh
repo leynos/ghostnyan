@@ -13,7 +13,7 @@ if [[ $# -eq 0 ]]; then
     export XDG_DATA_HOME="$run/data" XDG_CONFIG_HOME="$run/config" XDG_CACHE_HOME="$run/cache"
     export ALSA_CONFIG_PATH="$run/alsa.conf"
     printf 'pcm.!default { type null }\n' > "$ALSA_CONFIG_PATH"
-    unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET XAUTHORITY
+    unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET XAUTHORITY WSL_DISTRO_NAME WSL_INTEROP
     exec timeout --kill-after=5s 120s xvfb-run -a -s '-screen 0 1800x1250x24 -nolisten tcp' \
         bash "$0" --isolated
 fi
@@ -61,7 +61,13 @@ function wait_for_page() {
 }
 
 function launch_game() {
-    target/debug/ghostnyan > "$TMPDIR/operation-$operation.log" 2>&1 &
+    # The first session advertises both WSLg displays. Only Xvfb is
+    # reachable in this private runtime directory, so Wayland cannot pass.
+    local -a session=()
+    if [[ $operation == 1 ]]; then
+        session=(WSL_DISTRO_NAME=Test WAYLAND_DISPLAY=wayland-0)
+    fi
+    env "${session[@]}" target/debug/ghostnyan > "$TMPDIR/operation-$operation.log" 2>&1 &
     pid=$!
     window=$(timeout 25s xdotool search --sync --all --onlyvisible --pid "$pid" --name '^Ghost Nyan$')
     xdotool windowfocus --sync "$window" windowsize --sync "$window" 1440 980 \
@@ -76,9 +82,10 @@ function launch_game() {
         jq -e '.value.flashes == false' "$options" >/dev/null
         keys Down Down Return Down Down Right Escape
     fi
-    keys Home Return
+    keys Home
+    xdotool mousemove --window "$window" 170 570 click 1
     wait_for_page briefing 335 668
-    keys Return
+    xdotool mousemove --window "$window" 170 685 click 1
     wait_for_page deployment 7 14
     keys z
     if [[ $operation == 1 ]]; then
