@@ -138,7 +138,7 @@ pub(crate) fn review(id: usize, seed: u32, decision: usize) -> Result<super::Gam
     let mut game = super::Game::start(id, seed, false)?;
     game.battle = recording.through(decision)?;
     if let Some(u) = game.battle.unit(game.battle.selected) {
-        game.camera(u.pos.0)?;
+        game.camera(u.pos.0);
     }
     Ok(game)
 }

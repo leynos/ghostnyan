@@ -1,0 +1,100 @@
+# Keep the boots on the board
+
+Start with `cargo run --release --example tenement -- city 1 0`. Follow the
+courtyard runner up the left staircase. Watch the white rim under the boots as
+the next floor comes into view. The map, foot and rim should agree throughout
+the climb. Then try the service ladder on the right. The body stays on the
+front of the ladder on both journeys.
+
+## Choose a pose before animating
+
+Use the [sprite workshop](sprites.md) to make one clean, full-height figure.
+Keep an unbroken silhouette around the ears, tail, rifle and boots. Place it on
+a transparent 160 by 160 canvas. Leave the bottom eighteen rows for weight
+shifts. Keep more room on the muzzle side for a thrust.
+
+1. Use PixelLab's `generate-8-rotations-v3` for the turn. Inspect a contact
+   sheet alongside the same handed prop before ordering animation. Look at the
+   backpack, sling and muzzle as well as the face.
+2. Register the directions clockwise from screen east. Positive map X is
+   south-east and positive map Y is south-west. The camera halves the vertical
+   component on screen. Choose the bearing **before** that foreshortening or
+   the soldier sights across a diagonal step.
+3. Use `animate-with-text-v3` for a stride, flinch or change of stance. Give
+   the model the first pose. For a loop, also use it as the last pose. Count
+   the returned images including the boundary pose. Exclude the duplicate
+   endpoint from the game sheet. Keep the final pose for a collapse.
+4. For an action with a fixed contact, supply key poses. Use
+   `edit-images-v2` to sling the weapon first. Use `estimate-skeleton` to
+   locate the original joints. Correct the wrist and ankle positions, then send
+   a short cycle to `animate-with-skeleton-v3`. Put the hand on a rung before
+   the opposite leg extends. Keep the torso and pack clear of the rails. A
+   reversed cycle works for the descent of a ladder. Stairs need their own
+   downward-facing take.
+5. Watch the first, middle and last poses beside their neighbours. A beautiful
+   action with a second muzzle flash on a reload is a bad cue. Check the mask
+   on a mid-tone background as well as over the dark game board.
+
+Pilot the most demanding angle on the smallest and largest cast members. Check
+the response and save the job identifier immediately. A request with no
+acknowledgement may already have consumed credit. See the
+[recovery notes](../pixellab-field-notes.md).
+
+## Pack a take
+
+The game embeds the finished sheets. Rebuilding or recording a match never
+contacts a generation service. To repack from a local archive, give
+[the packer](../../tools/choreograph.py) directories named for each actor and
+take, such as `copper-pace1/0.png`, `copper-pace1/1.png` and so on. Read
+`resolve` for the pilot and mirrored take names, and `PAGES` for column counts.
+The original generation archive is local to the artist.
+
+```sh
+git scratch create active motion-review --purpose "Review new motion sheets"
+out=../ghostnyan.scratch/active/motion-review
+uv run tools/choreograph.py "$takes" --output "$out" --only pace
+uv run tools/test_choreograph.py
+```
+
+The test checks the installed pages. Compare the candidate in the scratch
+folder against them before replacing any. Every cell must retain a transparent
+border on all four sides. A single scale covers the whole take. Shrinking a
+crouch to the standing height of the previous image pumps the head up and down.
+Restoring the foot to exactly the same scanline every frame has the same
+problem when a boot swings towards the camera. Use a six-pixel allowance for
+travel and three pixels for stationary actions.
+
+Each 128-pixel square has a pivot at (64, 111). The toes can project a little
+below the pivot. Each ordinary page has eight rows and one action per page. The
+link page has three rows for ascent, descent and rungs. Compare the last rung
+with the next stride. An isolated ladder loop cannot reveal a boot passing
+through a gallery edge.
+
+## Film an actual order
+
+The first expanded operation has a
+[winning input sequence](../../tools/preview/night/tenement.inputs). The first
+number on each line is the number of 30 Hz ticks to show after the inputs. A
+coordinate sets the pointer, `click` previews, `ok` confirms or explicitly
+skips active playback, and `end` ends a phase. Use `home`, `up`, `down` or the
+corresponding letter and number keys for the camera and orders. `off` clears
+the pointer.
+
+```sh
+cargo build --release --locked --example tenement
+game=target/release/examples/tenement
+input=tools/preview/night/tenement.inputs
+"$game" city-check 1 0 < "$input"
+set -o pipefail
+"$game" city-film 1 0 < "$input" 2>"$out/timing.log" |
+  ffmpeg -f rawvideo -pix_fmt rgba -s 1440x980 -r 30 -i - \
+    -pix_fmt yuv420p -c:v libx264 "$out/tenement.mp4"
+```
+
+The dry run executes the same simulation and camera clock without encoding
+images. Check for 2,634 frames, 25 decisions and a win. Keep the log separate
+from raw frames. Both modes reject invalid squares, premature orders, empty
+clips and clips longer than 5,400 ticks or 16 KiB of input. They replay the
+decisions before reporting success. Discard partial output if either programme
+fails. Footfalls and impacts are recorded against the frame on which they
+occur, including turns spent lining up a shot.

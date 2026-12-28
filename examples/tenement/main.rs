@@ -71,7 +71,8 @@ impl Presentation {
     const fn interval(&self) -> u64 {
         match self {
             Self::Single(scene) => scene.interval(),
-            Self::Demo(_) | Self::Game(_) => 80,
+            Self::Demo(_) => 80,
+            Self::Game(_) => 33,
         }
     }
 }
@@ -247,6 +248,13 @@ fn main() -> Result<()> {
             args.next().ok_or("missing mission")?.parse()?,
             args.next().map_or(Ok(0), |s| s.parse())?,
             &mut std::io::stdout().lock(),
+        ),
+        Some(name @ ("city-film" | "city-check")) => play::capture::city(
+            args.next().ok_or("missing stage")?.parse()?,
+            args.next().ok_or("missing seed")?.parse()?,
+            std::io::stdin().lock(),
+            (name == "city-film")
+                .then_some(&mut std::io::stdout().lock() as &mut dyn std::io::Write),
         ),
         Some("stage-film") => play::capture::stage(&mut std::io::stdout().lock()),
         Some(name @ ("inference-film" | "trace")) => {

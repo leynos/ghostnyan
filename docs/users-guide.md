@@ -573,12 +573,22 @@ out.
 
 ### Read the movement and attack overlays
 
-Gold light follows an affordable route. The solid white edge and centre square
-identify the destination. The moving rim is decorative. Red brackets frame a
-visible target and tighten on confirmation preview. A white impact mark means
-damage. Press **F** to alternate full and reduced motion. Reduced motion skips
-travel, edge jitter and moving highlights while preserving the preview and
-impact fade. Press **M** independently to mute audio.
+Gold light follows an affordable route. The white rim and centre square slide
+towards the destination. A click always uses the square under the pointer. Red
+brackets frame a visible target and tighten on confirmation preview. A white
+impact mark means damage. Press **F** to alternate full and reduced motion.
+Reduced motion skips travel, edge jitter and moving highlights while preserving
+the preview and impact fade. Press **M** independently to mute audio.
+
+Both sides now turn, walk, climb and respond to contact. An order takes effect
+once when confirmed. Wait for the action to finish or press **Enter** during
+the animation to skip to its outcome. Additional clicks and orders during
+playback do nothing. Selection and route marks sit under the boots. Cover dims
+the outlines and leaves a faint blue silhouette on an observed actor. Health
+bars and hit cues stay in front. Hidden enemies have no marker.
+
+Try [recording a mission](production/motion.md#film-an-actual-order) to watch
+the route through all three floors without opening a window.
 
 Run `cargo run --locked --example tenement -- trace` for a privileged self-play
 log of No Hot Water, seed two. The last loader turn shows a remembered contact

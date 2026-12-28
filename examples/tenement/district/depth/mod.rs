@@ -130,6 +130,8 @@ impl<'map> Piece<'map> {
             Surface::Stringer if matches!(self.name, "n.marble" | "n.glass") => {
                 154 - climb(i64::from(along) - 156)
             }
+            // The rung plane sits between the -36 deck and the climber at -28.
+            Surface::Prop if self.name == "t.ladder" => -32,
             Surface::Prop => self.prop_depth(local),
 
             Surface::Decal => 2 * local - 35,

@@ -1,0 +1,253 @@
+//! Health, targeting and actual combat feedback in front of the cast.
+
+use super::{
+    DARK,
+    GOLD,
+    GREEN,
+    Game,
+    Hud,
+    Ink,
+    NAMES,
+    Order,
+    PAPER,
+    RED,
+    RgbaImage,
+    bar,
+    diamond,
+    dot,
+    ground::phase,
+    signals::tint,
+};
+use crate::play::{
+    battle::{Notice, Utility},
+    motion::{Accent, Clip, Frame, Point},
+};
+
+fn brackets(im: &mut RgbaImage, (x, y): Point, radius: i32, colour: Ink) {
+    for h in [-1, 1] {
+        for v in [-1, 1] {
+            let a = x + h * radius;
+            let b = y + v * radius;
+            bar(im, (a.min(a - 14 * h), b - 1), (15, 3), colour);
+            bar(im, (a - 1, b.min(b - 14 * v)), (3, 15), colour);
+        }
+    }
+}
+
+fn health(im: &mut RgbaImage, g: &Game, frame: &Frame) {
+    for (slot, pose) in frame.people(g) {
+        let Some(unit) = frame.sight.unit(slot) else {
+            continue;
+        };
+        let (x, y) = g.camera.window.project(pose.foot.point);
+        let colour = match slot {
+            _ if slot == frame.sight.selected => GOLD,
+            0..=3 => GREEN,
+            _ if unit.gun == 0 || slot == 6 && frame.sight.offline => PAPER,
+            _ => RED,
+        };
+        let top = y - if slot == 6 { 125 } else { 112 };
+        let full = match slot {
+            4 => 60,
+            5 => 75,
+            6 => 90,
+            _ => 80,
+        };
+        let width = (44 * unit.hp).div_euclid(full);
+        bar(im, (x - 24, top), (48, 8), tint(DARK, pose.alpha));
+        bar(im, (x - 22, top + 2), (width, 4), tint(colour, pose.alpha));
+        if pose.clip == Clip::Brace {
+            bar(im, (x - 17, top - 5), (34, 2), tint(GREEN, pose.alpha));
+        }
+    }
+}
+
+/// Project a bullet line between visible bodies. Leave both silhouettes clear.
+fn ray(im: &mut RgbaImage, (x, y): Point, (end_x, end_y): Point, (colour, phase): (Ink, i32)) {
+    let dx = end_x - x;
+    let dy = end_y - y;
+    let span = dx.abs().max(dy.abs());
+    for i in 24..span - 26 {
+        let u = x + (i * dx).div_euclid(span);
+        let v = y - 51 + (i * dy).div_euclid(span);
+        let lit = (i - 3 * phase).rem_euclid(27) < 9;
+        bar(im, (u - 2, v - 2), (5, 5), tint(colour, 11));
+        dot(im, u, v, if lit { PAPER } else { colour });
+    }
+}
+
+fn target(im: &mut RgbaImage, g: &Game, point: Point) {
+    let tick = phase(g);
+    let (x, y) = g.camera.window.project(g.feedback.focus.unwrap_or(point));
+    if let Some(actor) = g
+        .battle
+        .unit(g.battle.selected)
+        .filter(|a| g.visible(a.pos))
+    {
+        ray(im, g.screen(actor.pos), (x, y), (RED, tick));
+    }
+    let radius = if g.confirm.is_some() { 35 } else { 41 };
+    brackets(im, (x, y - 50), radius, RED);
+    if tick == 74 {
+        bar(im, (x + radius - 10, y - 52 - radius), (15, 2), PAPER);
+    }
+}
+
+fn impact(im: &mut RgbaImage, (x, y): Point, t: i32, hit: bool) {
+    if !(0..10).contains(&t) {
+        return;
+    }
+    let alpha = u8::try_from(255 - 25 * t).unwrap_or_default();
+    if hit {
+        brackets(im, (x, y - 51), 18 + 3 * t, tint(PAPER, alpha));
+    }
+    for sign in [-1, 1] {
+        let x0 = x + sign * (27 + t * 4);
+        let colour = if hit { GOLD } else { PAPER };
+        bar(im, (x0, y - 70 + sign * 4 * t), (9, 2), tint(colour, alpha));
+    }
+}
+
+/// Steam and smoke separate into translucent eddies that drift with age.
+fn vapour(im: &mut RgbaImage, (x, y): Point, age: i32, colour: Ink) {
+    for plume in 0..7 {
+        let age_step = (age + plume * 7).rem_euclid(51);
+        let u = x + (plume * 39).rem_euclid(69) - 37 + age_step.midpoint(0);
+        let v = y - 13 - age_step * 2;
+        let size = 5 + age_step.midpoint(0);
+        let alpha = u8::try_from(2 * age_step.min(51 - age_step)).unwrap_or_default();
+        for h in -size..size {
+            let half = (size * size - h * h).isqrt();
+            bar(im, (u - half, v + h), (half * 2, 1), tint(colour, alpha));
+        }
+    }
+}
+
+fn pulse(im: &mut RgbaImage, (x, y): Point, t: i32, notice: Notice) {
+    let alpha = u8::try_from((20 - t) * 12).unwrap_or_default();
+    match notice {
+        Notice::Use(Utility::Vent | Utility::Smoke) => vapour(im, (x, y), t, tint(PAPER, alpha)),
+        Notice::Use(Utility::Heal) => {
+            bar(im, (x + 24, y - 82 - t), (7, 22), tint(GREEN, alpha));
+            bar(im, (x + 17, y - 75 - t), (21, 7), tint(GREEN, alpha));
+        }
+        _ => {
+            for n in [0, 6] {
+                diamond(im, (x, y - 57), 23 + t * 2 + n, tint(GREEN, alpha));
+            }
+        }
+    }
+}
+
+fn effect(im: &mut RgbaImage, g: &Game, frame: &Frame) {
+    if let Some(p) = frame.sight.smoke.filter(|p| g.visible(*p)) {
+        vapour(im, g.screen(p), phase(g), PAPER);
+    }
+    let Some((accent, t)) = frame.accent else {
+        return;
+    };
+    let project = |point| g.camera.window.project(point);
+    let position = |slot| {
+        frame
+            .people(g)
+            .find(|(i, _)| *i == slot)
+            .map(|(_, p)| project(p.foot.point))
+    };
+    match accent {
+        Accent::Fire(from, to, hit) => {
+            let seen = |p: &Point| frame.people(g).any(|(_, pose)| pose.foot.point == *p);
+            if let Some(p) = to.filter(seen) {
+                if let Some(a) = from.filter(seen)
+                    && (-1..=1).contains(&t)
+                {
+                    ray(im, project(a), project(p), (GOLD, t));
+                }
+                impact(im, project(p), t, hit);
+            }
+        }
+        Accent::Radio(i) => {
+            if let Some((x, y)) = position(i) {
+                pulse(im, (x, y - 41), t, Notice::Quiet);
+            }
+        }
+        Accent::Task(i, notice) => {
+            if let Some(p) = position(i) {
+                pulse(im, p, t, notice);
+            }
+        }
+        Accent::Shutdown => {
+            if let Some(p) = position(6) {
+                vapour(im, p, t, PAPER);
+            }
+        }
+    }
+}
+
+fn preview(im: &mut RgbaImage, g: &Game) -> String {
+    let b = &g.battle;
+    let Some((p, order)) = &g.feedback.preview else {
+        return b.notice.text();
+    };
+    let prefix = if g.confirm.is_some() {
+        "ENTER"
+    } else {
+        "CLICK"
+    };
+    match order {
+        Order::Select(i) => format!("Select {}", NAMES.get(*i).unwrap_or(&"")),
+        Order::Denied(reason) => reason.text().into(),
+        Order::Walk(route) => {
+            let ap = b.unit(b.selected).map_or(0, |u| u.ap - route.ap);
+            format!("{prefix}   MOVE   -{} AP    /   {ap} LEFT", route.ap)
+        }
+        Order::Shoot {
+            target: i,
+            cost,
+            chance,
+        } => {
+            let name = NAMES.get(*i).unwrap_or(&"");
+            if g.visible(*p) {
+                target(im, g, p.screen(0));
+            }
+            let hp = b.unit(*i).map_or(0, |mut u| *b.aim.pool(&mut u));
+            let hit = b.forecast(*i);
+            format!("{prefix}  {name} {hp} HP  /  {chance}%  {hit} DMG  -{cost} AP")
+        }
+    }
+}
+
+impl Hud {
+    /// Keep labels legible even through a muzzle flash.
+    pub(super) fn overhead(im: &mut RgbaImage, g: &Game, frame: &Frame) -> String {
+        effect(im, g, frame);
+        if g.feedback.reduced
+            && let Some((p, then)) = g.feedback.impact
+        {
+            let elapsed = g.last_tick.unwrap_or_default().saturating_sub(then);
+            if elapsed < 10 {
+                let (x, y) = g.screen(p);
+                let alpha = u8::try_from(255 - elapsed * 25).unwrap_or_default();
+                brackets(im, (x, y - 51), 36, tint(PAPER, alpha));
+            }
+        }
+        health(im, g, frame);
+        if g.playback.playing() {
+            return Self::description(frame);
+        }
+        preview(im, g)
+    }
+
+    fn description(frame: &Frame) -> String {
+        let note = match frame.accent {
+            Some((Accent::Radio(_), _)) => "Radio traffic",
+            Some((Accent::Fire(_, _, false), t)) if t >= 0 => "Miss",
+            Some((Accent::Fire(_, _, true), t)) if t >= 0 => "Impact",
+            Some((Accent::Fire(..), _)) => "Contact",
+            Some((Accent::Shutdown, _)) => "Loader offline",
+            Some((Accent::Task(_, n), _)) => return n.text(),
+            None if frame.travelling.is_some() => "In transit",
+            None => "On watch",
+        };
+        format!("{note}    /    ENTER  SKIP")
+    }
+}

@@ -2,7 +2,7 @@
 
 mod attack;
 mod phase;
-use attack::Weapon;
+pub(super) use attack::Weapon;
 use bevy_ecs::prelude::{Component, Entity, World};
 
 use super::{
@@ -18,8 +18,10 @@ mod planner;
 mod record;
 mod tactics;
 mod team;
+mod witness;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility, damage};
 use record::{Command, Tape};
+pub(super) use witness::{Action, Event, Exchange, Sight};
 
 #[derive(Component)]
 struct Actor(Unit);
@@ -45,6 +47,7 @@ pub(super) struct Battle {
     pub offline: bool,
     pub notice: Notice,
     pub tape: Option<Tape>,
+    observations: Option<Vec<Event>>,
     contacts: [Option<intel::Contact>; 7],
     seen: Cells,
     pub budget: usize,
@@ -112,6 +115,7 @@ impl Battle {
             offline: false,
             notice: Notice::Ready,
             tape: None,
+            observations: None,
         })
     }
 
@@ -189,13 +193,16 @@ impl Battle {
                 self.emit(Notice::Denied(Rejection::Blocked));
             }
             Order::Walk(route) => {
+                self.departing(i, &route.steps);
                 self.remember();
                 self.edit(i, |u| {
                     u.pos = p;
                     u.ap -= route.ap;
                 });
                 self.emit(Notice::Moved(route.ap));
+                let arrival = self.observing();
                 self.arrive(p);
+                self.handling(arrival.as_ref(), self.notice);
                 self.checkpoint(command);
                 return Ok(Some(route));
             }
@@ -268,6 +275,7 @@ impl Battle {
         let roll = i32::try_from((next >> 12).rem_euclid(100))?;
         let damage = self.circuit.resolve((power, armour, 4, chance, roll))?;
         self.random = next;
+        self.firing((actor, target), aim, damage);
 
         self.edit(target, |u| {
             let part = aim.pool(u);
@@ -295,5 +303,7 @@ impl Battle {
     }
 }
 
+#[cfg(test)]
+mod perception_tests;
 #[cfg(test)]
 mod tests;

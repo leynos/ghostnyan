@@ -42,6 +42,7 @@ pub(super) struct Frame {
 #[derive(Debug, PartialEq, Eq)]
 pub(in crate::play) struct Tape {
     mission: usize,
+    expanded: bool,
     seed: u32,
     length: usize,
     pending: Vec<Notice>,
@@ -53,6 +54,7 @@ impl Battle {
     pub fn record(&mut self) {
         self.tape = Some(Tape {
             mission: self.map.id,
+            expanded: self.map.expanded,
             seed: self.map.seed,
             length: 0,
             pending: Vec::new(),
@@ -129,7 +131,12 @@ impl Tape {
         if self.length != self.frames.len() {
             return Err("truncated recording".into());
         }
-        let mut battle = Battle::new(District::generate(self.mission, self.seed)?)?;
+        let load = if self.expanded {
+            District::tower
+        } else {
+            District::generate
+        };
+        let mut battle = Battle::new(load(self.mission, self.seed)?)?;
         battle.record();
         for (n, frame) in self.frames.iter().take(count).enumerate() {
             battle.playback(frame.command)?;

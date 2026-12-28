@@ -139,7 +139,11 @@ fn ambush(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 
 #[when("the guard commits a shot")]
 fn engage(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
-    scenario.with_world(|w| w.non_send_mut::<Battle>().end().expect("resolve"));
+    scenario.with_world(|w| {
+        let mut b = w.non_send_mut::<Battle>();
+        b.watch();
+        b.end().expect("resolve");
+    });
 }
 
 #[then("only the reaction consumes a roll")]
@@ -252,4 +256,19 @@ fn replay_prefix() -> TestResult<()> {
     assert!(b.work.pruned > 0, "a legal shot should bound movement");
     assert_eq!(b.work.regret, 0, "exact mode must match exhaustive search");
     Ok(())
+}
+
+#[then("the cancelled shot is absent from the visible sequence")]
+fn visible_interrupt(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    scenario.with_world(|w| {
+        let actions = w.non_send_mut::<Battle>().take_events();
+        let shooters = actions
+            .iter()
+            .filter_map(|event| match event.action {
+                super::Action::Attack(shot) => shot.origin.map(|p| p.0),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(shooters, [0], "only the operative fires");
+    });
 }

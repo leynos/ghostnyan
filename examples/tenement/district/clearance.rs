@@ -211,7 +211,7 @@ impl super::Motion {
                 let (col, row, limit) = if stairs {
                     (204 + 14 * step, 388 - 19 * step, -55 - 11 * i64::from(step))
                 } else {
-                    (204, 394 - 13 * step, 0)
+                    (204, 388 - 12 * step, -28)
                 };
                 self.depth
                     .get_pixel(col, row)
