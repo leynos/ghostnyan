@@ -1,10 +1,12 @@
 //! Depth increases towards the viewer, in half-screen-row units.
 
 mod finish;
+mod footprint;
 mod night;
 #[cfg(test)]
 mod tests;
 
+use footprint::Footprint;
 use image::{Luma, Pixel, RgbaImage};
 pub(super) use night::Light;
 
@@ -40,7 +42,7 @@ impl Surface {
     fn of(name: &str) -> Self {
         match name.trim_start_matches('-') {
             "p.pagodaroof" | "p.pergola" => Self::Canopy,
-            "p.hook" | "p.suspension" | "p.skeleton" | "p.railmast" | "p.crossbeam" => {
+            "p.loom" | "p.hook" | "p.suspension" | "p.skeleton" | "p.railmast" | "p.crossbeam" => {
                 Self::Hanging
             }
             key if key.starts_with("a.") => Self::Flight,
@@ -91,21 +93,30 @@ pub(super) struct Piece<'map> {
     name: &'map str,
     cell: Cell,
     surface: Surface,
+    footprint: Footprint,
 }
 
 impl<'map> Piece<'map> {
     /// Retain a placement until all pieces are known, e.g. a rail and its deck.
-    pub(super) fn new(name: &'map str, cell: Cell) -> Self {
-        Self {
+    pub(super) fn new(key: &'map str, cell: Cell) -> crate::Result<Self> {
+        let (name, footprint) = Footprint::read(key)?;
+        Ok(Self {
             name,
             cell,
             surface: Surface::of(name),
-        }
+            footprint,
+        })
     }
+
+    /// All passes use this same origin for the shape and its shadow.
+    fn centre(self) -> (i64, i64) { self.footprint.centre(self.cell.centre()) }
+
+    /// Each half-tile shift changes the depth by half a cell.
+    fn distance(self) -> i64 { self.cell.distance() + self.footprint.shift() }
 
     /// Bake supporting surfaces before furniture, then apply translucent light.
     pub(super) fn priority(&self) -> (i32, Surface, i64) {
-        (self.cell.z, self.surface, self.cell.distance())
+        (self.cell.z, self.surface, self.distance())
     }
 
     /// Resolve the embedded texture phase, e.g. one of the sixteen plank tiles.
@@ -120,7 +131,7 @@ impl<'map> Piece<'map> {
 
     /// Wheel contact can lie well in front of the anchor of a long vehicle.
     /// A plane through its centre would slice the tyres off at a constant row.
-    fn local_depth(self, along: u32, ordinal: u32, top: i64) -> i64 {
+    fn local_depth(self, along: u32, ordinal: u32, (column, top): (i64, i64)) -> i64 {
         let row = i64::from(ordinal);
         let local = row + top;
         match self.surface {
@@ -132,7 +143,7 @@ impl<'map> Piece<'map> {
             }
             // The rung plane sits between the -36 deck and the climber at -28.
             Surface::Prop if self.name == "t.ladder" => -32,
-            Surface::Prop => self.prop_depth(local),
+            Surface::Prop => self.prop_depth(column, local),
 
             Surface::Decal => 2 * local - 35,
             _ => self.surface.distance(i64::from(along), row),
@@ -142,8 +153,8 @@ impl<'map> Piece<'map> {
     /// A long load can exceed one storey in projected height even when it
     /// fits under the gallery. Bound its back edge to the roof plane, leaving
     /// twelve pixels between that plane and the slab at 192 pixels.
-    fn prop_depth(self, local: i64) -> i64 {
-        let depth = (2 * local).max(0);
+    fn prop_depth(self, column: i64, local: i64) -> i64 {
+        let depth = (2 * local).max(self.footprint.ridge(column));
         match self.name.trim_start_matches('-') {
             "p.redbank" | "p.bluebank" | "p.piston" | "p.marine" | "p.bluecargo" | "p.redcargo"
             | "p.officecargo" | "p.sleeping" | "p.motorway" | "p.tram" | "p.carriage"
@@ -175,7 +186,7 @@ impl<'map> Piece<'map> {
         (base, depth): (&mut RgbaImage, &mut Depth),
         light: Option<&Light>,
     ) {
-        let (x, y) = self.cell.centre();
+        let (x, y) = self.centre();
         let (dx, dy) = offset(self.name, art);
         let left = x + dx;
         let top = y + dy;
@@ -203,7 +214,7 @@ impl<'map> Piece<'map> {
                 continue;
             };
             let along = if mirrored { art.width() - 1 - u } else { u };
-            let distance = self.cell.distance() + self.local_depth(along, v, dy);
+            let distance = self.distance() + self.local_depth(along, v, (dx + i64::from(u), dy));
             let Luma([previous]) = *slot;
             if self.hidden(previous, distance) {
                 continue;

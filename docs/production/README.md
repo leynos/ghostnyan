@@ -20,7 +20,9 @@ inspection steps without a PixelLab account.
    check a vehicle footprint and capture the result for a film.
 5. [Build a large landmark](landmarks.md). Reserve a footprint, attach
    components across storeys and compare a play crop with the plan.
-6. [Animate and film a live order](motion.md). Anchor direction changes,
+6. [Check scale and alignment](qualification.md). Register an incoming
+   object and check its projection across a complete floor.
+7. [Animate and film a live order](motion.md). Anchor direction changes,
    stairs, reactions and their sound cues to a verified replay.
 
 For the complete experiment log, including rejected outputs, observed charges

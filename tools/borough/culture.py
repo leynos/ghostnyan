@@ -20,11 +20,29 @@ def wintergarden():
             (y - 6) / 3.7
         ) ** 2 < 1:
             s.deck(0, "harbour", (x, y, x, y))
-    for x, y in [(-10, 2), (-8, 4), (-9, 6), (10, 4), (8, 6), (10, 8)]:
+    s.deck(0, "harbour", (-8, 7, 9, 9), (-5, 6, -5, 6), (3, 6, 8, 6))
+    s.deck(0, "pier", (-1, 6, 0, 10))
+    for x in (-1, 1):
+        s.mark("-r.filigree", x, 7, 0, 1, 3)
+    for x, y in [(2, 8), (-3, 7), (6, 7), (-9, 3), (9, 5)]:
+        s.mark("glints", x, y)
+        s.mark("d.ice", x, y)
+    for x, y in [
+        (-10, 2),
+        (-8, 4),
+        (-9, 6),
+        (10, 4),
+        (8, 6),
+        (10, 8),
+        (-5, 7),
+        (-2, 9),
+        (3, 8),
+        (6, 9),
+    ]:
         s.mark("p.lilies", x, y)
     for z in range(3):
-        s.wall(z, "glasshouse", -13, -10, 9)
-        s.wall(z, "junglewall", -14, -9, 6, side=True)
+        s.wall(z, "garden", -13, -10, 9)
+        s.wall(z, "garden", -14, -9, 6, side=True)
     s.prop("conservatory", 6, -4, size=(7, 6), height=3, light="warm")
     for x, y in [(-12, -7), (-7, -6), (0, -8), (12, -5), (-9, 9), (13, 9), (-13, 5)]:
         s.prop("anemone", x, y, size=(2, 2), height=3)
@@ -35,15 +53,15 @@ def wintergarden():
         (-6, 6),
         (6, 1),
         (11, 8),
-        (-2, 8),
+        (-2, 6),
         (-12, -4),
-        (0, 9),
+        (2, 6),
         (-4, 0),
     ]:
         s.prop("fern", x, y, light="warm")
     for z in (1, 2):
         for x in (-12, -7, 0, 7, 12):
-            s.prop("leaves" if x % 2 else "staghorn", x, -9, z)
+            s.prop("leaves" if x % 2 else "staghorn", 1 if x == 0 else x, -9, z)
             s.mark("p.vine", x, -8, z)
         s.prop("b.street", 12, 3, z, light="warm")
     s.shelf(1, (-14, -10, 2, -5), (-14, -5, -10, 6), (9, 6, 11, 7))
@@ -66,11 +84,22 @@ def wintergarden():
         s.prop("fernbank" if y % 2 else "shadefern", x, y)
     s.prop("rose", -10, -2, size=(2, 2))
     s.prop("rose", 10, 1, size=(2, 2))
+    for x, y in [
+        (-9, -1),
+        (-10, 1),
+        (-8, 0),
+        (-4, -7),
+        (2, -4),
+        (5, 1),
+        (7, 1),
+        (-4, 1),
+    ]:
+        s.prop("staghorn" if y % 2 else "leaves", x, y)
     s.prop("leaves", -3, -4)
     s.prop("flowerlamp", -5, -2, light="warm")
     s.prop("flowerlamp", 3, 1, light="warm")
     for z in (1, 2):
-        s.prop("rose", -13, 4, z, (2, 2))
+        s.prop("rose", -13, 3, z, (2, 2))
         s.prop("orchid", 13, -3, z, (2, 2))
         s.prop("flowerlamp", -13, 7, z, light="warm")
     s.mark("d.ice", 0, 2)
@@ -98,13 +127,14 @@ def museum():
     s.deck(1, "veined", (-14, -10, 14, -7), (-14, -6, -10, 9), (7, -6, 14, 9))
     s.deck(1, "checker", (-9, 6, 8, 8), (-4, 4, 3, 5))
     s.deck(2, "limestone", (-14, -10, 14, -7), (-14, -6, -10, 6), (10, -6, 14, 6))
-    s.deck(2, "grating", (-7, -7, -6, -2), (5, -7, 6, -2), (-6, -3, 5, -2))
-    s.deck(1, "veined", (6, -3, 6, -1))
+    s.deck(2, "grating", (-7, -7, -6, -4), (5, -7, 6, -4), (-6, -5, 5, -4))
+    s.deck(1, "veined", (6, -2, 6, -1))
+    s.cut(1, (2, 4, 3, 5))
     s.cut(1, (6, 0, 8, 4))
     s.flights(((7, 4), (-10, 1)), ((11, -2), (-12, -6)))
     for z in range(3):
-        s.wall(z, "museum", -14, -10, 9)
-        s.wall(z, "cathedral", -14, -9, 6, side=True)
+        s.wall(z, "exhibit", -14, -10, 9)
+        s.wall(z, "exhibit", -14, -9, 6, side=True)
     for x in (6, 8):
         s.solid(0, (x, 0, x, 3))
         s.openings.add((x, -1, 1))
@@ -125,7 +155,7 @@ def museum():
             s.prop("alabaster", x, -9, z, light="warm")
         s.prop("case", 0, -8, z)
     s.shelf(1, (-14, -10, 14, -7), (7, -6, 14, -4))
-    s.shelf(2, (-14, -10, -10, -7), (5, -7, 6, -2))
+    s.shelf(2, (-14, -10, -10, -7), (5, -7, 6, -4))
     s.piers(0, "alabaster", (-11, -4), (12, -4))
     for x in (-12, 12):
         s.prop("case", x, -6, light="warm")
@@ -170,21 +200,22 @@ def palace():
     s.deck(2, "maple", (1, -7, 6, -7))
     s.flights(((10, 2), (-10, 2)), ((-12, -2), (12, -7)))
     s.prop("palace", 2, -5, size=(9, 3), height=3)
-    s.mark("d.footlights", 2, -3)
+    s.mark("d.warm", 2, -3)
     for z in range(3):
-        s.wall(z, "scarletwall", -14, -10, 9)
-        s.wall(z, "prudence", -14, -9, 6, side=True)
-    for x in (-10, -6, 0, 5, 9):
-        for y in (0, 9):
-            if (x, y) not in [(0, 0), (5, 0), (9, 0)]:
-                s.prop("rack" if y == 9 else "seats", x, y, size=(3, 2))
-    for x in (-6, 8):
-        s.prop("rack", x, 4, size=(3, 2))
-    s.prop("candy", -8, -6, size=(3, 2), light="warm")
+        s.wall(z, "boxes", -14, -10, 9)
+        s.wall(z, "boxes", -14, -9, 6, side=True)
+    for x in (-10, -7, 5, 8):
+        s.prop("seats", x, 0, size=(3, 2))
+    for x in (-7, 7):
+        for y in (2, 4, 6):
+            s.prop("rack", x, y, size=(3, 2))
+    for x in (-10, -7, -4, 2, 5, 8):
+        s.prop("rack", x, 9, size=(3, 2))
+    s.prop("candy", -8, -9, size=(3, 2), light="warm")
     s.prop("beamer", -11, 5, 1, light="ice")
     s.mark("p.beam", -11, 5, 1)
     for z in (1, 2):
-        for x in (-8, -4, 0, 4, 8):
+        for x in (-8, -5, -1, 2, 6, 9):
             s.prop("rack", x, 9, z, (3, 2))
         s.prop("service", -13, -8, z)
     s.shelf(
@@ -194,10 +225,10 @@ def palace():
     s.piers(0, "alabaster", (-11, 2), (-11, 5), (11, -4))
     s.prop("ticketwindow", 12, 5, size=(2, 2), light="warm")
     s.prop("ticketwindow", -11, -7, 1, (2, 2), light="warm")
-    for x in (-8, 6):
-        s.prop("aisle", x, 2, light="warm")
+    for x in (-9, 9):
+        s.prop("aisle", x, 4, light="warm")
         s.prop("aisle", x, -9, 1, light="warm")
-        s.prop("candy", x, -9, 2, (2, 1))
+        s.prop("candy", x, -9, 2, (2, 2))
     s.prop("sweets", -12, 5, 2)
     s.mark("d.ice", 1, -3)
     s.prop("cinemaarch", -12, -2, size=(2, 1), light="warm")

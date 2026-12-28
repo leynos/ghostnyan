@@ -36,6 +36,10 @@ def baths():
     for y in (-3, 5):
         s.prop("poolladder", -7, y, 1)
         s.openings.add((-7, y, 1))
+    for i, (x, y) in enumerate(
+        [(-7, -4), (-6, -3), (-7, 2), (-6, 6), (6, 1), (6, 3), (5, 7), (-4, -6)]
+    ):
+        s.mark(f"d.{('fracture', 'water', 'splashes')[i % 3]}{i % 4}", x, y)
     s.mark("litter", -5, 1)
     s.mark("litter", 1, 7)
     s.prop("caskets", 5, 8)
@@ -47,10 +51,10 @@ def baths():
         s.prop("gearbox", 10, y, light="warm")
         s.prop("benchbank", -11, y + 1, 1, (4, 2))
     for z in range(3):
-        s.wall(z, "cathedral", -14, -10, 9)
-        s.wall(z, "arch", -14, -10, 3, side=True)
+        s.wall(z, "lido", -14, -10, 9)
+        s.wall(z, "lido", -14, -10, 3, side=True)
         s.wall(z, "lavatory", -14, -1, 1, side=True)
-        s.wall(z, "arch", -14, 2, 2, side=True)
+        s.wall(z, "lido", -14, 2, 2, side=True)
     for x in (-13, -8, -1, 6, 12):
         s.prop("alabaster", x, -9, 2)
     s.shelf(1, (-14, -10, -7, 8), (-7, -10, 3, -6), (7, -2, 12, 0))
@@ -64,7 +68,7 @@ def baths():
     for y in (-4, 1, 6):
         s.mark("d.warm", -6, y)
         s.mark("d.ice", 3, y + 1)
-    s.prop("tilesink", -11, 4, 1, (3, 1))
+    s.prop("tilesink", -11, 4, 1, (2, 2))
     for x in (-9, -3, 2):
         s.prop("poolbench", x, -8, 2, (3, 1))
         s.prop("bathbanner", x, -9, 1, light="warm")
@@ -88,20 +92,20 @@ def soundcheck():
     s = Site(8, "asphalt", "girder", "night")
     s.deck(0, "slab", (-13, -6, -7, 6), (3, -1, 13, 9))
     s.deck(1, "tread", (-14, -10, 14, -7), (-14, -6, -10, 9), (10, -6, 14, -2))
-    s.terrace("tread", (-2, -8, 6, -3), "tags", "theatreback", "wildstyle")
+    s.terrace("tread", (-5, -8, 3, -3), "tags", "theatreback", "wildstyle")
     s.deck(1, "grating", (-10, 5, 0, 6), (-4, -7, -3, 6))
     s.deck(2, "grating", (-13, -10, 14, -7), (-13, -6, -10, 9), (12, -6, 14, 2))
-    s.deck(2, "tread", (-14, -10, -8, -7))
+    s.deck(2, "tread", (-14, -10, -8, -7), (-9, 5, -3, 7), (8, -7, 11, -5))
     s.flights(((2, 2), (-11, 5)), ((-12, -2), (12, -6)))
-    s.prop("bandstand", 2, -5, 1, (7, 4), height=3, light="neon")
-    for x in (-2, 6):
+    s.prop("bandstand", -1, -6, 1, (7, 6), height=3, light="neon")
+    for x in (-5, 3):
         s.prop("stack", x, -3, 1, light="neon")
     s.prop("quarterpipe", -9, -4, size=(4, 4), height=3)
     s.prop("decker", -10, 0, size=(4, 4), height=3)
     s.prop("kicker", -9, 4, size=(3, 2))
     s.prop("tag", -5, -1, size=(3, 1))
     s.prop("b.street", -13, 8, light="warm")
-    s.piers(0, "iron", (-4, -4))
+    s.piers(0, "iron", (-3, 1))
     s.prop("deckrail", -9, 8, size=(2, 2))
     s.prop("rockbin", -5, 6)
     s.prop("service", -12, 6)
@@ -120,7 +124,7 @@ def soundcheck():
         (7, 6, 9),
     ]:
         s.solid(0, (x, y, u, y), 1)
-    s.mark("d.footlights", 2, -3, 1)
+    s.mark("d.footlights", -1, -3, 1)
     s.mark("d.neon", -1, 4)
     s.mark("d.warm", 1, 2)
     s.mark("d.warm", 3, 2)
@@ -130,11 +134,11 @@ def soundcheck():
     for x in (-10, -5):
         s.prop("iron", x, -9, height=3)
         s.prop("iron", x, -9, 1, height=3)
-    s.wall(2, "theatreback", -12, -10, 2)
+    s.wall(2, "venue", -12, -10, 2)
     s.shelf(1, (-14, -10, -10, 2), (-10, -10, 14, -7))
     s.shelf(2, (-14, -10, -10, -2), (-14, -1, -12, 4))
     s.prop("spotlight", 8, -4, size=(2, 2), height=3, light="neon")
-    s.prop("spotlight", -5, -4, size=(2, 2), height=3, light="neon")
+    s.prop("spotlight", -6, -4, size=(2, 2), height=3, light="neon")
     s.prop("stagekey", 8, -8, 2, (3, 2), light="neon")
     s.prop("stack", 10, -8, 2)
     s.prop("stack", 4, -8, 2)
@@ -143,7 +147,7 @@ def soundcheck():
     s.mark("d.neon", 9, 3)
     s.mark("d.ice", 5, 1)
     s.mark("d.neon", -5, 2)
-    s.prop("ampbay", 1, -8, 2, (2, 1), light="neon")
+    s.prop("ampbay", -6, -8, 2, (2, 1), light="neon")
     s.prop("rockbin", -7, -8, 1, (3, 1))
     s.prop("actionbike", 12, 0, size=(2, 1))
     s.shelf(1, (-14, 1, -10, 5), (-11, 5, -8, 6))
@@ -152,7 +156,7 @@ def soundcheck():
         s.prop("backline", x, y, 2, (2, 1), light="neon")
     for x, y, z in [(-12, 6, 2), (-13, -5, 1)]:
         s.prop("vert", x, y, z, (1, 3))
-    s.prop("mixdesk", -2, -8, 2, (3, 1), light="neon")
+    s.prop("mixdesk", -11, -8, 2, (3, 1), light="neon")
     return s
 
 
@@ -172,7 +176,7 @@ def pavilion():
     )
     s.cut(2, (3, -7, 11, -7))
     s.deck(2, "sandstone", (3, -7, 4, -7))
-    s.flights(((7, 6), (-12, 3)), ((-11, -2), (13, -6)))
+    s.flights(((7, 6), (-12, 6)), ((-11, -2), (13, -6)))
     s.mark("d.bronze", 7, -3, 1)
     s.prop("bellmetal", 7, -3, 1, (3, 3), height=3, light="warm")
     s.mark("p.pagodaroof", 7, -3, 1)
@@ -197,21 +201,21 @@ def pavilion():
     s.prop("caskets", 2, 3)
     s.fence(0, -9, 5, 2, side=True)
     s.fence(0, -8, 2, 3)
-    for x, y in [(-12, 7), (13, 7), (-1, 9), (-6, 10), (13, 1)]:
+    for x, y in [(-13, 9), (13, 7), (-1, 9), (-6, 10), (13, 1)]:
         s.prop("fir", x, y, size=(2, 2))
     for z in (1, 2):
-        s.wall(z, "monolith", -12, -10, 5)
-        s.wall(z, "floral", 3, -10, 3)
+        s.wall(z, "pavilion", -12, -10, 5)
+        s.wall(z, "pavilion", 3, -10, 3)
         for x in (-11, -5, 1, 7, 12):
             s.prop("lantern", x, -9, z, light="warm")
     s.shelf(1, (-13, -10, -9, -8), (5, -10, 13, -8))
     s.shelf(2, (-13, -10, -9, -3))
-    for x, y in [(-8, 9), (13, 10), (13, -4)]:
+    for x, y in [(3, 10), (13, 10), (13, -4)]:
         s.prop("pine", x, y, size=(2, 2), height=3)
     for x, y in [(-7, 7), (-5, 6), (-3, 8), (11, 7), (11, 4)]:
         s.prop("hedge", x, y, size=(2, 2))
     for z in (1, 2):
-        s.prop("pine", -10, 6, z, (2, 2))
+        s.prop("pine", -10, 2 if z == 1 else 6, z, (2, 2))
         s.prop("hedge", 13, 3, z, (2, 2))
     s.mark("d.warm", 8, 0, 1)
     s.mark("d.warm", 7, -3, 1)
@@ -219,7 +223,7 @@ def pavilion():
     s.mark("d.ice", -4, 3)
     s.mark("d.ice", -5, -1)
     s.mark("smoke", -2, -7)
-    s.prop("cove", -12, 6, 1)
+    s.prop("cove", -13, 4, 1)
     s.prop("ritual", 7, -6, 1, (3, 1), light="warm")
     s.prop("coaches", -4, -2, size=(2, 1))
     for x in (-7, 8):

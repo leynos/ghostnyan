@@ -24,6 +24,18 @@ def parapet(style):
     metal = {"night": "#8c94a9", "brass": "#ffcd77", "mesh": "#878997"}.get(
         style, "#eed897"
     )
+    if style == "filigree":
+        for x in (15, 41):
+            pen.line((x, 6, x, 59), "#0c1522", 5)
+            pen.line((x + 1, 9, x + 1, 59), "#6e8e86", 1)
+            for y in (8, 31):
+                pen.ellipse((x - 11, y, x + 11, y + 22), outline="#151825", width=5)
+                pen.ellipse((x - 10, y, x + 10, y + 20), outline="#708b7d", width=1)
+            pen.polygon(
+                [(x, 18), (x - 5, 28), (x, 36), (x + 5, 28)], "#534d38", "#be9655"
+            )
+        pen.line((29, 4, 29, 58), "#112032", 5)
+        pen.line((29, 5, 29, 58), "#977b55", 1)
     if style == "mesh":
         for x in range(-130, 196, 7):
             for side in (-1, 1):
@@ -151,7 +163,7 @@ def reflection(colour):
 
 def build(output):
     """Export the modular trim and decals, e.g. r.mesh.png for one fence bay."""
-    for style in ("night", "stone", "glass", "brass", "mesh"):
+    for style in ("night", "stone", "glass", "brass", "mesh", "filigree"):
         parapet(style).save(output / f"r.{style}.png")
     for style in ("white", "plinth", "girder", "signal"):
         lip(style).save(output / f"e.{style}.png")

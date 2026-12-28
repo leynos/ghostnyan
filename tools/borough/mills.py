@@ -19,10 +19,10 @@ def gasworks():
         s.deck(z, "grating", (-2, -8, 3, -7), (-3, 0, 10, 1))
     s.flights(((7, 6), (-2, 1)), ((11, -2), (-13, -2)))
     s.prop("gasholder", -7, -3, size=(8, 8), height=3, light="warm")
-    s.wall(0, "arch", 3, -10, 4)
-    s.wall(1, "arch", 3, -10, 4)
-    s.wall(2, "power", 3, -10, 4)
-    for x, y in [(5, -5), (11, -6), (11, 4)]:
+    s.wall(0, "gas", 3, -10, 4)
+    s.wall(1, "gas", 3, -10, 4)
+    s.wall(2, "gas", 3, -10, 4)
+    for x, y in [(5, -6), (10, -4), (11, 5)]:
         s.prop("sphere", x, y, size=(3, 3), height=3, light="warm")
     for x in (5, 9):
         s.prop("verticaltank", x, -4, 1, (2, 2))
@@ -37,20 +37,19 @@ def gasworks():
     s.shelf(1, (-12, 0, -3, 4), (-3, 0, 3, 0))
     for x, y in [(-12, 1), (-8, 3), (-4, 2), (-1, 0)]:
         s.mark("d.warm", x, y, 1)
-    s.wall(0, "arch", 8, -6, 2, side=True)
+    s.wall(0, "gas", 8, -6, 2, side=True)
     s.solid(0, (8, -6, 8, -2), 3)
     s.prop("redboiler", 12, 0, size=(3, 3), height=3, light="cinder")
     s.prop("valvebank", -6, 7, size=(2, 2), light="warm")
-    s.prop("valvebank", 9, 5, 1, (2, 2))
+    s.prop("valvebank", 9, 4, 1, (2, 2))
     s.prop("workbench", 12, 0, 2, (3, 2), light="warm")
     s.prop("pipeelbow", 5, 5)
-    s.prop("pipeelbow", 12, 6)
     s.piers(0, "iron", (-12, -3), (-8, -8), (4, 1), (9, -1))
     s.mark("d.ice", -6, 0)
     s.mark("d.warm", -1, 2)
     overhang = [(5, -3), (5, -2), (9, -2), (9, -3)]
-    chain(s, "pipe", 1, overhang)
-    s.prop("gasrail", 5, -6, 1, (3, 1), light="warm")
+    chain(s, "pipe", 1, overhang, manifold=True)
+    s.prop("gasrail", 6, -7, 1, (3, 1), light="warm")
     s.prop("airlock", 12, 4, 1, (2, 1), light="warm")
     s.prop("airlock", -13, -7, 2, (1, 1), light="cinder")
     s.prop("furnacebank", 12, -8, 2, (3, 2), light="cinder")
@@ -69,15 +68,16 @@ def scrapyard():
     s.deck(0, "slab", (-10, -7, 14, 8))
     s.deck(0, "rust", (-13, -9, -8, 10), (6, -10, 13, -2))
     s.deck(1, "grating", (-14, -10, 14, -7), (-14, -6, -11, 9), (11, -6, 14, 8))
-    s.deck(1, "tread", (-10, 5, -7, 9), (6, -6, 11, -4), (-6, -7, -5, -3))
+    s.deck(1, "tread", (-10, 5, -7, 9), (9, -6, 11, -4))
     s.deck(2, "rust", (-14, -10, 14, -7), (-14, -6, -12, 8), (10, -6, 14, 7))
     s.deck(2, "tread", (-11, 7, 10, 8))
+    s.cut(1, (11, -2, 11, 3))
     s.flights(((9, 1), (-11, 8)), ((-12, -2), (12, -6)))
-    s.wall(0, "loading", -13, -10, 9)
-    s.wall(1, "stackroom", -13, -10, 9)
+    s.wall(0, "scrapyard", -13, -10, 9)
+    s.wall(1, "scrapyard", -13, -10, 9)
     s.fence(0, -14, -9, 18, side=True)
-    s.prop("grapple", -8, -4, size=(5, 4), height=3, light="warm")
-    s.prop("grapple", 4, -7, size=(4, 4), height=3, light="warm")
+    s.prop("grapple", -7, -4, size=(5, 4), height=3, light="warm")
+    s.prop("grapple", 5, -3, size=(4, 4), height=3, light="warm")
     s.prop("crusher", 13, -3, size=(4, 4), height=3, light="warm")
     s.mark("d.hatch", 5, 6, 0, 5)
     chain(
@@ -103,20 +103,20 @@ def scrapyard():
     for x in (11, 13):
         for y in (4, 6, 9):
             s.prop("compactor", x, y, size=(2, 2))
-    for y in (-6, -2, 3, 7):
+    for y in (-6, -2, 2):
         s.prop("wreck", -12, y, size=(2, 3))
     for z in (1, 2):
         for x in (-13, 13):
             s.prop("service", x, 0, z)
         s.prop("compactor", 10, -8, z, (2, 2))
-    s.shelf(1, (-14, -10, -1, -7), (-11, 6, -7, 9), (-13, 4, -11, 6))
+    s.shelf(1, (-14, -10, -1, -7), (-11, 6, -7, 9), (-13, 5, -11, 6))
     s.shelf(2, (-14, -10, -12, 4), (8, -10, 14, -7))
     s.piers(0, "iron", (-11, 6), (-8, 5), (-9, -8), (8, -8))
     s.prop("conveyorbox", -6, 2)
     s.prop("locker", 8, 9)
-    s.prop("wreck", -8, 7, 1, (3, 2))
+    s.prop("wreck", -9, 6, 1, (3, 2))
     s.prop("workbench", -8, -9, 2, (3, 1), light="warm")
-    s.prop("crucible", 12, -3, 1, (2, 2))
+    s.prop("crucible", 13, 8, 1, (2, 2))
     for x, y in [(-8, -1), (-4, 2), (6, 0), (6, 6)]:
         s.mark("d.cinder", x, y)
     for z in (1, 2):
@@ -126,7 +126,7 @@ def scrapyard():
     s.prop("crushed", 4, 9, size=(2, 2))
     s.prop("sandbag", -7, -9, size=(3, 1))
     s.prop("crushercab", 4, -8, 2, (3, 2), light="warm")
-    for x, y, z in [(-12, 3, 2), (-12, 6, 2), (11, 3, 2), (-6, -8, 1), (12, 8, 1)]:
+    for x, y, z in [(-12, 3, 2), (-12, 6, 2), (11, 3, 2), (-6, -8, 1), (7, -8, 1)]:
         s.prop("steelbale", x, y, z, (2, 2))
     for x, y, z in [(-10, -9, 2), (8, -9, 2), (12, 3, 1), (-12, 0, 1)]:
         s.prop("wheelstack", x, y, z)
@@ -146,8 +146,8 @@ def foundry():
     s.deck(2, "rust", (-11, -8, -8, 7), (-7, 3, 8, 4))
     s.flights(((-8, 3), (10, 4)), ((11, -2), (-12, -6)))
     for z in (0, 1):
-        s.wall(z, "oven", -14, -10, 9)
-        s.wall(z, "stackroom", -14, -9, 6, side=True)
+        s.wall(z, "forge", -14, -10, 9)
+        s.wall(z, "forge", -14, -9, 6, side=True)
     for x in (-4, 3):
         s.prop("crossbeam", x, -8, size=(7, 1), height=3, light="warm")
     s.solid(0, (0, -6, 3, -3), 3)
@@ -201,7 +201,7 @@ def oilfield():
     s.deck(1, "grating", (-11, 6, 8, 7), (-7, 4, -6, 5), (3, -8, 6, -5))
     s.deck(2, "tread", (-14, -10, 14, -7), (9, -6, 14, 10), (-14, -6, -12, 7))
     s.deck(2, "grating", (-11, 7, 9, 8))
-    s.flights(((7, 4), (-13, 6)), ((11, -2), (-12, -6)))
+    s.flights(((7, 4), (-13, 6)), ((13, -2), (-12, -6)))
     s.prop("rig", -6, -4, size=(6, 5), height=3, light="warm")
     s.prop("rig", -10, 3, size=(5, 4), height=3, light="warm")
     s.prop("flare", 0, -7, size=(2, 2), height=3, light="cinder")
@@ -218,19 +218,19 @@ def oilfield():
     for x, y in [(-12, -7), (-9, 6), (-4, 6), (13, 4)]:
         s.prop("barrel", x, y, size=(2, 2))
     for z in (1, 2):
-        s.wall(z, "duct", 8, -10, 2)
+        s.wall(z, "oilfield", 8, -10, 2)
         s.prop("service", 10, 2, z)
-        s.prop("verticaltank", 12, 6, z, (2, 2))
+        s.prop("verticaltank", 12, 6 if z == 1 else 9, z, (2, 2))
     s.prop("station", 11, 1, size=(3, 3), height=3, light="warm")
-    s.shelf(1, (-14, -10, -9, -8), (7, -8, 14, -8), (-14, 1, -13, 5))
+    s.shelf(1, (-14, -10, -11, -8), (7, -8, 14, -8), (-14, 1, -13, 5))
     s.shelf(2, (7, -10, 14, -7), (-14, -10, -12, 3))
     s.piers(0, "iron", (-11, -8), (-4, -8), (7, -3), (14, -4))
-    s.wall(0, "loading", 9, -1, 2)
+    s.wall(0, "oilfield", 9, -1, 2)
     s.solid(0, (9, -1, 14, -1), 3)
     s.prop("workbench", 10, 3, size=(3, 1), light="warm")
     s.prop("pipeelbow", -6, -1, light="warm")
     s.prop("valvebank", 12, 7, size=(2, 2))
-    s.prop("valvebank", 10, -4, 1, (2, 1))
+    s.prop("valvebank", 9, -4, 1, (2, 1))
     s.prop("pipeelbow", 9, -8, 2)
     s.mark("d.cinder", -3, -4)
     s.mark("d.ice", -8, 3)
