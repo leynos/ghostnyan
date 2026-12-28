@@ -98,3 +98,45 @@ clips and clips longer than 5,400 ticks or 16 KiB of input. They replay the
 decisions before reporting success. Discard partial output if either programme
 fails. Footfalls and impacts are recorded against the frame on which they
 occur, including turns spent lining up a shot.
+
+## Edit Still Here
+
+Build the release example as above. From the main checkout, run the following
+commands to make a 56-second film at 1,920 by 1,080 with stereo audio and
+optional English subtitles. The tests use the built game and the same encoder.
+
+```sh
+git scratch create active rushes --purpose "Inspect operation footage"
+out=../ghostnyan.scratch/active/rushes
+uv run tools/preview/test_dispatch.py
+uv run tools/preview/dispatch.py "$out"
+```
+
+Open `still-here.mp4`. The directory also contains an English subtitle file
+(`.srt`), a still for the cover (`.jpg`) and the stereo mix (`.wav`). Allow a
+gigabyte of free space. The script uses local takes, including nine original
+Fish Audio radio lines and the earlier sign-off. It neither synthesizes new
+speech nor publishes the result.
+
+The squad in the tenement plays one continuous winning game. The edit cuts
+between that game, a separate look at the floors and the opening positions of
+other operations. The closing sheet uses all 29 opening cameras. The ink
+panels, portraits and close-ups belong to the edit. The command costs, routes,
+health bars, interrupts, hit flashes and outcome come from the game.
+
+1. Inspect the clock in the recording directory under `camera/`. A change to
+   the executable, input bytes, seed or operation selects a fresh recording.
+   Each new take must finish the replay before it can enter the cache. If a
+   digest changes, move that take aside and inspect it before recording again.
+2. In [the edit](../../tools/preview/night/edit.py), choose the first frame to
+   include and the first to leave out. The camera and output clocks both run at
+   30 Hz. A longer output interval repeats source frames. Put the cue on the
+   **first** presentation of the event. A shot can otherwise be heard after the
+   target has already flinched.
+3. Check the first, middle and last frame of each crop. During a descent the
+   ground moves as well as the figure. Leave room for the last boot below a
+   railing and keep the corner caption away from the feet.
+4. Listen to the beginning, middle and end. Renumber the audio samples after
+   loudness normalization and before adding the radio delay. An earlier cut
+   lost the voice and music together while the independently mixed effects kept
+   playing. The audio test isolates the voice and checks every line.
