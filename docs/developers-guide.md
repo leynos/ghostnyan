@@ -399,6 +399,21 @@ deployment button, tactical header and turn controls. If those move, check the
 captured page before adjusting the probe. Ordinary Rust tests need none of the
 display tools.
 
+The first launch advertises the default WSLg Wayland socket and the private X11
+display. The socket does not exist inside the test directory. A game that still
+takes the native Wayland path will exit before the warning. The second launch
+provides only X11. Both runs click the campaign and deployment buttons.
+
+The [display investigation](debugging/debugging-plan-2026-12-28-deployment.md)
+explains the failure. The Linux window adapter supplies the display test with a
+reader from `mockable::DefaultEnv`. The window selects X11 when it sees
+`WSL_DISTRO_NAME` or `WSL_INTEROP`, a non-empty `DISPLAY` and the standard
+`wayland-0` name or its absolute WSLg path. A custom compositor name or
+inherited `WAYLAND_SOCKET` keeps the normal winit selection. The choice is
+local to the event loop.
+[Issue 28](https://github.com/leynos/ghostnyan/issues/28) tracks the conditions
+for retiring this preference.
+
 The [window orders](../tests/campaign.orders) express two winning routes from
 the Rush policy as native 1440 × 980 clicks. The first run turns off flashes,
 enables reduced motion, opens and cancels a turn, switches aim twice, drags the

@@ -3099,6 +3099,7 @@ dependencies = [
  "dirs",
  "image",
  "insta",
+ "mockable",
  "num-traits",
  "pixels",
  "proptest",
@@ -4309,6 +4310,15 @@ dependencies = [
  "log",
  "wasi",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "mockable"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "696033a748f67c97f2169b29b428fbab0d12317707cede1ca62fcb786e80b7fe"
+dependencies = [
+ "tracing",
 ]
 
 [[package]]

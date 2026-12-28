@@ -282,6 +282,58 @@ pub(crate) fn show(scene: Presentation) -> Result<()> {
         next: Instant::now(),
         paused: false,
     };
-    EventLoop::new()?.run_app(&mut viewer)?;
+    let mut desktop = EventLoop::builder();
+    #[cfg(target_os = "linux")]
+    if wslg_prefers_x11(|key| mockable::Env::string(&mockable::DefaultEnv, key)) {
+        use winit::platform::x11::EventLoopBuilderExtX11;
+
+        desktop.with_x11();
+    }
+    desktop.build()?.run_app(&mut viewer)?;
     viewer.error.map_or(Ok(()), Err)
+}
+
+/// `XWayland` avoids a reported Weston crash with native windows on `WSLg` (#28).
+#[cfg(target_os = "linux")]
+fn wslg_prefers_x11(read: impl Fn(&str) -> Option<String>) -> bool {
+    let present = |key| read(key).is_some_and(|value| !value.is_empty());
+    let under_wsl = present("WSL_DISTRO_NAME") || present("WSL_INTEROP");
+    let default_wayland = matches!(
+        read("WAYLAND_DISPLAY").as_deref(),
+        Some("wayland-0" | "/mnt/wslg/runtime-dir/wayland-0")
+    );
+    under_wsl && default_wayland && present("DISPLAY") && !present("WAYLAND_SOCKET")
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    //! Preserve explicit connections and ordinary Linux desktops.
+
+    use rstest::rstest;
+
+    use super::wslg_prefers_x11;
+
+    #[rstest]
+    #[case::default_displays(&[], true)]
+    #[case::absolute_socket(&[("WAYLAND_DISPLAY", "/mnt/wslg/runtime-dir/wayland-0")], true)]
+    #[case::interop_only(&[("WSL_DISTRO_NAME", ""), ("WSL_INTEROP", "/run/WSL/1_interop")], true)]
+    #[case::ordinary_linux(&[("WSL_DISTRO_NAME", "")], false)]
+    #[case::no_x_server(&[("DISPLAY", "")], false)]
+    #[case::custom_compositor(&[("WAYLAND_DISPLAY", "nested")], false)]
+    #[case::inherited_socket(&[("WAYLAND_SOCKET", "7")], false)]
+    #[case::x11_only(&[("WAYLAND_DISPLAY", "")], false)]
+    fn display_selection(#[case] overrides: &[(&str, &str)], #[case] expected: bool) {
+        let defaults = [
+            ("WSL_DISTRO_NAME", "Fedora"),
+            ("DISPLAY", ":0"),
+            ("WAYLAND_DISPLAY", "wayland-0"),
+        ];
+        let actual = wslg_prefers_x11(|key| {
+            overrides
+                .iter()
+                .chain(&defaults)
+                .find_map(|&(name, value)| (name == key).then(|| value.into()))
+        });
+        assert_eq!(actual, expected, "WSLg display choice with {overrides:?}");
+    }
 }
