@@ -9,6 +9,7 @@ pub(super) mod capture;
 mod combat;
 mod controls;
 mod district;
+mod embedded;
 mod feedback;
 mod hud;
 pub(super) mod matches;

@@ -194,14 +194,17 @@ ELF dependencies for an unexpected reference to a distribution's `libbz2`.
 Windows uses MSVC and the portable evaluator. The ordinary versioned release
 workflow is independent.
 
-Each job tests the two campaign journeys, replays an extraction and compares
-the outcomes of all 783 pilot games with the reviewed reference. The digest
-covers the ordered JSON list of stage, seed, plan, pack and result, encoded
-with sorted keys and compact separators. A change to even one result needs
-investigation. Collect the four native executables and their checksums only
-from a successful run at the reviewed source. Check the ELF or PE machine
-identifier and executable checksum locally. Verify that the branch, stack tip
-and tag name the same source before attaching the files to the GitHub
+Each job tests the two campaign journeys and five text cases, compares the
+inference trace, replays an extraction and compares the outcomes of all 783
+pilot games with the reviewed reference. The digest covers the ordered JSON
+list of stage, seed, plan, pack and result, encoded with sorted keys and
+compact separators. A change to even one result needs investigation. On
+interactive Windows runners, launch the game from an unrelated directory, check
+for a responsive campaign window and request a normal close. The log reports
+when a desktop is unavailable. Collect the four native executables and their
+checksums only from a successful run at the reviewed source. Check the ELF or
+PE machine identifier and executable checksum locally. Verify that the branch,
+stack tip and tag name the same source before attaching the files to the GitHub
 prerelease. Re-download the published files and check them again.
 
 ## Spelling policy
@@ -567,6 +570,15 @@ short radio takes using one voice and a calm delivery. Keeping the selected
 source takes makes it possible to rebuild the film without repeating stochastic
 generation or retaining service URLs.
 
+Before checking in a voice MP3, follow the
+[voice export procedure](../.agents/skills/fish-audio-game-voice/references/export.md).
+The game embeds six takes, including the film's last reply. A provider
+download can carry multiple ID3 headers with job identifiers. Keep the
+downloaded copy in scratch. Check that the exported stream has the same timing
+and decoded samples. Run `uv run --script tools/preview/test_dispatch.py` to
+check that the campaign and film speech files start with an MPEG audio frame
+and that the radio cues still play in the mix.
+
 ## Playable operations
 
 Start with [ADR 0001](adrs/adr-0001-operation-geometry.md) and the
@@ -809,6 +821,18 @@ the section diff before copying the replacement into
 `examples/tenement/play/sections`. Run `python tools/test_sculpt.py` in the
 same environment to check the embedded result against all 29 recipes. External
 edits to a VOX file do not flow back into the recipes.
+
+Keep one blank line between operations. Use
+[`play::embedded::sections`](../examples/tenement/play/embedded.rs) in the
+district loader and any test that inspects generated maps. It borrows the
+checked-in text or converts Windows line endings once when first needed. This
+keeps the grid offsets and the borrowed stamp names valid across all missions.
+The film recorder uses the same conversion on its reference inference trace.
+Only a carriage return followed by a line feed becomes a single line feed.
+Spaces, lone carriage returns and the final newline still affect the trace. Run
+`cargo test --locked --lib play::embedded` for the text cases and
+`cargo run --locked --release --example tenement -- trace` to compare an actual
+battle with the recorded bytes.
 
 Each section has three groups of 21 rows and 29 columns followed by a list of
 stamps. Dashes mean void or water. Dots are floors. Capital S and H mark the

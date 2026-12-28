@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  SOURCE: b4faf05199bbcc9fe3e2dc6827ef08cbbc2e4efd
+  SOURCE: e774ce8a704c50f77ade25f6c2b9a6644e7df83a
   CARGO_BUILD_JOBS: '3'
   # Use bzip2-sys's bundled codec across distributions with different sonames.
   BZIP2_NO_PKG_CONFIG: '1'
@@ -76,8 +76,11 @@ jobs:
         run: |
           cargo test --locked --release --lib -- play::campaign::tests::journey | tee journey.log
           grep -F '2 passed; 0 failed' journey.log
+          cargo test --locked --release --lib -- play::embedded::tests | tee checkout.log
+          grep -F '5 passed; 0 failed' checkout.log
           driver="target/release/examples/tenement$EXT"
           "$driver" replay-check
+          "$driver" trace
           "$driver" city-check 1 0 < tools/preview/night/tenement.inputs 2>&1 | tee night.log
           grep -F '2634 verified 25 decisions Won' night.log
           "$driver" trial-series pilot > pilot.json
@@ -96,6 +99,42 @@ jobs:
           if len(rows) != 783 or digest != "fad1dd9393e198fcff411a09e17675dfdc6cc422cb4d114410a7b5b9aa9aa34f":
               raise SystemExit("Pilot outcomes differ from the reviewed campaign")
           PY
+      - name: Open the campaign on interactive Windows runners
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not [Environment]::UserInteractive) {
+              Write-Output 'The runner has no interactive Windows desktop.'
+              exit 0
+          }
+          $exe = (Resolve-Path 'target/release/ghostnyan.exe').Path
+          $game = Start-Process -FilePath $exe -WorkingDirectory $env:RUNNER_TEMP -PassThru -NoNewWindow
+          try {
+              $limit = [DateTime]::UtcNow.AddSeconds(30)
+              do {
+                  if ($game.WaitForExit(250)) {
+                      throw "The game exited during launch with code $($game.ExitCode)."
+                  }
+                  $game.Refresh()
+                  if ([DateTime]::UtcNow -gt $limit) {
+                      throw 'The Ghost Nyan window did not open within 30 seconds.'
+                  }
+              } until ($game.MainWindowTitle -eq 'Ghost Nyan')
+              if ($game.WaitForExit(3000) -or -not $game.Responding) {
+                  throw 'The game stopped responding on its opening screen.'
+              }
+              if (-not $game.CloseMainWindow() -or -not $game.WaitForExit(10000) -or $game.ExitCode -ne 0) {
+                  throw 'The window failed to close normally.'
+              }
+              Write-Output 'The campaign window opened, responded and closed cleanly.'
+          } finally {
+              if (-not $game.HasExited) {
+                  $game.Kill()
+                  $game.WaitForExit(5000) | Out-Null
+              }
+              $game.Dispose()
+          }
       - name: Package only the playable executable
         run: |
           mkdir dist

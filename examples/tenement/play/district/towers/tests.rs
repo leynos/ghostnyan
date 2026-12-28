@@ -1,14 +1,12 @@
 //! A landmark has a unique venue, mass, and usable neighbouring floor space.
 use super::*;
+use crate::play::embedded::sections;
 
 #[rstest::rstest]
 #[case(".", "missing deployment")]
 #[case("2", "duplicate post")]
 fn deployment_numbers_are_mandatory(#[case] edit: &str, #[case] message: &str) {
-    let section = include_str!("../../sections")
-        .split("\n\n")
-        .next()
-        .expect("missing site");
+    let section = sections().next().expect("missing site");
     let mut map = District::generate(1, 0).expect("generate compact map");
     map.board = Board::default();
     map.load_grid(&mut section.lines()).expect("load geometry");
@@ -128,7 +126,7 @@ mod properties {
 
     use proptest::prelude::*;
 
-    use super::{Board, District};
+    use super::{Board, District, sections};
 
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(64))]
@@ -139,7 +137,7 @@ mod properties {
             step in 0..5_usize,
             roof in any::<bool>(),
         ) {
-            let original = include_str!("../../sections").split("\n\n").nth(stage - 1)
+            let original = sections().nth(stage - 1)
                 .expect("shipped site");
             let mut site = District::generate(stage, 0).expect("known district");
             site.board = Board::default();
@@ -170,10 +168,7 @@ mod properties {
 #[case("d.warm 8 5 0", "-w.flat0 8 5 0", "duplicate partition")]
 #[case("d.warm 8 5 0", "-door.flat1 -4 1 0", "threshold")]
 fn malformed_buildings(#[case] needle: &str, #[case] edit: &str, #[case] expected: &str) {
-    let raw = include_str!("../../sections")
-        .split("\n\n")
-        .next()
-        .expect("site");
+    let raw = sections().next().expect("site");
     assert!(raw.contains(needle), "expected original stamp {needle}");
     let mut map = District::generate(1, 0).expect("compact");
     map.board = Board::default();

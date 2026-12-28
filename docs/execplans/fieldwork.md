@@ -145,7 +145,7 @@ the rollback point for this documentation layer.
 
 ### M4. Qualify the dated preview
 
-Verify the bases and head revisions of PRs 24, 25 and 26. Append them to stack
+Verify the bases and head revisions of PRs 24 through 27. Append them to stack
 11 and create the named preview branch from the verified tip. Use
 `build-preview-20261228` for a separate
 [read-only workflow](../.github/workflows/preview-20261228.yml). Run the local
@@ -257,6 +257,12 @@ necessary while preserving existing deliverables.
   three pruning budgets using built assets.
 - [x] 2026-12-28 16:52 UTC. Verified stack 11 through draft PR 26 and pushed
   `preview-20261228` at b4faf05. No pull requests were merged.
+- [x] 2026-12-28 17:23 UTC. Reproduced the Windows failure and linked
+  [PR 27](https://github.com/leynos/ghostnyan/pull/27). Both checkout styles
+  now return the same 29 sections and 1,410 trace bytes. All 37 voice exports
+  preserve timing, audio packets and decoded samples. The original binary
+  failed the voice header check. The new local Linux and Windows builds passed.
+  Advanced the preview branch and the native build selection to e774ce8.
 - [ ] Qualify and publish the requested four preview binaries. Retain the
   build run and publication evidence with the release.
 
@@ -313,3 +319,22 @@ have missed the problem.
   type, and compare SHA-256 checksums after download. Keep the preview branch
   and tag at the same source revision. Mark the GitHub release as a prerelease.
   Leave the draft reviews open.
+- 28 December 2026. The first native Windows jobs failed both campaign
+  journeys at deployment. A checkout with `core.autocrlf=true` reproduced the
+  failure. Git expanded 28 blank separators to carriage return and line feed
+  (CRLF) pairs. The reader saw one district and treated its first blank line as
+  a stamp. The same conversion changes the expected inference trace. Resolve
+  both on a small portability branch above the skills. Normalize CRLF in the
+  embedded text once, keep bare carriage returns, spaces and final newlines
+  significant, and use the same district reader in tests. Check the failing
+  cases before the fix. Run the repository gates above plus
+  `cargo test --locked --lib play::embedded`, the two campaign journeys,
+  `trace` and native replays. Fast-forward the preview branch to the corrected
+  stack tip and rebuild all four targets. Reject a different match outcome, a
+  wrong architecture or a changed executable checksum.
+- 28 December 2026. Preview inspection also found production identifiers in
+  the header blocks of six embedded voice takes and the other film voices in
+  the source download. Use the Fish Audio export recipe. Check every voice
+  against the original compressed frames, decoded samples and timing. Keep
+  music unchanged. Require the radio tests to detect a tagged original before
+  replacing any file. Verify the shipped executables contain the clean takes.
