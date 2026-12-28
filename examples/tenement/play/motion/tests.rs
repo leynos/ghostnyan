@@ -50,7 +50,7 @@ fn direction_and_rate(#[case] step: Point, #[case] expected: u32) {
     assert!(
         poses
             .iter()
-            .all(|pose| pose.clip == Clip::Pace && pose.facing == Bearing(expected)),
+            .all(|pose| pose.clip == Clip::Pace && pose.facing.index() == expected),
         "wrong profile for ground direction {step:?}"
     );
     assert!(
@@ -64,8 +64,12 @@ fn direction_and_rate(#[case] step: Point, #[case] expected: u32) {
         "legs must move through a full gait"
     );
     assert_eq!(
-        playback.rest(&sight).pose(0).map(|pose| pose.facing),
-        Some(Bearing(expected)),
+        playback
+            .pending
+            .back()
+            .and_then(|frame| frame.pose(0))
+            .map(|pose| pose.facing.index()),
+        Some(expected),
         "hold facing after arrival"
     );
 }
@@ -302,5 +306,33 @@ fn a_visible_crossing_has_a_latch_at_each_end() {
     assert!(
         game.playback.pending_cues().next().is_none(),
         "skip must discard delayed cues"
+    );
+}
+
+#[rstest]
+#[case(crate::play::battle::Spin::Anticlockwise, [0,7,6,5,4])]
+#[case(crate::play::battle::Spin::Clockwise, [0,1,2,3,4])]
+fn show_the_selected_half_turn(
+    #[case] direction: crate::play::battle::Spin,
+    #[case] expected: [u32; 5],
+) {
+    let mut game = Game::city(1, 0, false).expect("city");
+    let turn = (0..4).fold(Turn::default(), |t, _| t.advance(direction));
+    game.battle.watch();
+    game.battle.turn_in_place(turn);
+    game.present();
+    let mut arc = game
+        .playback
+        .pending
+        .iter()
+        .map(|f| f.pose(0).expect("Onyx").facing.index())
+        .collect::<Vec<_>>();
+    arc.dedup();
+    assert_eq!(arc, expected, "keep the requested half-turn");
+    game.skip().expect("finish");
+    assert_eq!(
+        game.battle.unit(0).expect("actor").bearing.index(),
+        4,
+        "remain facing west"
     );
 }

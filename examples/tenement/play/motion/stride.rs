@@ -1,6 +1,6 @@
 //! Ground-paced walking and reversible traversal of the model's stair and ladder links.
 
-use super::{Anchor, Bearing, Clip, Partitions, Playback, Pos, Side, Sight};
+use super::{Anchor, Bearing, Clip, Frame, Partitions, Playback, Pos, Side, Sight};
 use crate::play::board::Partition;
 
 const STEP: i32 = 8;
@@ -50,21 +50,14 @@ impl Edge {
         }
     }
 
-    fn direction(self) -> Bearing {
-        if self.from.2 != self.to.2 && self.from.planar(self.to) == 1 {
-            Bearing(7)
-        } else {
-            Bearing::towards(self.from, self.to)
-        }
-    }
-
-    /// Keep the same cutaway in either direction at a given height.
+    /// Keep the flight in view until the boots reach the last stretch of
+    /// treads. The gallery should finish fading in as the climber steps off.
     const fn floor(self, at: i32) -> i32 {
         if self.from.2 == self.to.2 {
             return self.to.2;
         }
         let (low, high, t) = self.ascent(at);
-        if 5 * t < 3 * self.duration() {
+        if t < self.duration() - super::FLOOR_FADE {
             low.2
         } else {
             high.2
@@ -163,11 +156,11 @@ impl Playback {
         let mut phase = 0;
         for (&from, &to) in path.iter().zip(path.iter().skip(1)) {
             let edge = Edge { from, to };
-            let angle = edge.direction();
+            let angle = Bearing::walking(from, to);
             if phase == 0 {
-                self.turn(&walker.sight, slot, angle);
-            } else if let Some(facing) = self.bearings.get_mut(slot) {
-                *facing = angle;
+                self.align(&mut walker.sight, slot, angle);
+            } else if let Some(Some(unit)) = walker.sight.units.get_mut(slot) {
+                unit.bearing = angle;
             }
             let door = (partitions.get(from, to) == Some(Partition::Door))
                 .then(|| Side::between(from, to));
@@ -188,7 +181,7 @@ impl Playback {
     /// The arm reaches before the leaf moves. Closing starts once the boot lands.
     fn swing(&mut self, walker: &Walker, side: Side, opening: bool) {
         for tick in 0_u8..12 {
-            let mut frame = self.rest(&walker.sight);
+            let mut frame = Frame::rest(&walker.sight);
             let travel = tick.saturating_sub(2).min(8);
             frame.opening = Some((side, if opening { travel } else { 8 - travel }));
             if opening {
@@ -206,7 +199,7 @@ impl Playback {
     /// Keep the opening fully clear throughout the eight frames of a step.
     fn cross(&mut self, walker: &Walker, (edge, phase): (Edge, i32), door: Option<Side>) {
         for at in 0..edge.duration() {
-            let mut frame = self.rest(&walker.sight);
+            let mut frame = Frame::rest(&walker.sight);
             let (clip, index) = edge.art(at, phase);
             frame.set(walker.slot, clip, index);
             frame.opening = door.map(|side| (side, 8));

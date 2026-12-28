@@ -195,6 +195,10 @@ fn preview(im: &mut RgbaImage, g: &Game) -> String {
         "CLICK"
     };
     match order {
+        Order::Select(i) if *i == b.selected && b.map.board.links.contains_key(p) => {
+            "CLICK SIGN TO CLIMB  /  BODY TO TURN".into()
+        }
+        Order::Select(i) if *i == b.selected => "CLICK  TURN IN PLACE  /  1 AP PER 45 DEG".into(),
         Order::Select(i) => format!("Select {}", NAMES.get(*i).unwrap_or(&"")),
         Order::Denied(reason) => reason.text().into(),
         Order::Walk(route) => {

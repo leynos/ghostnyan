@@ -1,7 +1,7 @@
 //! Keep camera, cutaway picking and the painter on the same storey.
 mod camera;
-pub(super) use camera::Camera;
 use camera::{BASE, SIZE, Window};
+pub(super) use camera::{Camera, Grab};
 use winit::keyboard::{Key, NamedKey};
 
 use super::{Battle, District, Game, Pos};

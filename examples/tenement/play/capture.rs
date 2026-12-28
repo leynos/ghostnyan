@@ -9,6 +9,15 @@ fn input(game: &mut Game, token: &str) -> Result<()> {
         "click" => game.click()?,
         "ok" => game.key(&Key::Named(NamedKey::Enter))?,
         "end" => game.key(&Key::Named(NamedKey::Space))?,
+        "left" | "right" | "cancel" if game.turning().is_some() => {
+            let key = match token {
+                "left" => NamedKey::ArrowLeft,
+                "right" => NamedKey::ArrowRight,
+                _ => NamedKey::Escape,
+            };
+            game.key(&Key::Named(key))?;
+        }
+        "aim" => game.right_click(),
         "off" => game.hover = None,
         "home" => game.key(&Key::Named(NamedKey::Home))?,
         "up" => game.key(&Key::Named(NamedKey::PageUp))?,
@@ -23,7 +32,7 @@ fn input(game: &mut Game, token: &str) -> Result<()> {
             }
             game.hover = Some(cell);
         }
-        key if key.len() == 1 && "1234zqwedapgvhls".contains(key) => {
+        key if key.len() == 1 && "1234zqwedapgvhlstu".contains(key) => {
             game.key(&Key::Character(key.into()))?;
         }
         _ => return Err(format!("unknown camera or game input {token}").into()),
@@ -120,7 +129,11 @@ fn cue(game: &mut Game, line: &str, tick: usize) -> Result<usize> {
         if token == "click" && game.hover.is_none() {
             return Err(format!("at frame {tick}, click requires a target").into());
         }
-        if token == "ok" && !game.playback.playing() && game.confirm.is_none() {
+        if token == "ok"
+            && !game.playback.playing()
+            && game.confirm.is_none()
+            && game.turning().is_none()
+        {
             return Err(format!("at frame {tick}, no action to commit or skip").into());
         }
         input(game, token)?;

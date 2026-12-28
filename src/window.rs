@@ -50,6 +50,26 @@ impl Presentation {
         Ok(false)
     }
 
+    /// Route battlefield gestures only to a live map.
+    fn gestures(&mut self, button: MouseButton, state: ElementState, at: Option<(i32, i32)>) {
+        let live = match self {
+            Self::Game(game) => Some(game.as_mut()),
+            Self::Campaign(app) => app.live_mut(),
+            _ => None,
+        };
+        let Some(game) = live else {
+            return;
+        };
+        match (button, state) {
+            (MouseButton::Middle, ElementState::Pressed) => game.middle(at),
+            (MouseButton::Middle, ElementState::Released) => game.middle(None),
+            (MouseButton::Right, ElementState::Pressed) if matches!(at, Some((_, 76..748))) => {
+                game.right_click();
+            }
+            _ => (),
+        }
+    }
+
     /// Read vertical wheel travel once, ignoring sideways trackpad gestures.
     fn wheel(&mut self, delta: &MouseScrollDelta) {
         let vertical = match delta {
@@ -67,6 +87,7 @@ impl Presentation {
     fn keyboard(&mut self, key: &Key, paused: &mut bool) -> Result<bool> {
         match (self, key) {
             (Self::Campaign(app), _) => return app.key(key),
+            (Self::Game(game), _) if game.capturing() => game.key(key)?,
             (_, Key::Named(NamedKey::Escape)) => return Ok(true),
             (Self::Game(game), _) => game.key(key)?,
             (_, Key::Named(NamedKey::Space)) => *paused = !*paused,
@@ -179,7 +200,9 @@ impl Viewer {
                 self.scene.point(self.pointer);
                 window.request_redraw();
             }
-            WindowEvent::CursorLeft { .. } => {
+            WindowEvent::CursorLeft { .. }
+            | WindowEvent::Focused(false)
+            | WindowEvent::Resized(_) => {
                 self.pointer = None;
                 self.scene.point(None);
                 window.request_redraw();
@@ -198,6 +221,10 @@ impl Viewer {
                 {
                     events.exit();
                 }
+                window.request_redraw();
+            }
+            WindowEvent::MouseInput { state, button, .. } => {
+                self.scene.gestures(*button, *state, self.pointer);
                 window.request_redraw();
             }
             WindowEvent::KeyboardInput { event: key, .. }

@@ -213,8 +213,17 @@ necessary while preserving existing deliverables.
 - [x] 2026-12-28 15:54 UTC. Checked the four counterfactual clips against
   the 121 histories. The 2,088 held-out runs still support the narration.
   Updated the film checks and the movement workshop.
-- [ ] Publish M1 after the final gates.
-- [ ] Validate and deliver M2.
+- [x] 2026-12-28 16:01 UTC. Published M1 in
+  [draft PR 25](https://github.com/leynos/ghostnyan/pull/25) at baf9682.
+- [x] 2026-12-28 16:32 UTC. Checked the controls, the independent soundtrack
+  switch, the loop seam and captured sound. Inspected turn buttons at two
+  window sizes and the second-storey cut in both directions.
+- [x] 2026-12-28 16:40 UTC. Drove the window through 29 wins with real
+  pointer and keyboard events. Rechecked the 121 histories and 2,088 held-out
+  games. The results match M1. Facing contributes to the replay digest.
+- [x] 2026-12-28 16:40 UTC. Completed M2 implementation and playtesting.
+- [ ] Install and validate the requested skills above the application.
+- [ ] Extend the stack and qualify the requested four preview binaries.
 
 ## Surprises & discoveries
 
@@ -243,8 +252,14 @@ a subsequent footstep can overlap the release of the latch.
 The can now stands 59 pixels high beside a 63-pixel hydrant. The operative
 stands on both sides of the same plaster wall. The
 [threshold sequence](../production/motion.md#cross-a-threshold) shows the leaf,
-sprite and occlusion responding to one order. Guidance and the control changes
-follow in M2.
+sprite and occlusion responding to one order.
+
+The [field controls](../users-guide.md#turn-and-aim) show a turn and two prices
+for the same target. A second dial keeps a northward turn readable behind the
+actor. Testing the readable area of a moving body exposed a hospital bed across
+the stair approach. Moving the bed and timing the cutaway from the top step
+preserved Indigo's silhouette both ways. Testing only the exit square would
+have missed the problem.
 
 ## Revision note
 
@@ -254,3 +269,12 @@ follow in M2.
   own documentation milestone after M2. Validate the skill packages, links,
   examples, both pruning guides and the Fish Audio workflow without submitting
   paid work. Run the same repository checks before delivery.
+- 28 December 2026. The player requested a preview from the top of the
+  extended stack. After the skill milestone, verify the PR bases and add the
+  application, fieldwork and skills to stack 11. Build the exact tip on Linux
+  and Windows for x86-64 and AArch64. Use a separate packaging branch if needed
+  to keep release-only work out of the playable source. Run the local gates
+  before pushing a recipe. Require native replays, verify the ref and machine
+  type, and compare SHA-256 checksums after download. Keep the preview branch
+  and tag at the same source revision. Mark the GitHub release as a prerelease.
+  Leave the draft reviews open.

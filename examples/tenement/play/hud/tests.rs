@@ -168,7 +168,7 @@ fn same_hover_reprices_after_weapon_change() {
 #[test]
 fn footsteps_hide_the_floor_but_never_cover_the_health_bar() {
     let mut game = Game::start(1, 0, false).expect("load test operation");
-    let frame = game.playback.rest(&game.battle.sight());
+    let frame = crate::play::motion::Frame::rest(&game.battle.sight());
     game.feedback.update(&game.battle, &frame, (None, 1));
     let back = game
         .backdrop(crate::district::Ambient {

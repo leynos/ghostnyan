@@ -113,7 +113,7 @@ impl Battle {
                 if u.drive > 0 && self.map.board.can_step(u.pos, step, &self.occupied(i)) =>
             {
                 let start = self.observing();
-                self.edit(i, |e| e.pos = step);
+                self.edit(i, |e| e.arrive_from(u.pos, step));
                 self.crossing(i, start.as_ref());
                 self.interrupt(i, step)?;
             }

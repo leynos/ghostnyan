@@ -7,6 +7,7 @@ mod board;
 pub(crate) mod campaign;
 pub(super) mod capture;
 mod combat;
+mod controls;
 mod district;
 mod feedback;
 mod hud;
@@ -41,6 +42,8 @@ pub(super) struct Game {
     row: i32,
     level: i32,
     lens: view::Lens,
+    gesture: controls::Gesture,
+    pointer: Option<motion::Point>,
     hover: Option<Pos>,
     confirm: Option<Pos>,
 }
@@ -74,6 +77,8 @@ impl Game {
             row: 0,
             level: 0,
             lens: view::Lens::Close,
+            gesture: controls::Gesture::Idle,
+            pointer: None,
             hover: None,
             confirm: None,
         })
@@ -91,6 +96,7 @@ impl Game {
     }
 
     fn restart(&mut self, id: usize, seed: u32) -> Result<()> {
+        self.gesture = controls::Gesture::Idle;
         self.playback = Playback::default();
         self.feedback.reset();
         self.camera = view::Camera::default();
@@ -128,13 +134,18 @@ impl Game {
         if self.playback.playing() && !Self::during_playback(key) {
             return Ok(());
         }
+        if self.gesture_key(key)? {
+            return Ok(());
+        }
         self.feedback.invalidate();
         let id = self.battle.map.id;
         let seed = self.battle.map.seed;
         if self.inspect(key)? {
             return Ok(());
         }
-        self.battle.notice = battle::Notice::Quiet;
+        if !matches!(key, Key::Named(NamedKey::Enter)) {
+            self.battle.notice = battle::Notice::Quiet;
+        }
         match key {
             Key::Named(NamedKey::ArrowLeft) => {
                 self.restart(if id == 1 { 29 } else { id - 1 }, seed)?;
@@ -161,23 +172,18 @@ impl Game {
                 }
                 "r" => self.restart(id, seed)?,
                 "n" => self.restart(id, seed.wrapping_add(1))?,
-                "m" => {
-                    if let Some(a) = &mut self.audio {
-                        a.toggle();
-                    }
-                }
                 "q" => self.camera(self.pan - 3),
                 "e" => self.camera(self.pan + 3),
                 "a" => {
-                    self.battle.aim = match self.battle.aim {
-                        Aim::Snap => Aim::Aimed,
-                        Aim::Aimed => Aim::Rifle,
-                        Aim::Rifle => Aim::Drive,
-                        Aim::Drive => Aim::Sensor,
-                        Aim::Sensor => Aim::Snap,
-                    }
+                    self.battle.aim = self.battle.aim.next();
+                    self.reprice_shot();
+                    return Ok(());
                 }
-                "p" => self.battle.output = self.battle.output.next(),
+                "p" => {
+                    self.battle.output = self.battle.output.next();
+                    self.reprice_shot();
+                    return Ok(());
+                }
                 k @ ("1" | "2" | "3" | "4") => {
                     self.battle.select(k.parse::<usize>()? - 1);
                     if let Some(actor) = self.battle.unit(self.battle.selected) {
@@ -260,30 +266,6 @@ impl Game {
         Ok(())
     }
 
-    /// Confirm on the second click. Selecting a friendly unit is immediate.
-    pub fn click(&mut self) -> Result<()> {
-        if self.playback.playing() {
-            return Ok(());
-        }
-        let Some(pos) = self.hover else {
-            self.confirm = None;
-            return Ok(());
-        };
-        if self.confirm == Some(pos)
-            || matches!(
-                self.battle.preview(pos),
-                Order::Select(_) | Order::Denied(_)
-            )
-        {
-            self.execute(pos)?;
-            self.confirm = None;
-        } else {
-            self.confirm = Some(pos);
-            self.battle.notice = battle::Notice::Quiet;
-        }
-        self.sound()
-    }
-
     fn advance(&mut self) -> Result<()> {
         self.camera.tick();
         if !self.camera.panning() {
@@ -319,7 +301,7 @@ impl Game {
         let frame = self
             .playback
             .sample()
-            .unwrap_or_else(|| self.playback.rest(&self.battle.sight()));
+            .unwrap_or_else(|| motion::Frame::rest(&self.battle.sight()));
         let target = (!self.playback.playing())
             .then(|| self.confirm.or(self.hover))
             .flatten();
@@ -374,3 +356,6 @@ pub(super) fn verify_demo() -> Result<()> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod control_tests;

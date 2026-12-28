@@ -26,8 +26,8 @@ pub(super) fn mission(id: usize) -> Result<&'static Brief> {
 const BRIEFS: [Brief; STAGES] = [
     dispatch(
         "riot",
-        "Mrs Ortiz keeps rent receipts in a tin.",
-        "Helios sent a van for the register.",
+        "Helios has the rent registry.",
+        "Lose it and they can evict the block.",
     ),
     dispatch(
         "slideunit",
