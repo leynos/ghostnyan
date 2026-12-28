@@ -1,0 +1,4 @@
+interface:
+  display_name: "Voxel Forge tactical maps"
+  short_description: "Sculpt storeys and verify tactical routes and sight"
+  default_prompt: "Use $voxel-forge-tactical-maps to find a disconnected stair landing in a district."
