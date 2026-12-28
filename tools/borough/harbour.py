@@ -11,7 +11,8 @@ def stacks():
     s.deck(0, "tread", (7, -10, 10, 10), (-14, 8, 10, 10))
     s.mark("d.stripe", 9, -10, 0, 1, 21)
     s.mark("d.dash", 5, -10, 0, 1, 21)
-    s.mark("d.rail", 6, -10, 0, 1, 21)
+    s.mark("d.dockside", -3, 1, 0, 14, 1)
+    s.mark("d.landside", 1, -6, 0, 10, 1)
     s.deck(
         1,
         "rust",
@@ -52,21 +53,24 @@ def stacks():
             height=3,
             light="warm" if name == "officecargo" else None,
         )
-    s.mark("p.crane", 5, -3)
-    s.mark("p.hook", 5, -3)
-    for x, y in [(5, -8), (5, 2)]:
-        s.prop("iron", x, y, height=3)
+    s.mark("p.crane@5x9", 5, -2)
+    s.mark("p.hook@1x3", 5, -2)
+    s.solid(0, (3, 1, 6, 1), height=3)
+    s.solid(0, (3, -6, 7, -6), height=3)
+    s.solid(0, (5, -3, 5, -1), height=3)
+    for level in (1, 2):
+        s.cut(level, (3, -6, 7, 1))
     for y in (-9, -4, 1, 9):
         s.prop("bollard", 10, y)
         s.mark("glints", 12, y)
     for z in (1, 2):
-        s.wall(z, "customs", -14, -10, 7)
-        s.prop("bluecargo", -13, 4, z, (2, 6))
-        s.prop("redcargo", 9, 6, z, (2, 6))
+        s.wall(z, "freight", -14, -10, 7)
+        s.prop("bluecargo" if z == 1 else "sleeping", -13, 6 - z, z, (2, 6))
+        s.prop("sleeping" if z == 1 else "bluecargo", 9, 5 + z, z, (2, 6))
         s.prop("service", -6, 9, z)
     s.shelf(1, (-14, -10, 0, -7), (-14, -6, -9, 8))
     s.shelf(2, (-14, -10, 3, -7))
-    s.prop("pallet", 3, -5, size=(2, 2), light="warm")
+    s.prop("pallet", 3, -4, size=(2, 2), light="warm")
     s.prop("pallet", 2, 9, size=(3, 2))
     s.prop("pallet", -10, -4, 1, (2, 2))
     s.prop("traffic", 7, 2, size=(2, 1))
@@ -102,10 +106,10 @@ def ferry():
         (-6, -6, 1, -4),
         (-6, 6, 5, 9),
     )
-    s.deck(1, "tread", (2, -10, 14, -9), (-6, -4, 6, -3))
+    s.deck(1, "tread", (2, -10, 5, -7), (-6, -4, 6, -3), (6, 6, 10, 9))
     s.deck(2, "granite", (-14, -10, 5, -7), (-14, -6, -9, 10), (-8, 7, 3, 10))
-    s.deck(2, "grating", (4, -10, 14, -9), (13, -8, 14, 6))
-    s.flights(((-10, 1), (-9, 4)), ((-11, -2), (1, -6)))
+    s.deck(2, "grating", (-8, 4, -2, 6), (4, 7, 10, 10))
+    s.flights(((-10, 1), (-9, 4)), ((-11, -2), (-6, -7)))
     s.prop("ferryboat", 9, -3, size=(6, 12), height=3, light="warm")
     for y in (3, 6):
         s.mark("-d.stripe", -13, y, 0, 21)
@@ -115,19 +119,20 @@ def ferry():
         s.mark("d.stripe", x, 3, 0, 1, 8)
     for y in (-6, -3, 0, 8):
         s.prop("bollard", 4, y)
-    for x in (-5, 0, 5):
-        s.mark("-p.lane", x, -3, 1)
+    for x in (-4, 0, 4):
+        s.mark("p.lane@4x2", x, -3, 1)
     s.prop("pergola", -9, -7, size=(5, 4), height=3, light="warm")
     s.prop("buoy", 13, -2)
     for x in (-12, -6, 0):
         s.prop("b.street", x, 7, light="warm")
     for z in (0, 1, 2):
-        s.wall(z, "stackroom", -14, -10, 6)
+        s.wall(z, "terminal", -14, -10, 6)
         s.prop("service", -12, 6, z)
     s.shelf(1, (-14, -10, 0, -7), (-8, -4, 6, -3))
     s.shelf(2, (-14, -10, -9, -2))
     s.piers(0, "iron", (-7, -3), (0, -3), (3, -3))
     s.prop("fairwall", 13, 4, size=(2, 1))
+    s.prop("bagcage", -6, 8, 2)
     s.prop("waiting", -8, -7, 1, (3, 1))
     s.prop("waiting", -8, 1, size=(3, 1))
     s.prop("waiting", -12, 2, 2, (3, 1))
@@ -140,14 +145,19 @@ def ferry():
     s.mark("glints", 5, -3)
     s.prop("cleat", 3, 2, light="warm")
     s.prop("cleat", 13, 5, light="warm")
-    s.prop("ferrybench", -12, 0, 1, (3, 1), light="ice")
-    s.prop("ferrybench", -3, -8, 2, (3, 1))
+    s.prop("ferrybench", -12, 0, 1, (3, 2), light="ice")
+    s.prop("ferrybench", -3, -8, 2, (3, 2))
+    s.prop("ferrybench", 8, 8, 1, (3, 2), light="warm")
+    s.prop("windshelter", 9, 8, 2, (3, 1))
+    s.prop("payphone", -4, 4, 2)
+    s.prop("bagcage", 4, 8, 1)
+    s.piers(0, "iron", (6, 8), (7, 9))
     s.prop("cleat", 12, 9)
-    for x, y, z in [(1, -9, 2), (-8, -9, 2), (0, -9, 1)]:
-        s.prop("ticketing", x, y, z, (3, 1), light="warm")
+    for x, y, z in [(1, -9, 2), (-8, -9, 2), (-4, -9, 1)]:
+        s.prop("ticketing", x, y, z, (3, 2), light="warm")
     for x, y, z in [(-12, -1, 2), (-4, 7, 2), (-11, 4, 1), (3, 7, 1)]:
         s.prop("luggage", x, y, z, (3, 1))
-    for x, y, z in [(-10, 7, 2), (-10, 2, 1)]:
+    for x, y, z in [(-10, 7, 2), (-12, 2, 1)]:
         s.prop("windshelter", x, y, z, (3, 1), light="ice")
     return s
 
@@ -164,9 +174,9 @@ def liner():
     s.deck(2, "maple", (-13, -9, 13, -6), (-13, -5, -9, 7), (7, -5, 13, 8))
     s.deck(2, "carpet", (-8, 3, 6, 8), (-5, -5, 6, 2))
     s.flights(((-8, 4), (8, 2)), ((10, -1), (-11, -6)))
-    s.wall(0, "duct", -13, -9, 8)
-    s.wall(1, "lounge", -13, -9, 9)
-    s.wall(1, "hull", -13, -9, 4, side=True)
+    s.wall(0, "hold", -13, -9, 8)
+    s.wall(1, "salon", -13, -9, 9)
+    s.wall(1, "hold", -13, -9, 4, side=True)
     s.deck(1, "carpet", (-10, -9, 13, -6), (-13, -6, -9, 0))
     for x in (-8, 1, 9):
         s.prop("banquette", x, -8, 1, (3, 2), light="warm")
@@ -175,15 +185,17 @@ def liner():
         s.prop("salontable", x, -7, 1, (3, 2), light="warm")
     s.prop("piano", -11, -4, 1, (2, 2), light="warm")
     s.prop("settee", -11, -2, 1, (2, 1), light="warm")
-    s.wall(2, "lounge", -13, -9, 9)
-    s.wall(2, "lounge", -13, -9, 5, side=True)
+    s.wall(2, "salon", -13, -9, 9)
+    s.wall(2, "salon", -13, -9, 5, side=True)
     s.prop("marine", 1, -5, size=(7, 4), height=3, light="warm")
     for x in (-11, -5, 7, 11):
-        s.prop("piston", x, -5, size=(2, 2), height=3, light="warm")
+        s.prop(
+            "piston", -10 if x == -11 else x, -5, size=(2, 2), height=3, light="warm"
+        )
         s.prop("gearbox", x, 6)
     for x in (-11, -5, 2, 8):
         s.mark("glints", x, 10, -1)
-    s.prop("linerstair", 0, -5, 2, (6, 3), height=3, light="warm")
+    s.prop("linerstair", 0, -5, 2, (6, 5), height=3, light="warm")
     s.prop("piano", 10, 5, 2, (2, 2))
     for x in (-10, -6, 0, 5):
         s.prop("cabin", x, 6, 2, (2, 2), light="warm")
@@ -191,13 +203,13 @@ def liner():
         s.prop("b.street", x, 7, 1, light="warm")
     s.shelf(1, (-13, -9, 13, -6), (-13, -6, -10, 3))
     s.shelf(2, (-13, -9, 13, -6), (8, -5, 13, 0))
-    s.wall(0, "hull", -13, -9, 5, side=True)
+    s.wall(0, "hold", -13, -9, 5, side=True)
     s.piers(0, "iron", (-10, 0), (10, 0))
     s.piers(1, "alabaster", (-10, 2), (8, 3))
     s.prop("trunk", -10, 0, 1, (2, 1))
     s.prop("banquette", -4, 0, 2, (3, 2), light="warm")
     s.prop("banquette", 5, 0, 2, (3, 2), light="warm")
-    s.mark("p.chandel", 0, 0, 2)
+    s.mark("p.chandel", -2, 3, 2)
     s.mark("d.warm", 0, 0, 2)
     s.prop("pipeelbow", -8, 6)
     s.prop("valvebank", -10, 5, size=(2, 1), light="warm")

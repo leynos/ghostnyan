@@ -35,7 +35,7 @@ impl Light {
                 "d.pad" | "d.wash" | "d.mosaic" => ([58, 88, 111], 125),
                 _ => continue,
             };
-            self.source(piece.cell.centre(), rgb, span);
+            self.source(piece.centre(), rgb, span);
         }
     }
 

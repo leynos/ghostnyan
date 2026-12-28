@@ -45,6 +45,7 @@ documentation set.
   perception, decisions, pruning and self-play.
 - [Behaviour ExecPlan](execplans/behaviour.md) sequences the gameplay stack.
 - [Presentation and stage atlas](execplans/presentation.md).
+- [Check a prop against the isometric grid](production/qualification.md).
 - [Animate and film an order](production/motion.md).
 - [Play an operation](users-guide.md#play-a-tactical-operation).
 - [Author and check maps](developers-guide.md#playable-operations).

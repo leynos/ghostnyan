@@ -25,7 +25,7 @@ const fn flight(id: usize, floor: i32) -> (&'static str, Option<&'static str>) {
 
 /// Keep the next landing above a cut. A temporary lip closes a cut through a slab.
 fn cutaway(stamp: &str, relative: i32) -> Option<&str> {
-    match (stamp.trim_start_matches(['+', '-']), relative) {
+    match (material(stamp), relative) {
         ("p.pagodaroof" | "p.pergola", ..=-1) | ("p.skeleton" | "p.suspension", ..=-2) => {
             return None;
         }
@@ -36,6 +36,13 @@ fn cutaway(stamp: &str, relative: i32) -> Option<&str> {
         1 => stamp.strip_prefix(['+', ':']),
         _ => None,
     }
+}
+
+/// Compare materials independently of mirroring, landing cuts and footprint.
+fn material(key: &str) -> &str {
+    key.split_once('@')
+        .map_or(key, |(name, _)| name)
+        .trim_start_matches(['+', '-'])
 }
 
 /// Hold the markers that can only be resolved once the grid is complete.
@@ -273,12 +280,13 @@ mod tests {
     #[rstest::rstest]
     #[case("p.pagodaroof", 0)]
     #[case("-p.pergola", 0)]
+    #[case("+-p.pergola@5x4", 0)]
     #[case("p.skeleton", -1)]
     #[case("p.suspension", -1)]
     fn remove_overhead_art_at_its_top_floor(#[case] stamp: &str, #[case] last: i32) {
         assert_eq!(
             cutaway(stamp, last),
-            Some(stamp),
+            Some(stamp.trim_start_matches('+')),
             "keep the exhibit visible in its hall"
         );
         assert_eq!(cutaway(stamp, last - 1), None, "uncover the upper gallery");
@@ -308,9 +316,10 @@ mod tests {
                     continue;
                 }
                 let view = map.slice(Pos(p.0 + 5, p.1 - 5, p.2))?;
-                let (_, layers) = crate::district::assemble_at(&view, (544, 452))?;
-                let blocked = layers.climb_obstructions(p.planar(q) > 1);
-                if blocked > 0 {
+                let (_, scene) = crate::district::assemble_at(&view, (544, 452))?;
+                let stairs = p.planar(q) > 1;
+                if scene.climb_obstructions(stairs) > 0 {
+                    let blocked = crate::district::climb_blockers(&view, stairs)?;
                     obstructions.push((id, p, blocked));
                 }
             }
@@ -332,14 +341,14 @@ mod tests {
             let is_unique = |name: &str| {
                 stages
                     .iter()
-                    .filter(|s| s.stamps.iter().any(|v| v.0 == name))
+                    .filter(|s| s.stamps.iter().any(|v| material(v.0) == material(name)))
                     .count()
                     == 1
             };
             let mut scenic = stage
                 .stamps
                 .iter()
-                .filter(|(key, ..)| key.trim_start_matches('+').starts_with("p."));
+                .filter(|(key, ..)| material(key).starts_with("p."));
             assert!(
                 scenic.any(|(name, p, ..)| { stage.board.cover.contains(p) && is_unique(name) }),
                 "stage {} needs reserved space for distinctive scenery",

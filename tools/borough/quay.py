@@ -37,12 +37,12 @@ def junction():
     s.mark("p.railmast", 10, -8, 1)
     for x in (-5, 5):
         s.prop("signaltower", x, -6, light="cinder")
-    s.prop("coupler", 3, 8, size=(2, 2))
-    s.prop("coupler", -3, 8, size=(2, 2))
+    s.prop("coupler", 3, 8, size=(3, 3))
+    s.prop("coupler", -2, 8, size=(3, 3))
     for z in (1, 2):
-        s.wall(z, "power", 5, -10, 3)
+        s.wall(z, "substation", 5, -10, 3)
         s.prop("service", 13, 5, z)
-        s.prop("signaltower", -13, 5, z, light="cinder")
+    s.prop("signaltower", -13, 5, 1, light="cinder")
     s.shelf(1, (-14, -10, -9, -7), (7, -10, 14, -8))
     s.shelf(2, (-14, -10, 14, -8))
     s.piers(0, "iron", (-11, 3), (9, 4))
@@ -58,7 +58,7 @@ def junction():
     s.mark("d.ice", 4, 1)
     s.mark("d.warm", -4, -1)
     s.prop("subpower", -12, -6, size=(3, 3), light="ice")
-    s.prop("railtrolley", -2, -8, size=(2, 2), light="warm")
+    s.prop("railtrolley", -2, -8, size=(3, 3), light="warm")
     s.prop("subpower", 8, -8, 2, (3, 2), light="ice")
     s.prop("subpower", 13, 2, 1, (2, 2), light="ice")
     s.shelf(1, (-14, 0, -10, 3))
@@ -77,7 +77,7 @@ def bascule():
     s.deck(0, "slab", (-14, -2, 14, 10), (-14, -10, 14, -8))
     s.deck(0, "rust", (-9, 0, -4, 10), (4, 0, 8, 10), (-11, -10, 9, -9))
     s.channel((-14, -9, 14, -3))
-    s.wall(-1, "monolith", -14, -9, 9)
+    s.wall(-1, "bascule", -14, -9, 9)
     s.deck(0, "rust", (-13, -9, -10, -9), (-2, -9, 1, -9), (9, -9, 14, -9))
     for x in range(-11, 14, 2):
         s.mark("d.wake", x, -8, -1)
@@ -95,11 +95,20 @@ def bascule():
         (-4, -7, 4, 1),
         (11, -6, 14, 8),
     )
-    s.cut(1, (-11, -1, -9, 1), (10, -1, 11, 1))
+    s.cut(
+        1,
+        (-11, -1, -9, 1),
+        (10, -1, 11, 1),
+        (-8, -6, -6, -3),
+        (2, -6, 4, -3),
+        (0, -6, 0, -5),
+    )
+    s.cut(2, (-4, -6, 4, -3))
+    s.deck(2, "grating", (-3, -6, -2, 0))
     s.flights(((1, 1), (-11, 5)), ((-12, -2), (12, -6)))
     for x in (-7, 6):
         s.mark("d.rail", x, -10)
-        s.mark("d.rail", x, 0, 0, 1, 11)
+        s.mark("d.rail", x, -1, 0, 1, 12)
     for x in (-10, 10):
         s.prop("tower", x, 0, size=(3, 3), height=3, light="warm")
         s.prop("counterweight", x + 2, 0, size=(1, 2), height=3, light="warm")
@@ -107,13 +116,13 @@ def bascule():
         s.prop("winch", x, y, size=(3, 2), height=3, light="warm")
     s.prop("raised", -6, -1, size=(3, 3), height=3)
     s.solid(0, (5, -2, 7, 0), 3)
-    s.mark("p.drawarm", 6, -4)
+    s.mark("p.drawarm@3x9", 6, -4)
     for x in (-9, -5, 0, 4, 9):
         s.mark("glints", x, -5, -1)
     for x in (-4, -1, 8):
         s.prop("b.street", x, 3, light="cinder")
     for z in (1, 2):
-        s.wall(z, "loading", -13, -10, 3)
+        s.wall(z, "bascule", -13, -10, 3)
         s.prop("service", 13, 3, z)
         s.prop("winch", -12, 3, z, (2, 2))
     s.shelf(1, (-14, -10, -11, -8), (11, -10, 14, -8))
@@ -172,32 +181,32 @@ def stadium():
         s.openings.add((x, -1, 1))
     s.mark("n.silver", 9, 3)
     for z in (0, 1):
-        s.wall(z, "lockerroom", -14, -10, 9)
-    s.wall(2, "corporate", 2, -10, 4)
+        s.wall(z, "stadium", -14, -10, 9)
+    s.wall(2, "stadium", 2, -10, 4)
+    for y in (-3, 2, 9):
+        s.prop("redbank", 13, y, size=(3, 4))
     for y in (-7, -3, 2, 7):
-        x = 7 if y == -7 else 10 if y == -3 else 13
-        s.prop("redbank", x, 9 if y == 7 else y, size=(3, 4))
         s.prop("bluebank", 8, y, 2, (3, 4))
-    for x in (-9, -4, 1):
-        s.prop("-p.bluebank", x, -9, 1, (4, 2))
+    for x in (-9, -4):
+        s.prop("-p.sideline", x, -9, 1, (4, 2))
     s.prop("home", -8, 1, size=(1, 5), height=3)
     for x, y in [(-12, -6), (-12, 9), (9, 10)]:
         s.prop("floodlight", x, y, height=3, light="ice")
     s.prop("scoreboard", -4, -9, 2, (4, 2), height=3, light="cinder")
     s.prop("dugout", -6, -7, size=(4, 2), light="warm")
     s.prop("referee", -8, -8, 2)
-    s.prop("pressbox", 10, -4, 1, (3, 2), light="warm")
-    s.prop("pressbox", 10, -2, 1, (3, 2), light="ice")
+    s.prop("pressbox", 9, -6, 1, (3, 2), light="warm")
+    s.prop("ballrack", 8, -4, 1, (2, 1))
     s.prop("hurdles", -4, 4, size=(3, 1))
     s.prop("hurdles", -4, 6, size=(3, 1))
     s.prop("ballrack", -5, -1)
     for x in (-10, -4, 3, 10):
         s.mark("d.ice", x, -4)
         s.mark("d.ice", x, 6)
-    s.shelf(1, (10, -10, 14, -2), (5, -8, 10, -1), (-13, -10, -11, 4))
+    s.shelf(1, (10, -10, 14, -8), (5, -9, 10, -3), (-13, -10, -11, 4))
     s.shelf(2, (6, -10, 14, 10), (-13, -10, -11, 5))
     for x, y, z in [(-12, 3, 2), (12, 0, 1)]:
-        s.prop("jersey", x, y, z, (3, 1), light="warm")
+        s.prop("jersey", x, y, z, (2, 2), light="warm")
     for x, y, z in [(-10, -8, 2), (4, -8, 2), (-12, -4, 1)]:
         s.prop("beerbar", x, y, z, (3, 1), light="warm")
     for x, y, z in [(-11, 6, 2), (6, 5, 2), (2, 8, 1)]:

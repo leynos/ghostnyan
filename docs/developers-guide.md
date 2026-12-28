@@ -614,6 +614,22 @@ paints a temporary edge only in that view. A minus after either prefix or at
 the start of an unprefixed name reflects the art. The service key selects
 seeded utility equipment. A change of equipment cannot change the reservation.
 
+A suffix such as `@3x2` records the supporting rectangle in world cells,
+separately from the repetition count. `Site.prop` and
+`district/depth/footprint.rs` share this convention. Even spans extend one
+extra cell towards negative coordinates. The painter shifts the object, its
+depth and contact shadow to the centre of the rectangle. An upper cutaway must
+keep the whole support when exposing a prop. Register high parts in
+`borough.headroom` so a gallery cannot pass through them. A conflict with a
+landing, objective or another solid rejects the build.
+
+Use `Site.wall` for three-cell panels. `borough.bays` selects the elevation
+family and varies the run. `borough.wear` selects small marks once per site,
+address and material after the builder reserves the physical volumes.
+`borough.patina` produces the repeatable sheets. These marks cannot change
+movement cost. Use `borough.relief` for generated structures that need the same
+projection as a floor diamond, such as the ferry and booking office.
+
 Use `Site` in a recipe to author decks, links and solid props. Use
 `borough.services.chain` for a connected belt or pipeline. Both writers reserve
 space before emitting paint. Use `Site.mark` for surface details or components
@@ -640,14 +656,22 @@ scale to pointer coordinates before picking. A map export bypasses the lens and
 uses the same cutaway at full resolution.
 
 Use `uv run tools/paint.py` to bake materials, stair parts, utility runs and
-trim from the checked-in inputs. For a new prop alone use
-`uv run tools/paint.py --index` to rebuild the embedded art list. The
+trim from the checked-in inputs. Follow the
+[scale workshop](production/qualification.md) for incoming art and changes to a
+footprint. `borough.fittings` owns the reviewed register. The trial command
+only proposes a row. `borough.mounts` supplies the pivot for both the review
+image and the renderer. Use `uv run tools/paint.py --index` to check the
+register and rebuild the embedded art list without repainting. The
 [landmark workshop](production/landmarks.md) explains the anchors. Rebuild the
 example after either change. Players need neither Python nor a service account.
 
 Run `cargo test --example tenement play::view` to exercise all-stage flood
 fill, size bounds, A* validation and both player ascents. Inspect the atlas at
-each elevation. Reachability alone cannot detect a badly anchored sprite.
+each elevation. Reachability alone cannot detect a badly anchored sprite. The
+test-only `Motion::obscured_in` compares an isolated silhouette with the same
+camera under a gallery. Use it for exhibits that must stay whole. For other
+scenery, test the intended occlusion, such as a belt across the base of a crane.
+`climb_blockers` reports suspect stamps when a flight fails.
 
 ### Present one observed order
 

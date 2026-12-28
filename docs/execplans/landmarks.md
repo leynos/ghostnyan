@@ -73,12 +73,16 @@ separate terms of reference.
   floor, boot and bar composition. Recheck the museum ladder and all other
   ascents. Publish atlas version 4. Verify the recorded tenement extraction in
   four rounds and 25 decisions.
-- [ ] As requested on 28 December, check the kit against a standing adult,
-  a computer and the projected 2:1 lattice. Rework scale and registration,
-  alternate quiet wall panels with focal bays, and add deterministic wear to
-  appropriate surfaces. Compare the results across the campaign and refresh the
-  atlas before filming. Treat the animation and scenery changes as separate
-  commits in the second milestone.
+- [x] 2026-12-28 03:50 UTC. Compare 480 configurations of 414 cutouts,
+  128 wall panels and 87 decks with a standing operative, a monitor on a desk
+  and the projected grid. Replace or remount problem art, add local wear,
+  obtain a further independent visual comparison and re-inspect the changes.
+  Check that a gallery never overlaps the museum skeleton, the two grabs or the
+  large waterwheel. Re-export 29,332 accessible cells. Verify the local atlas
+  in a browser including the movable scale comparison.
+- [x] 2026-12-28 03:52 UTC. Publish the fifth atlas with the public
+  audience, the registration tools and the revised models. Keep the two
+  requested films separate from the site.
 - [ ] M2. Animate the accepted actions of both sides. Drive direction, gait,
   climbing, weapons, reactions, interaction, utility and hit responses from
   visible events. Interpolate markers and camera. Draw translucent floor
@@ -190,7 +194,16 @@ missed it. Moving the rung plane behind the hands exposed a second independent
 failure where the museum hoist blocked the middle of the climb. Reposition the
 hoist and repeat the depth test on the whole flight in both directions.
 
+Even a correctly aligned and reserved plinth could hang over a cutaway. Keep
+its full floor visible or reject the cut if a stair needs the space. The
+comparison of a bare prop against a completed gallery caught four pixels of
+railing across a crane. Recessing a different edge left one isolated cell. The
+reachability check rejected that board before export. Repeat the visual and
+connectivity passes together.
+
 ## Revision note
 
 Added the requested films as local evidence for the animation and balancing
-milestones. Preserve the three-PR stack and the existing access settings.
+milestones. The requested scale, grid and furnishing review forms a separate
+checkpoint before filming. Preserve the three-PR stack and existing access
+settings.

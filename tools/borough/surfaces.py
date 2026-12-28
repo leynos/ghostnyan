@@ -6,6 +6,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
+from .bays import SHEETS
+
 # RGB of diffuse light, reflectance and material repeat length (world cells).
 SURFACES = {
     "slab": ((71, 76, 87), 19, 2),
@@ -161,8 +163,46 @@ def basin(source, lane):
     return facade(wall, 1)
 
 
+def _lintel(bay):
+    """Bring ordinary doors below a transom for a 102 px adult."""
+    flat = Image.new("RGB", (168, 192), "#211d25")
+    flat.paste(bay.resize((168, 162), Image.Resampling.LANCZOS), (0, 30))
+    pen = ImageDraw.Draw(flat)
+    for x in range(0, 168, 28):
+        pen.rectangle((x + 2, 3, x + 25, 25), "#283039", "#10111a", 2)
+        pen.line((x + 4, 6, x + 22, 6), "#504637", 2)
+    pen.line((0, 28, 168, 28), "#5c4e43", 2)
+    return flat
+
+
+def elevations(source, output):
+    """Split the eight flat 4 × 4 sheets before projecting each three-cell bay."""
+    domestic = {
+        "flat1",
+        "ward3",
+        "salon2",
+        "platform1",
+        "cells1",
+        "hold3",
+        "waterworks3",
+    }
+    for name, rows in SHEETS.items():
+        with Image.open(source / f"{name}.png") as sheet:
+            if sheet.size != (896, 896):
+                raise ValueError(f"incorrect bay width for {name}")
+            for j, family in enumerate(rows):
+                for i in range(4):
+                    key = f"{family}{i}"
+                    x, y = 224 * i, 224 * j
+                    flat = sheet.crop((x, y, x + 224, y + 224))
+                    if key in domestic:
+                        flat = _lintel(flat)
+                    facade(flat).save(output / f"w.{key}.png")
+
+
 def build(source: Path, output: Path):
     """Bake the split paving sheets and architectural bays, e.g. g.slab.png."""
+    elevations(source / "bays", output)
     for kind in SURFACES:
         paving(swatch(source, kind)).save(output / f"g.{kind}.png")
     for kind in (source / "elevations").read_text().split():

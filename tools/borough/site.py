@@ -5,7 +5,11 @@ from itertools import product
 
 from voxel_forge.model import VoxelScene
 
+from .bays import course
 from .deployment import ENTRIES
+from .fittings import placement
+from .headroom import crowns
+from .wear import dress
 
 # Ground pigmentation is independent of obstruction above the ground.
 MATERIAL = {
@@ -61,15 +65,20 @@ class Site:
     """Author one location. Add landings before placing furniture and parapets."""
 
     def __init__(self, number, paving, lip="girder", rail="night"):
+        self.number = number
         self.deployment = ENTRIES[number - 1]
         self.scene = VoxelScene(f"district-{number:02}")
         for layer in ["Gallery", "Crown"]:
             self.scene.add_layer(layer)
         self.pieces = []
+        self.elevations = {}
+        self.crowns = {}
         self.exposed = set()
+        self.plinths = {}
         self.exits = set()
         self.ledges = set()
         self.curves = set()
+        self.trusses = set()
         self.foreground = set()
         self.lip = lip
         self.rail = rail
@@ -126,6 +135,10 @@ class Site:
         x, y, u, v = bounds
         if (u - x + 1) % 3 or (v - y + 1) % 3:
             raise ValueError("build terraces in three-cell bays")
+        if len(wall) == 1:
+            self.wall(0, wall[0], x, v + 1, (u - x + 1) // 3)
+            self.wall(0, wall[0], u + 1, y, (v - y + 1) // 3, side=True)
+            return
         for index, left in enumerate(range(x, u + 1, 3)):
             self.wall(0, wall[index % len(wall)], left, v + 1)
         for index, back in enumerate(range(y, v + 1, 3)):
@@ -137,25 +150,35 @@ class Site:
 
     def prop(self, name, x, y, z=0, size=(1, 1), *, height=2, light=None):
         """Register a solid and its contact shadow, e.g. prop('elm', 8, 0)."""
+        key, footprint = placement(name, size)
+        clearance = list(crowns(name, z))
         try:
-            self.solid(z, shoulder(x, y, size), height)
+            self.solid(z, shoulder(x, y, size), 3 if clearance else height)
         except ValueError as error:
             raise ValueError(f"{name} at {x, y, z}: {error}") from error
+        for floor, span, levels in clearance:
+            for a, b in area(shoulder(x, y, span)):
+                point = (a, b, floor)
+                if point in self.crowns:
+                    raise ValueError(f"overlapping crowns: {name} at {point}")
+                self.crowns[point] = name, levels
+        if z > 0 and size != (1, 1):
+            self.plinths[x, y, z] = shoulder(x, y, size)
         shade = min(5, (sum(size) + 1) // 2)
-        self.mark(f"d.shadow{shade}", x, y, z)
-        self.mark(name if "." in name or name == "service" else "p." + name, x, y, z)
+        self.mark(f"d.shadow{shade}{footprint}", x, y, z)
+        self.mark(key + footprint, x, y, z)
         if light:
             self.mark("d." + light, x + 1, y + 1, z)
 
-    def wall(self, z, name, x, y, count=1, *, side=False):
+    def wall(self, z, name, x, y, count=1, *, side=False, pattern=None):
         """Run three-cell high bays on a rear boundary, e.g. wall(0,'arch',-9,-10,6)."""
-        for i in range(count):
-            self.mark(
-                ("-" if side else "") + "w." + name,
-                x if side else x + i * 3,
-                y + i * 3 if side else y,
-                z,
-            )
+        run = course(
+            name, (x, y, z), count, side, previous=self.elevations, pattern=pattern
+        )
+        for i, panel in enumerate(run):
+            a, b = (x, y + i * 3) if side else (x + i * 3, y)
+            self.elevations[a, b, z, side] = panel
+            self.mark(("-" if side else "") + "w." + panel, a, b, z)
 
     def fence(self, z, x, y, count, *, side=False, style="mesh"):
         """Occupy a blocked fence line. Leave a gap explicitly for a gate."""
@@ -214,10 +237,36 @@ class Site:
                 x, 4 * z + h, y - (h * (run - 1)) // 4, STAIR if run == 5 else LADDER, z
             )
 
+    def _clear(self):
+        """Reserve the space above tall fittings before cutting open the floor."""
+        conflicts = []
+        for p, (name, _) in self.crowns.items():
+            if p in self.exits or p in RESERVED or self.block(*p, 1):
+                conflicts.append(f"{name} at {p}")
+        if conflicts:
+            raise ValueError("insufficient headroom: " + ", ".join(conflicts))
+        for (x, y, z), (_, levels) in self.crowns.items():
+            self.cut(z, (x, y, x, y))
+            self.scene.fill_box(x, x, 4 * z + 1, 4 * z + levels, y, y, SOLID, z)
+            self.ledges.discard((x, y, z))
+
+    def _support(self):
+        """Carry the whole plinth into the cutaway when its pivot is visible."""
+        for (x, y, z), bounds in self.plinths.items():
+            if (x, y, z) not in self.ledges:
+                continue
+            cells = {(a, b, z) for a, b in area(bounds)}
+            if cells & self.foreground:
+                raise ValueError(f"cutaway hides part of the plinth at {x, y, z}")
+            self.ledges.update(cells)
+
     def finish(self):
         """Freeze the cut planes and add trim to both near edges of each deck."""
+        self._clear()
+        dress(self, list(area(LIMITS)), SURFACE, RESERVED, SOLID)
         self.ledges.difference_update(self.foreground)
         self.ledges.update(self.exposed)
+        self._support()
         self.pieces = [
             (
                 ("+" if (x, y, z) in self.ledges and name != "service" else "") + name,
@@ -237,7 +286,8 @@ class Site:
                     adjacent = self.block(u, v, z)
                     if z == 0:
                         if not adjacent and (u, v) not in self.curves:
-                            self.mark(sign + "e." + self.lip, u, v, z)
+                            lip = "lattice" if (x, y) in self.trusses else self.lip
+                            self.mark(sign + "e." + lip, u, v, z)
                         continue
                     prefix = "+" if (x, y, z) in self.ledges else ""
                     if adjacent:

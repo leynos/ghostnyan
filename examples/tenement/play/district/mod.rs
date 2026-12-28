@@ -1,4 +1,6 @@
 //! Seeded campaign layouts. Render stamps and navigation share one placement pass.
+#[cfg(test)]
+mod landmarks;
 mod towers;
 
 use std::fmt::Write;
