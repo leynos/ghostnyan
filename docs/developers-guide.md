@@ -714,3 +714,14 @@ second. Only its authored edits can cut short an unfinished gesture. See the
 new portrait of Indigo uses ImageGen. The two boot contacts and steel rung are
 short cuts from separate original Sound recordings. They share the bounded
 effect channel and leave the radio channel free.
+
+The [field film editor](../tools/preview/dispatch.py) uses the native camera
+stream. Keep capture, cache validation and encoding in `night/stock.py`. A
+`Take` owns the input and expected replay result. The reusable `Cut` in
+`night/edit.py` maps one half-open source interval to a range in the film.
+Retiming a cut must also retime its sound. Share `night/printwork.py` for the
+graphic treatment and `night/sound.py` for timed audio and subtitles. A film
+can select its own cuts and add editorial captions, but it must never
+reconstruct the player's HUD from a privileged trace. See
+[the edit instructions](production/motion.md#edit-still-here) for the release
+build, cache and tests.

@@ -83,11 +83,15 @@ separate terms of reference.
 - [x] 2026-12-28 03:52 UTC. Publish the fifth atlas with the public
   audience, the registration tools and the revised models. Keep the two
   requested films separate from the site.
-- [ ] M2. Animate the accepted actions of both sides. Drive direction, gait,
+- [x] M2. Animate the accepted actions of both sides. Drive direction, gait,
   climbing, weapons, reactions, interaction, utility and hit responses from
   visible events. Interpolate markers and camera. Draw translucent floor
   markings behind actors and overhead information in front. Preserve occlusion
   cues, fog, picking, reduced motion and simulation outcomes.
+- [x] 2026-12-28 04:11 UTC. Deliver Still Here from the live tenement
+  replay. Inspect the 29 cuts, confirm 1,680 decoded pictures, ten radio cues
+  and a complete stereo mix. Upload with subtitles and cover. YouTube confirmed
+  private visibility. Keep identifiers out of the public tree.
 - [ ] M3. Exercise the expanded campaign with distinct squad strategies,
   paired seeds and versioned balance candidates. Record outcomes, pacing,
   failure modes and representative replay traces. Refine and repeat with
@@ -95,8 +99,7 @@ separate terms of reference.
   human review before adopting a new default. Check a small explicit tree of
   choices with Stateright. Retain the complete prefix so different histories
   cannot be merged because their positions happen to match.
-- [ ] At the user's request on 28 December, render two local films. Use
-  the new game for the trailer and show the real DBSP inputs, executable
+- [ ] Complete the second requested film. Show the real DBSP inputs, executable
   behavioural scenarios and checked decision tree in the explainer. Keep the
   masters in scratch and off the atlas. The user subsequently requested
   verified private YouTube uploads via `youtubeuploader`.

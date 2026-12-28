@@ -588,7 +588,9 @@ the outlines and leaves a faint blue silhouette on an observed actor. Health
 bars and hit cues stay in front. Hidden enemies have no marker.
 
 Try [recording a mission](production/motion.md#film-an-actual-order) to watch
-the route through all three floors without opening a window.
+the route through all three floors without opening a window. For a shorter view,
+[render Still Here](production/motion.md#edit-still-here) to follow one rescue
+in 56 seconds, with close-ups, radio dialogue and English subtitles.
 
 Run `cargo run --locked --example tenement -- trace` for a privileged self-play
 log of No Hot Water, seed two. The last loader turn shows a remembered contact

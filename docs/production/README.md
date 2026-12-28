@@ -24,6 +24,8 @@ inspection steps without a PixelLab account.
    object and check its projection across a complete floor.
 7. [Animate and film a live order](motion.md). Anchor direction changes,
    stairs, reactions and their sound cues to a verified replay.
+8. [Edit Still Here](motion.md#edit-still-here). Follow a four-round
+   extraction from the camera clock to the subtitled master.
 
 For the complete experiment log, including rejected outputs, observed charges
 and alternate endpoints, read the
