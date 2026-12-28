@@ -47,7 +47,7 @@ fn overlay(game: &Game, frame: &Frame) -> RgbaImage {
 #[test]
 fn disabling_strobes_removes_the_drawn_and_painted_bursts() {
     let mut game = Game::start(1, 0, false).expect("tenement");
-    game.deploy(Options::default(), false).expect("deploy");
+    game.deploy(Options::default(), None).expect("deploy");
     let frame = shot(&mut game);
     assert_eq!(
         frame.pose(3).map(|p| p.clip),
@@ -129,7 +129,7 @@ fn reduced_motion_settles_the_camera_and_keeps_the_order(#[case] flashes: bool) 
             flashes,
             ..Options::default()
         },
-        false,
+        None,
     )
     .expect("deploy");
     game.draw(0).expect("starting view");
@@ -164,7 +164,7 @@ fn skip_preserves_unsent_dialogue(#[case] reduce: bool) {
     use winit::keyboard::{Key, NamedKey};
 
     let mut game = Game::start(1, 0, false).expect("tenement");
-    game.deploy(Options::default(), false).expect("deploy");
+    game.deploy(Options::default(), None).expect("deploy");
     game.key(&Key::Character("g".into())).expect("reserve");
     assert!(
         game.playback.playing(),

@@ -1,7 +1,7 @@
 # Audit the embedded gameplay dependencies
 
-Status: IN PROGRESS. The lowest affected branch is `tenement-scenes` (PR #8).
-Track [issue 16](https://github.com/leynos/ghostnyan/issues/16). There is no
+Status: COMPLETE. The lowest affected branch is `tenement-scenes` (PR #8). Track
+[issue 16](https://github.com/leynos/ghostnyan/issues/16). There is no
 separate roadmap item.
 
 ## Purpose
@@ -96,8 +96,13 @@ especially #8 and #15. Preserve the draft state regardless of the result.
 - [x] 2026-12-28 20:46 UTC. The unchanged audit passed locally. The
   seed-zero scenes and voxel exports for missions 1, 13 and 29 matched their
   original files byte for byte.
-- [ ] Qualify the gameplay base on GitHub.
-- [ ] Qualify and publish the dependent ranges.
+- [x] 2026-12-28. The hosted audit, lint and coverage passed on
+  [PR 8](https://github.com/leynos/ghostnyan/actions/runs/52382698602) and
+  [PR 15](https://github.com/leynos/ghostnyan/actions/runs/52384093136).
+- [x] 2026-12-28. Replayed all 18 dependent ranges in order. Checked the
+  two evaluators against the original game and one another. The
+  [stack tip](https://github.com/leynos/ghostnyan/pull/30) records the final
+  publication and hosted checks.
 
 ## Surprises and discoveries
 
@@ -120,8 +125,31 @@ findings. Removing the unused runtime dependencies reduced the lockfile from
 pass the same hit, miss and absorbed-hit cases. An intentionally inclusive
 threshold failed the new consecutive-shot test.
 
+At the campaign tip the lockfile shrank from 805 packages to 562. Every
+retained package kept its original version, source and checksum. The unchanged
+audit reported no vulnerabilities. The maintenance warnings for `basic-toml` and
+`ttf-parser` remain visible.
+
+The pilot (783 rows), holdout (2,088) and openings (2,088) matched the original
+release build at `c020901` byte for byte on Linux with each evaluator. This
+includes the loss on stage 21 with Cover, seed one and the heavy patrol. Both
+shield traces, the replay check and the 121-history Stateright tree also
+agreed. The native Windows executable passed 460 tests and reproduced the
+shield traces and the pilot. The Linux window test saved the first two wins
+across a relaunch on an isolated display.
+
+All 522 compact matches preserved every column except timings, which the
+comparison excluded. With a budget of nine expansions per decision, the planner
+safely pruned 5,043 branches and omitted none. A zero budget omitted 145
+branches and incurred 9,437 points of regret. The negative control shows why
+comparing just win totals would have missed a change in decision quality. Keep
+historical cost estimates tied to the evaluator that produced them.
+
 Revision 1, 2026-12-28. Drafted from the hosted audit and dependency
 constraints before changing the engine or any remote reference.
 
 Revision 2, 2026-12-28. Recorded approval, the dependency comparison and the
 first gameplay checks. Keep hosted evidence with the pull requests.
+
+Revision 3, 2026-12-28. Recorded the dependent ranges, direct evaluation,
+pruning control and cross-platform replay results at the campaign tip.
