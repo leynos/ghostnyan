@@ -8,7 +8,7 @@ use bevy_ecs::prelude::{Component, Entity, World};
 use super::{
     board::{Cells, Pos, Route},
     combat::{Ballistics, FireControl},
-    district::{CREW, District, EXIT, SWITCH},
+    district::{District, EXIT, SWITCH},
 };
 use crate::Result;
 
@@ -56,7 +56,8 @@ impl Battle {
     /// Spawn four operatives and three defenders for a campaign location.
     pub fn new(map: District) -> Result<Self> {
         let mut world = World::new();
-        let ids = CREW
+        let ids = map
+            .crew
             .into_iter()
             .chain(map.hostiles())
             .enumerate()

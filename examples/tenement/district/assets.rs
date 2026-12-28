@@ -238,7 +238,7 @@ fn skyline(key: &str) -> Result<&'static [u8]> {
         "turnstile" => include_bytes!("skyline/turnstile.png"),
         "vents" => include_bytes!("skyline/vents.png"),
         "winch" => include_bytes!("skyline/winch.png"),
-        _ => return Err(format!("unknown district piece {key}").into()),
+        _ => super::scenery::piece(key)?,
     };
     Ok(bytes)
 }

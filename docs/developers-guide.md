@@ -303,9 +303,9 @@ Keep `district` local to the viewer. Its asset catalogue selects embedded
 files, including the two sets of 16 material phases. Use the world coordinates
 modulo four, including for negative cells. Bake static artwork into a colour
 buffer and a signed depth buffer. Keep the projection rules in
-`district/depth.rs`. At a cell centre, depth is 56 times the sum of x, y and z.
-Larger values face the viewer. The storey term lets a floor cover the top of
-the wall below. Wall panels and railings vary by column. A mirrored face
+`district/depth/mod.rs`. At a cell centre, depth is 56 times the sum of x, y
+and z. Larger values face the viewer. The storey term lets a floor cover the
+top of the wall below. Wall panels and railings vary by column. A mirrored face
 reverses that column. A four-cell flight rises one storey, so the tread, near
 handrail and rider recede by 168 units over the same 224-pixel run.
 
@@ -608,27 +608,59 @@ cmp "$out/sections" examples/tenement/play/sections
 ```
 
 The script builds native Voxel Forge scenes with Y vertical and four voxel
-units per storey. It writes 29 MagicaVoxel files for inspection. Its portable
-runtime export comes from the same visible blocks. Edit the recipes in
-`tools/sculpt.py` and regenerate. External changes to VOX files do not flow
-back into the recipes. Review the section diff before copying the replacement
-into `examples/tenement/play/sections`. Keep stages in venue order and assign
-one matching sprite key per line in `play/landmarks`. The game embeds these
-files. Players need neither Python nor a service account.
+units per storey. It writes 29 MagicaVoxel files for inspection. Edit the
+recipes in `tools/borough` and keep their order in `tools/sculpt.py`. Review
+the section diff before copying the replacement into
+`examples/tenement/play/sections`. Run `python tools/test_sculpt.py` in the
+same environment to check the embedded result against all 29 recipes. External
+edits to a VOX file do not flow back into the recipes.
 
-Each section has three groups of 21 rows and 29 columns. Dashes are voids, dots
-are floors and equals signs are steel decks. Capital S and H mark the lower
-stair and ladder ends. A caret reserves a stair shaft. Water uses a tilde. A
-hash reserves a fenced yard. W and w share a two-cell partition. The letters a
-through i reserve equipment bases. Seeds vary utility props and simulation
-randomness while preserving the sculpted footprint.
+Each section has three groups of 21 rows and 29 columns followed by a list of
+stamps. Dashes mean void or water. Dots are floors. Capital S and H mark the
+lower stair and ladder ends. A caret reserves a stair shaft. A hash blocks
+passage. Digits 1 to 4 assign ground tiles to Onyx, Silver, Copper and Indigo.
+The rifle patrol takes 5 and the shield takes 6. The loader guards the roof.
+Edit the six ground posts in `tools/borough/deployment.py` in that order. The
+builder and runtime both reject missing or repeated numbers, upper-floor
+deployments and collisions with reserved mission cells.
 
-The district adapter owns section decoding, link validation and art selection.
-Use its board for orders and its slice for both the camera and `deck 1 2`
-exports. Negative relative elevations are painted first and dimmed between
-layers. The compositor clears their depth before adding the next floor so a
-lower wall cannot hide an active unit. A compact scene uses nonnegative
-elevations and keeps the original depth rules.
+Each stamp specifies a key, X, Y, storey, width and height. A leading plus
+retains the stamp when viewing the storey immediately below. This keeps raised
+features and the landing beyond a stair visible in a cutaway. A leading colon
+paints a temporary edge only in that view. A minus after either prefix or at
+the start of an unprefixed name reflects the art. The service key selects
+seeded utility equipment. A change of equipment cannot change the reservation.
+
+Use `Site` in a recipe to author decks, links and solid props. Use
+`borough.services.chain` for a connected belt or pipeline. Both writers reserve
+space before emitting paint. Use `Site.mark` for surface details or components
+already covered by a reservation. The
+[section decision](adrs/adr-0003-district-sections.md) defines ownership. The
+runtime district adapter supplies a board for orders and a slice for both the
+camera and `deck 1 2` exports. The compositor retains depth between dimmed
+storeys. The `@origin` stamp fixes texture phase in world coordinates through a
+pan. The `@night` stamp opts into local lighting. It accumulates light from
+each floor's fixtures at quarter resolution on both axes before painting the
+floor. Lighting never feeds back into the observation model. The private finish
+pass in `district/depth` samples the projected walls and furniture above wet or
+polished surfaces. Only the current storey's floor depth can receive those
+samples. Actors, maps of contacts and atmospheric effects are excluded. The
+level header `@district exposed` distributes rain across the camera,
+`@district dry` keeps it under shelter and the original `@district` retains the
+street strip on the left.
+
+`play/view.rs` owns the survey and close lenses. Project onto a native canvas
+first, including the ground markers. The survey lens reduces that canvas to two
+thirds of its width and height before adding the interface. The widest views
+use five ninths to fit both ascent labels under the masthead. Apply the inverse
+scale to pointer coordinates before picking. A map export bypasses the lens and
+uses the same cutaway at full resolution.
+
+Use `uv run tools/paint.py` to bake materials, stair parts, utility runs and
+trim from the checked-in inputs. For a new prop alone use
+`uv run tools/paint.py --index` to rebuild the embedded art list. The
+[landmark workshop](production/landmarks.md) explains the anchors. Rebuild the
+example after either change. Players need neither Python nor a service account.
 
 Run `cargo test --example tenement play::view` to exercise all-stage flood
 fill, size bounds, A* validation and both player ascents. Inspect the atlas at

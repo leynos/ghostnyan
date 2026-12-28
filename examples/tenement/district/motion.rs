@@ -26,11 +26,9 @@ pub(crate) struct Motion {
 /// Select motion artwork separately from the architectural palette.
 fn animation(key: &str) -> Result<Option<&'static [u8]>> {
     match key {
-        "tenant" | "shield" => Ok(Some(assets::piece(key)?)),
         "patrol" => Ok(Some(assets::piece("forward")?)),
-        "sparks" | "glints" | "pulse" | "signal" | "scope" | "lift" | "ascend" | "recon" => {
-            Ok(Some(assets::piece(key)?))
-        }
+        "tenant" | "shield" | "sparks" | "glints" | "pulse" | "p.torrent" | "signal" | "scope"
+        | "lift" | "ascend" | "recon" => Ok(Some(assets::piece(key)?)),
         "pearl" | "onyx" | "silver" | "copper" | "indigo" | "guard" | "sentry" | "walker"
         | "parked" => Ok(Some(crate::catalogue::artwork(key)?)),
         _ => Ok(None),
@@ -43,7 +41,7 @@ fn pose(key: &str, tick: u32) -> (u32, i64, i64, bool) {
 
     match key {
         "tenant" | "shield" => (0, 0, 0, false),
-        "sparks" | "glints" | "pulse" => (tick.rem_euclid(16), 0, 0, false),
+        "sparks" | "glints" | "pulse" | "p.torrent" => (tick.rem_euclid(16), 0, 0, false),
         "patrol" => {
             let back = phase >= 48;
             let step = phase.rem_euclid(48).min(32);
@@ -149,7 +147,7 @@ impl Motion {
             ..
         } = *pose;
         match canvas.pass {
-            Pass::Contact if matches!(key, "sparks" | "glints" | "pulse") => {}
+            Pass::Contact if matches!(key, "sparks" | "glints" | "pulse" | "p.torrent") => {}
             Pass::Contact => canvas.blit(&self.shadow, (x - 80, y - 26), false),
             Pass::Light if !back && matches!(key, "guard" | "patrol") => {
                 let left = if mirror {
@@ -171,6 +169,7 @@ impl Motion {
                     "sparks" => -24,
                     "pulse" => -50,
                     "glints" => 90,
+                    "p.torrent" => 70,
                     _ => 7,
                 };
                 canvas.blit(
@@ -212,6 +211,8 @@ impl Actor {
         let distance = self.distance
             + if matches!(key, "ascend" | "recon") {
                 28 - super::depth::climb(dx + 28)
+            } else if key == "p.torrent" {
+                128
             } else {
                 dy * 2
             };
@@ -311,7 +312,7 @@ impl Motion {
     /// Refresh game actors, e.g. leave the baked cover intact after a move.
     pub(crate) fn cast(&mut self, actors: &[(&str, [i32; 3])]) -> Result<()> {
         self.actors
-            .retain(|a| matches!(a.name.as_str(), "sparks" | "glints" | "pulse"));
+            .retain(|a| matches!(a.name.as_str(), "sparks" | "glints" | "pulse" | "p.torrent"));
         for &(name, [x, y, z]) in actors {
             if !self.place(name, Cell { x, y, z })? {
                 return Err(format!("missing actor {name}").into());

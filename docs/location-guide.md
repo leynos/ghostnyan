@@ -14,7 +14,14 @@ campaign.
 
 ## Play all 29 locations
 
-Use the first column of the campaign index as the operation number in
+Use the first column of the campaign index as the operation number. Open an
+[expanded district](users-guide.md#explore-the-full-districts) to see the
+three-storey layouts. Compare the drained lanes in operation 3 with the bowl
+and the performance deck in operation 8. Both have a sunken floor. Only the
+baths have a clear crossing down the middle.
+[See how the landmarks fit](production/landmarks.md).
+
+For the compact boards, use
 [play mode](users-guide.md#play-a-tactical-operation). These encounters share a
 two-level layout with variable stairs, seeded cover, location-specific
 landmarks and scripted furniture. The six cinematic maps remain separate.

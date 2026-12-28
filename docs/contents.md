@@ -51,6 +51,12 @@ documentation set.
 - [In-memory DBSP](adrs/adr-0008-in-memory-dbsp.md) explains the two
   stream operations and the [audit plan](execplans/audit-pr8.md).
 - [Defender decisions](adrs/adr-0002-defender-decisions.md).
+- [Vertical stages](execplans/vertical-stages.md) records the three-storey
+  prototype.
+- [District geometry, motion and balance](execplans/landmarks.md) covers the
+  expanded campaign.
+- [District sections](adrs/adr-0003-district-sections.md) explains the shared
+  source for collision and scenery.
 - [Playable prototype ExecPlan](execplans/tactics.md).
 
 ## Scene artwork

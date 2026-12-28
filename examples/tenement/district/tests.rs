@@ -6,7 +6,7 @@ use super::*;
 
 #[rstest]
 fn continuous_floor(
-    #[values("plank", "asphalt", "basin", "iron", "tiles")] name: &str,
+    #[values("plank", "asphalt", "basin", "iron", "tiles", "g.slab")] name: &str,
 ) -> Result<()> {
     let (base, motion) = assemble(&format!("@district\n{name} -4 -4 0 4 8\n{name} 0 -4 0 4 8"))?;
     let sample = imageops::crop_imm(&motion.depth, 550, 330, 260, 100);
@@ -250,7 +250,9 @@ fn torch_reaches_the_road_beyond_the_guards_boots(
 }
 
 #[rstest]
-fn animated_details(#[values("sparks", "pulse", "glints")] effect: &str) -> Result<()> {
+fn animated_details(
+    #[values("sparks", "pulse", "glints", "p.torrent")] effect: &str,
+) -> Result<()> {
     let scene = crate::Scene::parse(&format!("@district dry\n{effect} 0 0 0"))?;
     let first = scene.draw(0);
     assert!(
@@ -261,5 +263,135 @@ fn animated_details(#[values("sparks", "pulse", "glints")] effect: &str) -> Resu
         first == scene.draw(16),
         "{effect} must loop without street rain"
     );
+    Ok(())
+}
+
+#[test]
+fn paving_follows_world_coordinates() -> Result<()> {
+    let sample = |left: u32, top: u32, source| -> Result<_> {
+        let (base, _) = assemble(source)?;
+        Ok(imageops::crop_imm(&base, left, top, 112, 56).to_image())
+    };
+    let before = sample(680, 374, "@district\ng.slab 0 0 0")?;
+    let shifted = sample(624, 346, "@district\n@origin 1 0 0\ng.slab -1 0 0")?;
+    let adjacent = sample(624, 346, "@district\ng.slab -1 0 0")?;
+    assert!(
+        before != adjacent,
+        "adjacent concrete should show different weathering"
+    );
+    assert!(before == shifted, "panning must keep the same world phase");
+    Ok(())
+}
+
+#[rstest]
+#[case("p.motorway")]
+#[case("p.chopper")]
+#[case("p.riot")]
+fn long_props_keep_both_ends_on_the_road(#[case] piece: &str) -> Result<()> {
+    let art = image::load_from_memory(assets::piece(piece)?)?.into_rgba8();
+    let (dx, dy) = offset(piece, &art);
+    let (street, _) = assemble(&format!(
+        "@district\ng.asphalt -8 -8 0 17 17\n{piece} 0 0 0"
+    ))?;
+    let mut wheels = 0;
+    for (u, v, ink) in art.enumerate_pixels() {
+        if ink.0.last() == Some(&255) && dy + i64::from(v) > 18 {
+            let x = u32::try_from(736 + dx + i64::from(u))?;
+            let y = u32::try_from(402 + dy + i64::from(v))?;
+            assert_eq!(
+                street.get_pixel(x, y),
+                ink,
+                "street cut into {piece} at {u},{v}"
+            );
+            wheels += 1;
+        }
+    }
+    assert!(wheels > 200, "{piece} must extend forward beyond its pivot");
+    Ok(())
+}
+
+#[test]
+fn reflection_requires_paving_at_the_same_height() -> Result<()> {
+    let lower = "@district\ng.slab -4 -4 -1 9 9\ng.tread 0 0 0";
+    let (bare, _) = assemble(lower)?;
+    let (wet, _) = assemble(&format!("{lower}\nd.warm 0 0 0"))?;
+    let mut changed = 0;
+    for (u, v, lit) in wet.enumerate_pixels() {
+        if lit != bare.get_pixel(u, v) {
+            changed += 1;
+            assert!(
+                u.abs_diff(736) + 2 * v.abs_diff(402) <= 58,
+                "light escaped the ledge at {u},{v}"
+            );
+        }
+    }
+    assert!(
+        changed > 100,
+        "the reflection must remain visible on the tread"
+    );
+    Ok(())
+}
+
+#[test]
+fn night_light_tracks_a_fixture_only() -> Result<()> {
+    let street = "@district\n@night 0 0 0\ng.limestone -6 -6 0 13 13";
+    let (off, _) = assemble(street)?;
+    let (on, _) = assemble(&format!("{street}\nd.cinder 0 0 0"))?;
+    assert_eq!(
+        off.get_pixel(245, 402),
+        on.get_pixel(245, 402),
+        "a lamp cannot wash the whole court"
+    );
+    let colour = |frame: &RgbaImage| frame.get_pixel(736, 402).0;
+    let [r, _, b, _] = colour(&on);
+    let [dim, ..] = colour(&off);
+    assert!(r > b && r > dim, "a foundry spill should warm cold stone");
+    Ok(())
+}
+
+impl Motion {
+    /// Count unoccluded body samples, e.g. a clear deployment returns fifteen.
+    pub(crate) fn clearance(&self, [x, y, z]: [i32; 3]) -> usize {
+        let cell = Cell { x, y, z };
+        let (u, v) = cell.centre();
+        let open = |col: i64, row: i64| {
+            let (Ok(px), Ok(py)) = (u32::try_from(col), u32::try_from(row)) else {
+                return false;
+            };
+            self.depth
+                .get_pixel_checked(px, py)
+                .is_some_and(|Luma([d])| *d <= cell.distance())
+        };
+        let mut count = 0;
+        for rise in [12, 30, 46, 63, 85] {
+            for side in [-10, 0, 10] {
+                count += usize::from(open(u + side, v - rise));
+            }
+        }
+        count
+    }
+}
+
+#[test]
+fn spray_cannot_erase_the_falling_water() -> Result<()> {
+    let strip = image::load_from_memory(super::scenery::piece("p.torrent")?)?.into_rgba8();
+    assert_eq!(strip.dimensions(), (5120, 320), "sixteen full-frame jets");
+    for frame in 0..16 {
+        for row in 188..224 {
+            let covered = (137..193)
+                .filter(|x| {
+                    strip
+                        .get_pixel(frame * 320 + x, row)
+                        .0
+                        .last()
+                        .is_some_and(|a| *a >= 128)
+                })
+                .count();
+            assert!(
+                covered >= 20,
+                "broken water column at frame {frame} row {row}, only {covered} of 56 samples"
+            );
+        }
+    }
     Ok(())
 }

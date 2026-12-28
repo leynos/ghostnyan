@@ -1,0 +1,252 @@
+"""Three stages of heavy industry and the oil yard downstream."""
+
+from .services import chain
+from .site import Site, area
+
+
+def gasworks():
+    """Run high walkways around the holder and out to a brick turbine house."""
+    s = Site(14, "slab", "girder", "brass")
+    s.deck(0, "clinker", (3, -10, 14, 9))
+    s.deck(0, "tread", (-14, -10, 1, 4))
+    s.deck(1, "tread", (4, -10, 14, 10), (0, -10, 3, -7))
+    s.deck(2, "rust", (1, -10, 14, -7), (9, -6, 14, 8))
+    for z in (1, 2):
+        for x, y in area((-14, -10, 1, 5)):
+            r = (x + 7) ** 2 + (y + 3) ** 2
+            if 24 <= r <= 63:
+                s.deck(z, "grating", (x, y, x, y))
+        s.deck(z, "grating", (-2, -8, 3, -7), (-3, 0, 10, 1))
+    s.flights(((7, 6), (-2, 1)), ((11, -2), (-13, -2)))
+    s.prop("gasholder", -7, -3, size=(8, 8), height=3, light="warm")
+    s.wall(0, "arch", 3, -10, 4)
+    s.wall(1, "arch", 3, -10, 4)
+    s.wall(2, "power", 3, -10, 4)
+    for x, y in [(5, -5), (11, -6), (11, 4)]:
+        s.prop("sphere", x, y, size=(3, 3), height=3, light="warm")
+    for x in (5, 9):
+        s.prop("verticaltank", x, -4, 1, (2, 2))
+    for x in (-12, -8, -4, 5):
+        s.prop("iron", x, 2, height=3)
+        s.prop("b.street", x, 9, light="warm")
+    chain(s, "pipe", 0, [(-13, -7), (-13, 8), (12, 8), (12, 7)])
+    chain(s, "pipe", 1, [(6, 8), (13, 8), (13, -8), (6, -8)])
+    s.prop("service", 11, 3, 2)
+    s.shelf(1, (-14, -10, -4, -6), (-14, -6, -12, 2), (4, -10, 14, -4), (5, -3, 9, 1))
+    s.shelf(2, (3, -10, 14, -7))
+    s.shelf(1, (-12, 0, -3, 4), (-3, 0, 3, 0))
+    for x, y in [(-12, 1), (-8, 3), (-4, 2), (-1, 0)]:
+        s.mark("d.warm", x, y, 1)
+    s.wall(0, "arch", 8, -6, 2, side=True)
+    s.solid(0, (8, -6, 8, -2), 3)
+    s.prop("redboiler", 12, 0, size=(3, 3), height=3, light="cinder")
+    s.prop("valvebank", -6, 7, size=(2, 2), light="warm")
+    s.prop("valvebank", 9, 5, 1, (2, 2))
+    s.prop("workbench", 12, 0, 2, (3, 2), light="warm")
+    s.prop("pipeelbow", 5, 5)
+    s.prop("pipeelbow", 12, 6)
+    s.piers(0, "iron", (-12, -3), (-8, -8), (4, 1), (9, -1))
+    s.mark("d.ice", -6, 0)
+    s.mark("d.warm", -1, 2)
+    overhang = [(5, -3), (5, -2), (9, -2), (9, -3)]
+    chain(s, "pipe", 1, overhang)
+    s.prop("gasrail", 5, -6, 1, (3, 1), light="warm")
+    s.prop("airlock", 12, 4, 1, (2, 1), light="warm")
+    s.prop("airlock", -13, -7, 2, (1, 1), light="cinder")
+    s.prop("furnacebank", 12, -8, 2, (3, 2), light="cinder")
+    for x, y, z in [(-3, -8, 2), (11, 2, 1)]:
+        s.prop("pipehut", x, y, z, (3, 3), light="cinder")
+    for x, y, z in [(10, -8, 2), (8, -8, 2), (-6, -9, 1)]:
+        s.prop("oxygenbank", x, y, z, (2, 1))
+    for x, y in [(-12, 0), (-12, 2), (11, 5)]:
+        s.prop("reductor", x, y, 2, (2, 2), light="warm")
+    return s
+
+
+def scrapyard():
+    """Follow scrap around dog-legs under two grabs to the baler and stacks."""
+    s = Site(15, "ballast", "signal", "night")
+    s.deck(0, "slab", (-10, -7, 14, 8))
+    s.deck(0, "rust", (-13, -9, -8, 10), (6, -10, 13, -2))
+    s.deck(1, "grating", (-14, -10, 14, -7), (-14, -6, -11, 9), (11, -6, 14, 8))
+    s.deck(1, "tread", (-10, 5, -7, 9), (6, -6, 11, -4), (-6, -7, -5, -3))
+    s.deck(2, "rust", (-14, -10, 14, -7), (-14, -6, -12, 8), (10, -6, 14, 7))
+    s.deck(2, "tread", (-11, 7, 10, 8))
+    s.flights(((9, 1), (-11, 8)), ((-12, -2), (12, -6)))
+    s.wall(0, "loading", -13, -10, 9)
+    s.wall(1, "stackroom", -13, -10, 9)
+    s.fence(0, -14, -9, 18, side=True)
+    s.prop("grapple", -8, -4, size=(5, 4), height=3, light="warm")
+    s.prop("grapple", 4, -7, size=(4, 4), height=3, light="warm")
+    s.prop("crusher", 13, -3, size=(4, 4), height=3, light="warm")
+    s.mark("d.hatch", 5, 6, 0, 5)
+    chain(
+        s,
+        "belt",
+        0,
+        [
+            (-4, -8),
+            (-4, -4),
+            (2, -4),
+            (2, 0),
+            (-7, 0),
+            (-7, 4),
+            (-5, 4),
+            (-5, 7),
+            (9, 7),
+        ],
+    )
+    debris = ("slag", "scrapcan", "scrapframe", "slag")
+    for i, (key, x, y, z, _, _) in enumerate(tuple(s.pieces)):
+        if key.startswith("b.belt") and i % 7 != 0:
+            s.mark("p." + debris[(x + y) % 4], x, y, z)
+    for x in (11, 13):
+        for y in (4, 6, 9):
+            s.prop("compactor", x, y, size=(2, 2))
+    for y in (-6, -2, 3, 7):
+        s.prop("wreck", -12, y, size=(2, 3))
+    for z in (1, 2):
+        for x in (-13, 13):
+            s.prop("service", x, 0, z)
+        s.prop("compactor", 10, -8, z, (2, 2))
+    s.shelf(1, (-14, -10, -1, -7), (-11, 6, -7, 9), (-13, 4, -11, 6))
+    s.shelf(2, (-14, -10, -12, 4), (8, -10, 14, -7))
+    s.piers(0, "iron", (-11, 6), (-8, 5), (-9, -8), (8, -8))
+    s.prop("conveyorbox", -6, 2)
+    s.prop("locker", 8, 9)
+    s.prop("wreck", -8, 7, 1, (3, 2))
+    s.prop("workbench", -8, -9, 2, (3, 1), light="warm")
+    s.prop("crucible", 12, -3, 1, (2, 2))
+    for x, y in [(-8, -1), (-4, 2), (6, 0), (6, 6)]:
+        s.mark("d.cinder", x, y)
+    for z in (1, 2):
+        s.prop("scrapbed", -4, -8, z, (3, 2), light="warm")
+        s.prop("crushed", 12, 5, z, (2, 2))
+    s.prop("crushed", -9, 2, size=(2, 2))
+    s.prop("crushed", 4, 9, size=(2, 2))
+    s.prop("sandbag", -7, -9, size=(3, 1))
+    s.prop("crushercab", 4, -8, 2, (3, 2), light="warm")
+    for x, y, z in [(-12, 3, 2), (-12, 6, 2), (11, 3, 2), (-6, -8, 1), (12, 8, 1)]:
+        s.prop("steelbale", x, y, z, (2, 2))
+    for x, y, z in [(-10, -9, 2), (8, -9, 2), (12, 3, 1), (-12, 0, 1)]:
+        s.prop("wheelstack", x, y, z)
+    return s
+
+
+def foundry():
+    """Pour a hanging ladle into the casting run under the inspection galleries."""
+    s = Site(16, "tread", "signal", "brass")
+    s.deck(0, "clinker", (-8, -8, 7, 0))
+    s.deck(0, "rust", (-14, 6, 14, 10), (8, -9, 14, 5))
+    s.deck(0, "grating", (-14, -9, -9, 6))
+    s.deck(0, "corral", (-4, 0, 8, 0), (-4, -2, 8, -2))
+    s.deck(1, "tread", (-14, -10, 14, -8), (-14, -7, -8, 9), (8, -7, 14, 10))
+    s.deck(1, "grating", (-8, 6, 8, 7), (-5, -8, -4, 5), (4, -8, 5, -4))
+    s.deck(2, "grating", (-14, -10, 14, -7), (-14, -6, -12, 8), (9, -6, 14, 10))
+    s.deck(2, "rust", (-11, -8, -8, 7), (-7, 3, 8, 4))
+    s.flights(((-8, 3), (10, 4)), ((11, -2), (-12, -6)))
+    for z in (0, 1):
+        s.wall(z, "oven", -14, -10, 9)
+        s.wall(z, "stackroom", -14, -9, 6, side=True)
+    for x in (-4, 3):
+        s.prop("crossbeam", x, -8, size=(7, 1), height=3, light="warm")
+    s.solid(0, (0, -6, 3, -3), 3)
+    s.mark("p.cauldron", 2, -1)
+    for x in range(-3, 9):
+        s.solid(0, (x, -1, x, -1), 1)
+        s.mark("b.pour", x, -1)
+        if x % 2 == 0:
+            s.mark("d.cinder", x, 0)
+    s.mark("sparks", 2, -1)
+    s.mark("d.cinder", 2, -1)
+    for x in (-11, -6, 6, 12):
+        s.prop("iron", x, -3, height=3)
+        s.prop("iron", x if x != 12 else 10, 6, height=3)
+        s.prop("coils", x, 8, size=(3, 2))
+    s.prop("crucible", 8, -6, size=(3, 2), light="cinder")
+    s.prop("crucible", -6, -5, size=(2, 2), light="cinder")
+    for z in (1, 2):
+        s.prop("coils", 11, 6, z, (2, 2))
+        s.prop("service", -13, 1, z)
+    chain(s, "pipe", 0, [(13, 3), (13, -8), (8, -8)])
+    s.shelf(1, (-14, -10, -8, 2), (-7, -10, 14, -8), (10, -6, 14, 3))
+    s.shelf(2, (-14, -10, 14, -7))
+    s.piers(0, "iron", (-10, 1), (10, 0), (9, 3))
+    s.prop("locker", -10, 3)
+    s.prop("workbench", 12, 1, 1, (3, 2), light="warm")
+    s.prop("crucible", -10, 4, 2, (2, 2), light="cinder")
+    s.mark("d.ice", -7, 2)
+    s.mark("d.cinder", 1, -3)
+    s.mark("d.cinder", 4, -2)
+    for z in (1, 2):
+        s.prop("furnacebank", -10, -8, z, (3, 2), light="cinder")
+        s.prop("steelline", 6, -8, z, (3, 1), light="warm")
+    s.prop("ladlebowl", -12, -6, size=(3, 2), light="cinder")
+    s.prop("steelline", -1, 8, size=(4, 2), light="warm")
+    for x, y, z in [(12, 4, 2), (-12, 3, 1)]:
+        s.prop("uppercrucible", x, y, z, (2, 2), light="cinder")
+    for x, y, z in [(-4, -9, 2), (-12, 0, 2), (9, -9, 1)]:
+        s.prop("anvilbench", x, y, z, (3, 1), light="warm")
+    for x, y, z in [(12, -8, 2), (1, -8, 2), (-6, -9, 1), (-4, 7, 1)]:
+        s.prop("ironstock", x, y, z, (3, 1))
+    return s
+
+
+def oilfield():
+    """Keep wells in the open. Pipe the output past a fenced tank farm."""
+    s = Site(17, "asphalt", "girder", "night")
+    s.deck(0, "oil", (-14, -10, -2, 0), (-11, 5, 1, 10))
+    s.deck(0, "rust", (7, -10, 14, 10))
+    s.deck(1, "rust", (-14, -10, 14, -8), (-14, -7, -12, 9), (7, -7, 14, 10))
+    s.deck(1, "grating", (-11, 6, 8, 7), (-7, 4, -6, 5), (3, -8, 6, -5))
+    s.deck(2, "tread", (-14, -10, 14, -7), (9, -6, 14, 10), (-14, -6, -12, 7))
+    s.deck(2, "grating", (-11, 7, 9, 8))
+    s.flights(((7, 4), (-13, 6)), ((11, -2), (-12, -6)))
+    s.prop("rig", -6, -4, size=(6, 5), height=3, light="warm")
+    s.prop("rig", -10, 3, size=(5, 4), height=3, light="warm")
+    s.prop("flare", 0, -7, size=(2, 2), height=3, light="cinder")
+    s.prop("plant", 5, -5, size=(4, 4), height=3, light="warm")
+    s.prop("spout", 11, -5, size=(4, 4), height=3, light="warm")
+    chain(s, "pipe", 0, [(3, -8), (2, -8), (2, -1), (5, -1), (5, 0)])
+    chain(s, "pipe", 0, [(-6, 0), (-6, 7), (7, 7), (7, 6), (9, 6), (9, 5), (13, 5)])
+    s.fence(0, 3, -2, 3)
+    s.fence(0, 9, -2, 6)
+    s.fence(0, -13, 9, 15)
+    s.fence(0, 5, 9, 9)
+    for x, y in [(-4, 0), (9, 0), (-11, -3), (10, 6)]:
+        s.prop("b.street", x, y, light="warm")
+    for x, y in [(-12, -7), (-9, 6), (-4, 6), (13, 4)]:
+        s.prop("barrel", x, y, size=(2, 2))
+    for z in (1, 2):
+        s.wall(z, "duct", 8, -10, 2)
+        s.prop("service", 10, 2, z)
+        s.prop("verticaltank", 12, 6, z, (2, 2))
+    s.prop("station", 11, 1, size=(3, 3), height=3, light="warm")
+    s.shelf(1, (-14, -10, -9, -8), (7, -8, 14, -8), (-14, 1, -13, 5))
+    s.shelf(2, (7, -10, 14, -7), (-14, -10, -12, 3))
+    s.piers(0, "iron", (-11, -8), (-4, -8), (7, -3), (14, -4))
+    s.wall(0, "loading", 9, -1, 2)
+    s.solid(0, (9, -1, 14, -1), 3)
+    s.prop("workbench", 10, 3, size=(3, 1), light="warm")
+    s.prop("pipeelbow", -6, -1, light="warm")
+    s.prop("valvebank", 12, 7, size=(2, 2))
+    s.prop("valvebank", 10, -4, 1, (2, 1))
+    s.prop("pipeelbow", 9, -8, 2)
+    s.mark("d.cinder", -3, -4)
+    s.mark("d.ice", -8, 3)
+    for z in (1, 2):
+        s.prop("oilcrate", -4, -9, z, (3, 2), light="warm")
+        s.prop("autumn", 12, -8, z, light="cinder")
+    s.prop("sandbag", -4, 8, size=(3, 1))
+    s.prop("oilcrate", -10, 7, size=(3, 1))
+    s.prop("autumn", -12, -2, height=3, light="cinder")
+    for x, y in [(12, 0), (10, -4)]:
+        s.prop("distiller", x, y, 2, (2, 2), light="cinder")
+    for x, y, z in [(-8, -9, 2), (-8, -9, 1), (10, 5, 2)]:
+        s.prop("oilpanel", x, y, z, (2, 1), light="warm")
+    for x, y, z in [(0, -9, 2), (5, -9, 2), (-6, 7, 1)]:
+        s.prop("mudstack", x, y, z, (3, 1))
+    return s
+
+
+VENUES = (gasworks, scrapyard, foundry, oilfield)

@@ -120,7 +120,7 @@ impl Hud {
             im,
             ((560, 39), 19, PAPER),
             &if m.expanded {
-                format!("F{} / 3   QWED PAN  PG UP/DN  HOME", g.level + 1)
+                format!("F{} / 3   QWED  PG UP/DN  Z ZOOM", g.level + 1)
             } else {
                 format!("SEED {}   /   PAN {pan}+{}", m.seed, m.extra - pan)
             },
@@ -143,7 +143,9 @@ impl Hud {
 
     fn marker(&self, im: &mut RgbaImage, p: (i32, i32), (name, c): (&str, Ink)) {
         let (x, y) = p;
-        if !(36..1400).contains(&x) || !(92..735).contains(&y) {
+        if !(36..im.width().to_i32().unwrap_or_default() - 40).contains(&x)
+            || !(50..im.height().to_i32().unwrap_or_default() - 28).contains(&y)
+        {
             return;
         }
         for radius in 44..48 {
@@ -158,7 +160,12 @@ impl Hud {
     fn board(&self, im: &mut RgbaImage, g: &Game) {
         let b = &g.battle;
         for &p in b.map.board.floor.iter().filter(|p| g.visible(**p)) {
-            diamond(im, g.screen(p), 55, [172, 206, 232, 46]);
+            diamond(
+                im,
+                g.screen(p),
+                55,
+                [172, 206, 232, if g.battle.map.expanded { 18 } else { 46 }],
+            );
         }
         for (&p, q) in &b.map.board.links {
             let tag = if p.planar(*q) > 1 { "STAIR" } else { "LADDER" };
@@ -353,13 +360,18 @@ impl Hud {
         Ok(())
     }
 
-    /// Layer HUD over the live district at native resolution.
-    pub fn draw(&self, g: &Game, frame: &RgbaImage) -> crate::Result<RgbaImage> {
+    /// Keep type at native resolution while reducing the survey scene and markers together.
+    pub fn draw(&self, g: &Game, mut scene: RgbaImage) -> crate::Result<RgbaImage> {
+        self.board(&mut scene, g);
+        signals::impact(&mut scene, g);
+        let hint = Self::preview(&mut scene, g);
         let mut im = RgbaImage::new(super::CANVAS.0, super::CANVAS.1);
-        imageops::replace(&mut im, frame, 0, 0);
-        self.board(&mut im, g);
-        signals::impact(&mut im, g);
-        let hint = Self::preview(&mut im, g);
+        if scene.width() == im.width() {
+            imageops::replace(&mut im, &scene, 0, 0);
+        } else {
+            let smaller = imageops::thumbnail(&scene, 1440, 810);
+            imageops::replace(&mut im, &smaller, 0, 0);
+        }
         self.header(&mut im, g);
         self.footer(&mut im, g, &hint)?;
         if g.battle.status != Status::Live {

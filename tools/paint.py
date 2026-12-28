@@ -1,0 +1,59 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = "==3.14.*"
+# dependencies = ["pillow==12.3.0", "numpy==2.3.5"]
+# ///
+"""Build projected repeat sheets and register PNG modules for the Rust painter."""
+
+import argparse
+from pathlib import Path
+
+from borough import (
+    edges,
+    effects,
+    helix,
+    inlays,
+    installations,
+    risers,
+    surfaces,
+    works,
+)
+
+TOOLS = Path(__file__).parent
+DISTRICT = TOOLS.parent / "examples/tenement/district"
+
+
+def catalogue(name):
+    """Keep equipment A–L and M–Z in separate lists for faster review."""
+    if not name.startswith("p."):
+        return "scenery"
+    return "furniture" if name < "p.m" else "fittings"
+
+
+def main():
+    """Rebuild from checked-in inputs. Use --index after adding a prop."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--index", action="store_true", help="only refresh the PNG index"
+    )
+    args = parser.parse_args()
+    output = DISTRICT / "scenery"
+    if not args.index:
+        surfaces.build(TOOLS / "borough/patterns", output)
+        edges.build(output)
+        helix.build(TOOLS / "borough/patterns", output)
+        works.build(output)
+        effects.build(output)
+        risers.build(TOOLS / "borough/patterns", output)
+        inlays.build(TOOLS / "borough/patterns", output)
+        installations.build(TOOLS / "borough/patterns", output)
+    names = sorted(art.stem for art in output.glob("*.png"))
+    for group in ("furniture", "fittings", "scenery"):
+        entries = "".join(
+            f'    "{name}",\n' for name in names if catalogue(name) == group
+        )
+        (DISTRICT / (group + ".in")).write_text("scenery!(key,\n" + entries + ")\n")
+
+
+if __name__ == "__main__":
+    main()
