@@ -1,18 +1,18 @@
-//! The same firing predicate and equipment keys drive both platform evaluators.
+//! The same firing predicate and equipment keys drive both combat evaluators.
 
 use std::collections::BTreeSet;
 
 use super::battle::damage;
 use crate::Result;
 
-#[cfg(any(test, not(all(unix, feature = "dbsp"))))]
+#[cfg(any(test, not(feature = "dbsp")))]
 mod direct;
-#[cfg(all(unix, feature = "dbsp"))]
+#[cfg(feature = "dbsp")]
 mod incremental;
 
-#[cfg(not(all(unix, feature = "dbsp")))]
+#[cfg(not(feature = "dbsp"))]
 pub(super) use direct::{Ballistics, Eligibility};
-#[cfg(all(unix, feature = "dbsp"))]
+#[cfg(feature = "dbsp")]
 pub(super) use incremental::{Ballistics, Eligibility};
 
 /// Input fields are power, protection, penetration, chance and percentile roll.
@@ -57,5 +57,5 @@ pub(super) trait ActionJoin: Sized {
     fn update(&mut self, before: &Facts, after: &Facts, active: &mut BTreeSet<Row>) -> Result<()>;
 }
 
-#[cfg(all(test, unix, feature = "dbsp"))]
+#[cfg(test)]
 mod tests;

@@ -1,9 +1,8 @@
 # Make the campaign legible at the first crossing
 
-**Complete on 28 December 2026.** Work began on `fieldwork`, based on
-[`campaign` at 3ada487](https://github.com/leynos/ghostnyan/pull/24). The
-[playtest release](https://github.com/leynos/ghostnyan/releases/tag/preview-20261228)
-uses the tip of stack 11. The draft reviews remain open.
+Status: IN PROGRESS. Branch `fieldwork`, based on `campaign` at 3ada487 (PR
+[24](https://github.com/leynos/ghostnyan/pull/24)). No separate roadmap item or
+issue governs this work.
 
 ## Purpose
 
@@ -144,19 +143,6 @@ same repository gates as the implementation. Do not submit new generation
 requests or install skills globally. The approved game code at 09a5658 remains
 the rollback point for this documentation layer.
 
-### M4. Qualify the dated preview
-
-Verify the bases and head revisions of PRs 24 through 27. Append them to stack
-11 and create the named preview branch from the verified tip. Use
-`build-preview-20261228` for a separate
-[read-only workflow](../.github/workflows/preview-20261228.yml). Run the local
-gates below plus actionlint before the build push. Require a native compiler,
-campaign tests, replay and identical results across all four platforms. Inspect
-architecture and hashes after collection. Place the dated tag on the source
-commit and publish a prerelease containing the four qualified executables and
-checksums. Verify downloaded copies. Stop on a ref collision or a mismatched
-build and preserve existing artefacts.
-
 ## Verification plan
 
 Start each changed contract with a failing regression, then implement and
@@ -256,28 +242,7 @@ necessary while preserving existing deliverables.
   `production-skills` above the application. Validated the seven entry points
   and 22 reference documents. Rehearsed the hospital clip, observer trace and
   three pruning budgets using built assets.
-- [x] 2026-12-28 16:52 UTC. Verified stack 11 through draft PR 26 and pushed
-  `preview-20261228` at b4faf05. No pull requests were merged.
-- [x] 2026-12-28 17:23 UTC. Reproduced the Windows failure and linked
-  [PR 27](https://github.com/leynos/ghostnyan/pull/27). Both checkout styles
-  now return the same 29 sections and 1,410 trace bytes. All 37 voice exports
-  preserve timing, audio packets and decoded samples. The original binary
-  failed the voice header check. The new local Linux and Windows builds passed.
-  Advanced the preview branch and the native build selection to e774ce8.
-- [x] 2026-12-28 17:39 UTC. All four
-  [native builds](https://github.com/leynos/ghostnyan/actions/runs/52347783577)
-  replayed the 2,634 frames and matched all 783 pilot outcomes. Both Windows
-  hosts opened and closed responsive game windows.
-- [x] 2026-12-28 17:45 UTC. Published the Linux and Windows executables for
-  x86-64 and Arm64. The branch and tag `preview-20261228` both point to
-  [e774ce8](https://github.com/leynos/ghostnyan/commit/e774ce8a704c50f77ade25f6c2b9a6644e7df83a).
-  Downloaded all six release files again. They matched the originals byte for
-  byte. Checked the machine types, voice exports and
-  [checksums](https://github.com/leynos/ghostnyan/releases/download/preview-20261228/SHA256SUMS).
-- [x] 2026-12-28 17:46 UTC. The Linux x86-64 executable completed all 29
-  missions with keyboard and mouse input. All 87 briefing, deployment and
-  result screens matched the earlier run pixel for pixel. The public download
-  reopened that save, won *Vacant Possession* again and kept all 29 replays.
+- [ ] Extend the stack and qualify the requested four preview binaries.
 
 ## Surprises & discoveries
 
@@ -314,11 +279,6 @@ actor. Testing the readable area of a moving body exposed a hospital bed across
 the stair approach. Moving the bed and timing the cutaway from the top step
 preserved Indigo's silhouette both ways. Testing only the exit square would
 have missed the problem.
-
-The first Windows deployment failed before a turn began. A cross-built
-executable had passed the replay on a Linux checkout. Building on each target
-host tested the line endings that Git supplies there. Keep the checkout tests
-beside the replay and exercise the actual window on a fresh profile.
 
 ## Revision note
 

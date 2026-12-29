@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  SOURCE: 623780c35fd46cb38778dd2cfbaa393a47fd89ba
+  SOURCE: 218977fe6997d2e51dbf7b834f1a5da1fd09d006
   CARGO_BUILD_JOBS: '3'
   RUSTFLAGS: ''
 
@@ -70,6 +70,13 @@ jobs:
             echo 'The preview still needs a distribution-specific bzip2 library.' >&2
             exit 1
           fi
+      - name: Verify in-memory DBSP and compare the selected adapter
+        run: |
+          cargo test --locked --release --lib -- play::combat:: | tee evaluator.log
+          grep -F '12 passed; 0 failed' evaluator.log
+          grep -F 'selected_join_handles_an_incomplete_previous_result ... ok' evaluator.log
+          grep -F 'equipment_changes_preserve_every_actors_candidates ... ok' evaluator.log
+          grep -F 'successive_hits_and_misses_match ... ok' evaluator.log
       - name: Check sound startup and mission retries
         run: |
           cargo test --locked --release --lib -- play::audio:: retry_reuses_the_open_attempt | tee audio.log
@@ -102,7 +109,12 @@ jobs:
           import json
           from pathlib import Path
 
-          rows = json.loads(Path("pilot.json").read_bytes())["rows"]
+          pilot = Path("pilot.json").read_bytes().replace(b"\r\n", b"\n")
+          digest = hashlib.sha256(pilot).hexdigest()
+          print(f"Pilot with decisions and trace hashes: {digest}")
+          if digest != "9e7c530b2983a1f7b3bdd8db45acf71101f375f78fc9df10cea3e0edeff11a60":
+              raise SystemExit("Pilot diverged from the direct reference")
+          rows = json.loads(pilot)["rows"]
           fields = ("stage", "seed", "plan", "pack", "result")
           data = [{field: row[field] for field in fields} for row in rows]
           digest = hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

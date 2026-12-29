@@ -71,8 +71,9 @@ to test changes.
 - [Shared sides](adrs/adr-0007-shared-sides.md) defines rooms and working
   thresholds.
 
-- [Portable action evaluation](adrs/adr-0006-portable-action-evaluation.md)
-  defines the common shot and equipment rules on Unix and Windows.
+- [Combat evaluator selection](adrs/adr-0010-evaluator-selection.md) explains
+  the common default and the direct reference build. It supersedes
+  [portable action evaluation](adrs/adr-0006-portable-action-evaluation.md).
 - [Local campaign progress](adrs/adr-0005-local-campaign-progress.md) defines
   how wins unlock operations and what the two local files store.
 - [Campaign ExecPlan](execplans/campaign.md) covers the title, settings,

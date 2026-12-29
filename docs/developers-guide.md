@@ -188,10 +188,15 @@ The [preview job](../.github/workflows/preview-20261228.yml) lives on
 jobs have read-only repository access. They pin the host toolchain from the
 source tree, clear development `RUSTFLAGS` and run
 `cargo build --release --locked` for the game and replay driver. Linux uses
-Clang, the system linker, ALSA and the in-memory DBSP evaluator. Check the ELF
-dependencies for an unexpected reference to a distribution's `libbz2`. Windows
-uses MSVC and the portable evaluator. The ordinary versioned release workflow
-is independent.
+Clang, the system linker and ALSA. Check the ELF dependencies for an unexpected
+reference to a distribution's `libbz2`. Windows uses MSVC. The ordinary
+versioned release workflow is independent.
+
+All four hosts must run the twelve combat tests with the default in-memory DBSP
+evaluator. Check the selected join's rejection of incomplete prior results and
+both generated comparisons. Verify the full pilot file against the direct
+reference, including decision counts and trace hashes, after converting any
+CRLF pairs to LF.
 
 Each host checks sound startup and mission retries with a software mixer. The
 controls suite checks 43 cases including the wheel, floor buttons, landing
@@ -408,14 +413,22 @@ campaign controller. A new operation needs a venue, a playable section, a
 briefing and an updated stage count. Check mission select, play through the old
 ending into the new mission and relaunch to verify replay.
 
-### Check the platform evaluators
+### Check the combat evaluators
 
-[ADR 0006](adrs/adr-0006-portable-action-evaluation.md) describes the two
-compile-time selections. Keep the `FireControl` and `ActionJoin` traits inside
+[ADR 0010](adrs/adr-0010-evaluator-selection.md) describes the two compile-time
+selections. Keep the `FireControl` and `ActionJoin` traits inside
 `play/combat`. Only the battle and its tests supply shots or defender facts.
 Both implementations share the hit threshold, damage function, equipment key
-and ordered output. The normal Unix test run compares both over generated
-histories. Windows uses the direct evaluator even with all features selected.
+and ordered output. The default `dbsp` Cargo feature selects the in-memory
+operators on every target, including both Windows architectures. Disable
+default features to run the direct evaluator. Neither build needs Feldera.
+
+Run `cargo test --locked --lib play::combat` on either platform. The default
+suite compares the game's selected evaluator with the direct reference on
+generated histories. The selection test supplies an incomplete previous result.
+The incremental join must reject it atomically. Repeat with
+`cargo test --locked --no-default-features --lib play::combat` to check that
+the direct scan rebuilds the set.
 
 Run these commands on Linux to compare the entire pilot, including the decision
 counts and trace hashes. Set `out` to an existing scratch task directory.
@@ -429,11 +442,9 @@ cargo run --release --locked --example tenement -- \
 cmp "$out/direct.json" "$out/incremental.json"
 ```
 
-A successful comparison prints nothing. Use the default Unix build for
-measurements of incremental inference. The default `dbsp` Cargo feature selects
-the in-memory operators described in
-[ADR 0008](adrs/adr-0008-in-memory-dbsp.md). Timings for the earlier Feldera
-runtime apply only to that implementation.
+A successful comparison prints nothing. Use the default build to measure the
+in-memory operators described in [ADR 0008](adrs/adr-0008-in-memory-dbsp.md).
+Timings for the earlier Feldera runtime apply only to that implementation.
 
 ### Test the campaign window on Linux
 
