@@ -29,6 +29,9 @@ use crate::play::{
     hud::diamond,
 };
 
+/// Ground point shared by the field sprite, its footprint and the label clearance check.
+const FIELD_CENTRE: (i32, i32) = (1201, 481);
+
 /// Use colour and words together in the register.
 const fn affiliation(side: Side) -> (&'static str, Ink) {
     match side {
@@ -92,14 +95,15 @@ fn actual(im: &mut RgbaImage, actor: &Person, group: &menu::Guide) -> Result<&'s
         bar(im, (1360, y), (6, 1), ASH);
     }
     human(im)?;
-    tiles(im, (1201, 481), actor.span, GREEN);
+    tiles(im, FIELD_CENTRE, actor.span, GREEN);
     let (label, (tile, (x, y))) = if let Some(study) = &group.sample {
         study.draw()?
     } else {
         let [u, v] = actor.pivot;
         ("", (actor.figure()?, (u, v)))
     };
-    imageops::overlay(im, &*tile, i64::from(1201 - x), i64::from(481 - y));
+    let (cx, cy) = FIELD_CENTRE;
+    imageops::overlay(im, &*tile, i64::from(cx - x), i64::from(cy - y));
     Ok(label)
 }
 
@@ -121,31 +125,26 @@ impl Press {
         self.tag(&mut im, (59, 35), &tag);
         self.heading(&mut im, (Bounds(49, 73, 422, 97), PAPER), "FIELD GUIDE");
         self.roll(&mut im, (screen, group), focus)?;
-        self.byline(&mut im, actor);
         panel(&mut im);
         let portrait = self.portraits.portrait(actor.id)?;
         imageops::overlay(&mut im, &*portrait, 521, 177);
         let label = actual(&mut im, actor, group)?;
-        self.transport(&mut im, label, reduced);
+        self.byline(&mut im, actor, label);
+        self.transport(&mut im, !label.is_empty(), reduced);
         self.caption(&mut im, actor)?;
         Ok(im)
     }
 
-    /// Name the pose beside the scale and keep the action next to the operation list.
-    fn transport(&self, im: &mut RgbaImage, label: &str, reduced: bool) {
+    /// Keep the playback action next to the operation list.
+    fn transport(&self, im: &mut RgbaImage, playing: bool, reduced: bool) {
         let Bounds(x, y, ..) = menu::SAMPLE;
-        let (text, ink, bg) = match (reduced, label.is_empty()) {
+        let (text, ink, bg) = match (reduced, playing) {
             (true, _) => ("SPACE   /   NEXT POSE", GOLD, STRIP),
-            (false, true) => ("SPACE   /   WATCH", GOLD, STRIP),
-            (false, false) => ("SPACE   /   STOP", DARK, GOLD),
+            (false, false) => ("SPACE   /   WATCH", GOLD, STRIP),
+            (false, true) => ("SPACE   /   STOP", DARK, GOLD),
         };
         strip(im, menu::SAMPLE, bg);
         self.fonts.text(im, ((x + 20, y + 14), 23, ink), text);
-        self.fonts.text(
-            im,
-            ((1360 - self.fonts.width(20, label), 169), 20, GOLD),
-            label,
-        );
     }
 
     /// Print clickable rows and page controls in the same coordinate space as input.
@@ -227,8 +226,8 @@ impl Press {
         Ok(())
     }
 
-    /// Identify the source volume independently of the current operation.
-    fn byline(&self, im: &mut RgbaImage, actor: &Person) {
+    /// Move the labels beside the name when the cab reaches into the byline.
+    fn byline(&self, im: &mut RgbaImage, actor: &Person, label: &str) {
         let number = actor.id.0;
         let book = match number {
             1..=20 => "NIGHT PEOPLE",
@@ -236,6 +235,12 @@ impl Press {
             _ => "STILL HERE",
         };
         let [u, v] = actor.span;
+        let size = format!("FIELD SIZE    {u} x {v}");
+        let (title_width, at, pose_y) = if FIELD_CENTRE.1 - actor.pivot[1] < 200 {
+            (501, (1360 - self.fonts.width(23, &size), 42), 79)
+        } else {
+            (866, (1000, 168), 169)
+        };
         self.fonts.text(
             im,
             ((543, 38), 25, GOLD),
@@ -243,13 +248,14 @@ impl Press {
         );
         self.heading(
             im,
-            (Bounds(522, 63, 866, 96), PAPER),
+            (Bounds(522, 63, title_width, 96), PAPER),
             &actor.name.to_uppercase(),
         );
+        self.fonts.text(im, (at, 23, GREEN), &size);
         self.fonts.text(
             im,
-            ((1000, 168), 23, GREEN),
-            &format!("FIELD SIZE    {u} x {v}"),
+            ((1360 - self.fonts.width(20, label), pose_y), 20, GOLD),
+            label,
         );
         self.fonts.text(im, ((925, 540), 19, ASH), "PERSON");
     }

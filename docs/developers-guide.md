@@ -439,6 +439,13 @@ board owns standing room and cover. The renderer uses the rectangle's midpoint
 and the same depth calculation as furniture. See the
 [workshop](production/field-cast.md#stage-an-operation) for a worked example.
 
+The book's dimensions and the field registration can differ. Check the source
+against `SPANS` before applying the reviewed `FIELD_SPANS` overrides. Longshore
+Lou is the sole exception. In operation 27, `19=1,3,0` occupies columns 1 to 4
+and rows 3 to 5. Change a starting position in `tools/borough/deployment.py`
+and regenerate the sections with Voxel Forge if a new silhouette hides a unit.
+Check both camera views and the pilot records before accepting the change.
+
 Only expanded districts install assignments. Validate the crew, wall sides,
 landings, door approaches, ceiling clearance and every support before accepting
 a placement. Run the normal connectivity and objective checks on the resulting

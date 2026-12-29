@@ -14,14 +14,27 @@ LIMIT = (2048, 4096)
 MOVES = CYCLES | ACTIONS
 
 
-def indexed(page):
-    """Reserve one transparent index and quantize visible colours without noise."""
-    colour = page.convert("RGB")
-    mask = np.asarray(page.getchannel("A")) > 76
+def _palette(name, colour, mask):
+    """Keep the reviewed Night People colours stable as Lou's share of the page grows."""
+    if name == "night":
+        source = Path(__file__).with_name("night.hex")
+        colours = bytes.fromhex(source.read_text(encoding="ascii"))
+        if len(colours) != 255 * 3:
+            raise ValueError("Night People needs 255 RGB colours")
+        palette = Image.new("P", (1, 1))
+        palette.putpalette(colours)
+        return palette
     # A bounded sample covers the whole performance, including the fallen pose.
     screen = np.asarray(colour)[mask]
     pixels = screen[:: max(1, len(screen) // (256 * 1024))]
-    palette = Image.fromarray(pixels[:, None, :]).quantize(colors=255)
+    return Image.fromarray(pixels[:, None, :]).quantize(colors=255)
+
+
+def indexed(page, name):
+    """Reserve one transparent index and quantize visible colours without noise."""
+    colour = page.convert("RGB")
+    mask = np.asarray(page.getchannel("A")) > 76
+    palette = _palette(name, colour, mask)
     im = colour.quantize(palette=palette, dither=Image.Dither.NONE)
     data = np.asarray(im).copy()
     data[~mask] = 255
@@ -61,7 +74,7 @@ class Atlas:
     def write(self, destination, name, *, preserve_alpha=False):
         """Share the field-page packing order and add a signed pivot per frame."""
         page = field_page(self.boxes, self.images, size=LIMIT)
-        image = page if preserve_alpha else indexed(page)
+        image = page if preserve_alpha else indexed(page, name)
         records = {
             row: [[*self.boxes[key]["frame"], u, v] for key, u, v in addresses]
             for row, addresses in self.rows.items()

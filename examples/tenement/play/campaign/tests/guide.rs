@@ -6,6 +6,27 @@ use winit::keyboard::NamedKey::*;
 use super::{Field, Screen, TempDir, buttons, click, home, open};
 
 #[rstest]
+fn lou_has_room_for_the_hoist_and_its_labels(home: TempDir) {
+    use crate::play::hud::{GOLD, GREEN};
+
+    let mut app = open(&home).expect("campaign");
+    buttons(&mut app, &[ArrowDown, Enter]);
+    click(&mut app, (200, 773));
+    buttons(&mut app, &[PageDown, PageDown, PageDown]);
+    assert_eq!(app.focus, 18, "page four opens on Lou");
+    buttons(&mut app, &[Space]);
+    let sheet = app.draw(0).expect("watch the crane");
+    let labels = image::imageops::crop_imm(&sheet, 1040, 30, 346, 90);
+    for ink in [GREEN, GOLD] {
+        use image::GenericImageView;
+        assert!(
+            labels.pixels().filter(|(_, _, p)| p.0 == ink).count() > 30,
+            "the size and pose must both sit above the cab, missing {ink:?}"
+        );
+    }
+}
+
+#[rstest]
 fn field_guide_has_an_entry_for_every_design(home: TempDir) {
     let mut app = open(&home).expect("campaign");
     buttons(&mut app, &[ArrowDown, Enter]);

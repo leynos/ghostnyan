@@ -2,7 +2,9 @@
 
 import math
 
-from .workshop import AMBER, DARK, clock
+from PIL import Image, ImageEnhance
+
+from .workshop import AMBER, DARK, clock, local
 
 
 def sidney(r):
@@ -60,30 +62,73 @@ def mutual(r):
 
 
 def lou(r):
-    """Take up slack on four ropes. The near support masks the suspended box."""
-    lift = round(9 * r.load)
-    pillar = r.image.copy()
-    r.pivot_part(
-        [(48, 117), (110, 100), (178, 123), (181, 198), (125, 218), (43, 186)],
-        (112, 128),
-        shift=(0, -lift),
-        backing=1,
-    )
-    for x, y in ((75, 65), (91, 68), (107, 69), (122, 78)):
-        r.line([(x, y), (x - 2, 113 - lift)], DARK, 2)
-        r.line([(x + 1, y), (x - 1, 113 - lift)], "#887058")
-    # Paint the fixed nearer leg over the load, at its original registration.
+    """Shorten four ropes above the spreader while the wheel bogies stay planted."""
+    lift = round(14 * r.load)
+    chassis = r.image.copy()
+    backing = Image.new("RGBA", chassis.size)
     r.restore(
-        pillar,
+        backing,
+        [(109, 284), (141, 296), (177, 310), (172, 317), (109, 317)],
+    )
+    r.pivot_part(
         [
-            (130, 96),
-            (160, 100),
-            (150, 173),
-            (155, 176),
-            (159, 214),
-            (131, 216),
-            (122, 186),
-            (126, 178),
+            (72, 185),
+            (81, 182),
+            (82, 164),
+            (105, 163),
+            (107, 153),
+            (138, 156),
+            (144, 144),
+            (169, 150),
+            (184, 167),
+            (259, 187),
+            (272, 210),
+            (272, 295),
+            (236, 303),
+            (236, 262),
+            (185, 262),
+            (183, 304),
+            (176, 309),
+            (165, 307),
+            (127, 292),
+            (76, 272),
+            (72, 267),
+        ],
+        (167, 179),
+        shift=(0, -lift),
+        backing=0,
+    )
+    # The plate shows only the bottom of the far tyres. Match the exposed
+    # tread to the left bogie, in the shadow of the load.
+    tyres = chassis.crop((*local(0, 267), *local(87, 346)))
+    axle = tyres.resize((50, 46), Image.Resampling.LANCZOS)
+    backing.alpha_composite(
+        ImageEnhance.Brightness(axle).enhance(0.56), local(115, 264)
+    )
+    backing.alpha_composite(r.image)
+    r.image = backing
+    for x, y, hook, end in (
+        (117, 111, 113, 155),
+        (136, 109, 134, 162),
+        (164, 117, 163, 152),
+        (184, 132, 178, 177),
+    ):
+        r.line([(x, y), (hook, end - lift)], DARK, 3)
+        r.line([(x, y), (hook, end - lift)], "#887058")
+    r.restore(
+        chassis,
+        [
+            (194, 136),
+            (238, 135),
+            (231, 262),
+            (239, 267),
+            (242, 334),
+            (171, 334),
+            (177, 313),
+            (177, 306),
+            (183, 303),
+            (184, 262),
+            (189, 259),
         ],
     )
 

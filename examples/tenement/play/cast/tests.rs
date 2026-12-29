@@ -9,14 +9,14 @@ use super::{Id, Portraits, Roster, roster};
 
 #[rstest]
 #[case(1,"Luz «La Lista» Mercado",[1,1])]
-#[case(19,"Longshore Lou",[3,2])]
+#[case(19,"Longshore Lou",[4,3])]
 #[case(20,"The Last Word",[2,2])]
 #[case(21,"Jackknife",[1,1])]
 #[case(40,"Bandstand",[3,3])]
 #[case(41,"Desmond Reid",[1,1])]
 #[case(50,"Val Mercer",[1,1])]
 #[case(60,"Pip",[1,1])]
-fn index_has_the_printed_footprints(
+fn index_has_the_deployed_footprints(
     #[case] number: usize,
     #[case] name: &str,
     #[case] span: [u8; 2],
@@ -53,8 +53,9 @@ fn plates_and_pivot_positions_cover_the_whole_book() {
             "{} has a centred anchor",
             actor.name
         );
+        let reach = 14 * actor.span.into_iter().map(i32::from).sum::<i32>();
         assert!(
-            (height - 50..=height + 54).contains(&y),
+            (height - reach..=height + 54).contains(&y),
             "{} must be supported or airborne",
             actor.name
         );
@@ -87,6 +88,8 @@ fn invalid_identity_cannot_alias_a_neighbour(#[case] key: usize) {
 #[case("assignment")]
 #[case("membership")]
 #[case("support")]
+#[case("narrow crane")]
+#[case("oversized platform")]
 fn reject_a_damaged_book(#[case] fault: &str) {
     let mut book: serde_json::Value =
         serde_json::from_str(include_str!("art/guide.json")).expect("master data");
@@ -94,6 +97,8 @@ fn reject_a_damaged_book(#[case] fault: &str) {
         "identity" => ("/people/41/i", 41),
         "assignment" => ("/stages/0/1", 41),
         "membership" => ("/stages/0/2", 61),
+        "narrow crane" => ("/people/18/span/0", 3),
+        "oversized platform" => ("/people/39/span/0", 4),
         _ => ("/people/39/span/0", 0),
     };
     *book.pointer_mut(pointer).expect("fixture position") = value.into();

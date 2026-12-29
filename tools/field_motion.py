@@ -53,11 +53,11 @@ def paint(output, sheet, box, at):
     output.paste(tile, (at[0] - u, at[1] - v), tile)
 
 
-def row(proof, index, samples, width, height, label):
+def row(proof, index, samples, width, height, label, *, below=45):
     """Mark the ground line and a common vertical so jumps stay visible at 1:1."""
     draw = ImageDraw.Draw(proof)
     top = index * height
-    level = top + height - 45
+    level = top + height - below
     draw.line([(0, level), (proof.width, level)], fill="#69757d")
     draw.text((6, top + 4), label, fill="#f9cf73")
     for col, layers in enumerate(samples):
@@ -82,20 +82,28 @@ def action_proof(art, output, name):
     page.save(output / f"{name}.png")
 
 
+def station_grid(boxes):
+    """Keep eight pixels around every registered pose and space above for type."""
+    half = max(196, max(max(u, w - u) + 8 for _, _, w, _, u, _ in boxes))
+    above = max(311, max(v + 22 for *_, v in boxes))
+    below = max(45, max(h - v + 8 for _, _, _, h, _, v in boxes))
+    return 2 * half, above + below, below
+
+
 def station_proof(art, output):
     shadow, pads = read(art, "contact")
     for book in BOOKS:
         sheet, cells = read(art, book)
         for name, seq in cells.items():
-            page = Image.new("RGB", (392 * 4, 356 * 3), "#4d5660")
+            width, height, below = station_grid([pads[name][0], *seq])
+            page = Image.new("RGB", (width * 4, height * 3), "#4d5660")
             for i in range(3):
                 samples = [
                     [(shadow, pads[name][0]), (sheet, box)]
                     for box in seq[i * 4 : i * 4 + 4]
                 ]
-                row(
-                    page, i, samples, 392, 356, f"{book} {name}  /  {4 * i}…{4 * i + 3}"
-                )
+                label = f"{book} {name}  /  {4 * i}…{4 * i + 3}"
+                row(page, i, samples, width, height, label, below=below)
             page.save(output / f"post-{name}.png")
 
 

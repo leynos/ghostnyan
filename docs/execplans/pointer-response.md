@@ -186,7 +186,9 @@ behavioural harness. No additional persistent state.
 - [x] 29 December 2026. Reproduced the long chase in both preview versions.
 - [x] 29 December 2026. Reproduced the failure in the Bevy and frame tests.
 - [x] 29 December 2026. Fixed targeting and compared 304 rendered frames.
-- [ ] M1. Repair and measure input and drawing, then deliver the draft.
+- [x] 29 December 2026. Registered Lou and checked all twelve hoist poses.
+- [x] 29 December 2026. M1 implementation. Measured input and drawing and
+      matched the default and direct evaluators across all 783 records.
 
 ## Surprises and discoveries
 
@@ -197,6 +199,12 @@ The survey lens was the largest measured draw cost. Sampling three columns
 together at that zoom and omitting the opaque panel rows preserved the original
 two rounding steps.
 
+A shared indexed sheet can change a completely different mission. Repacking Lou
+changed the palette of all nineteen neighbours. The frame comparison for
+operation 25 caught this. Keeping the reviewed 255 colours restored all 228
+other poses. The cutouts, contact shadows and pivots for every other figure
+match the previous sheets.
+
 ## Decision log
 
 Keep immediate targeting distinct from decorative motion. Retain the fixed game
@@ -204,6 +212,13 @@ clock for recorded actions. The existing event order already supplies the
 latest pointer to the next draw. Avoid another input queue. Compare the two
 binaries under the same display driver. Report host load and use presentation
 counts to separate motion from scheduling noise.
+
+Use a four-by-three berth at (1, 3, 0). The first candidate clipped a wheel
+against the foreground container. A clear alternative blocked the view of
+another machine and the stairs. After comparing eight placements, move Onyx and
+the shield guard one step each in the Voxel Forge deployment. Leave the
+scenery, occlusion thresholds, stair access and twenty-foot yard containers
+intact. Lift the small freight box by 14 pixels. Keep all four bogies planted.
 
 ## Outcomes and retrospective
 
@@ -230,6 +245,13 @@ to 14.9 ms and 13.1 to 10.8 ms. These measurements exclude display work.
 Operations 1, 25, 26 and 27 matched the original RGBA bytes for 38 frames at
 each lens before enlarging Lou. All 783 pilot records were byte-identical to
 the cast build, including the decision counts and trace hashes.
+
+After registration, only Household Effects changed in that comparison. The
+other 28 operations retained all 756 pilot records. All 27 yard traces changed.
+Eight runs changed their decision counts and three of those changed event
+counts. All 27 still won with unchanged health, survivors and finish rounds.
+Both evaluators produced identical pilot output, including the one loss in
+operation 21. The pilot measures regression on fixed inputs.
 
 ## Revision note
 

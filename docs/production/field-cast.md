@@ -66,12 +66,21 @@ machinery as carefully as the exterior.
 
 ## Calibrate the pose
 
-Use `SPANS` for the support and `MARKS` for the drawing. Each mark gives the
-height in pixels, the horizontal centre of load as a percentage of the crop,
-and the number of pixels from the floor centre to the bottom of the ink. A
-negative final value suspends a flying body above the surface. For example,
+Use `SPANS` for the printed size and `MARKS` for the drawing. Each mark gives
+the height in pixels, the horizontal centre of load as a percentage of the
+crop, and the number of pixels from the floor centre to the bottom of the ink.
+A negative final value suspends a flying body above the surface. For example,
 Bandstand measures 267 × 294 pixels on a three-by-three base. Pip stands 38
 pixels tall.
+
+Longshore Lou is a good test of the difference between the book and the field.
+The original says three by two. At 1.5 times the original field height, the 350
+× 423 drawing needs a four-by-three base. Keep the source check and register
+the exception in `FIELD_SPANS`. Check the four contacts against the floor grid,
+including the far wheels just visible beneath the box. The small blue freight
+box is about half the projected width of a yard container.
+[Issue 36](https://github.com/leynos/ghostnyan/issues/36) tracks the work
+needed to handle a full-length container.
 
 For this pass, MakeHuman Core supplied the default rig in rest, T and benchmark
 poses. Compare the feet, head and knees after posing. Its benchmark is one
@@ -145,3 +154,9 @@ suggestions still need clear feet, room above and a path around the body.
 Look at the power sign below Longshore Lou in operation 27. The foreground
 fades over the lettering. Move a squad member behind a leg and check the
 silhouette in motion. Only observed figures should leave an opening.
+
+Compare the survey and close views. One clear berth put a foreground container
+across a wheel. Another hid the stairs and blocked sight of the other machine.
+The accepted berth leaves the route to the stairs open. Onyx and the shield
+guard each start one step away from their previous positions so the cab and
+legs leave their silhouettes readable.

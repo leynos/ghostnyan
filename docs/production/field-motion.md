@@ -169,6 +169,20 @@ moving assembly from the base. Trace the supports in `supports.py`, mark the
 hinge and put a small patch of backing behind a moving panel. Check the
 negative space between moving parts as well as the edge of the silhouette.
 
+Open `post-19.png` from the proof directory. Follow the blue panel from pose 0
+to pose 6. It rises 14 pixels. Compare the same five-by-five patch on each of
+the four wheel sets throughout the cycle. The far tyres used to travel with the
+box. Give the tyres a stationary backing in shadow, lift the spreader and
+restore the near leg in front. Size the inspection grid from the top, bottom
+and sides of every pose and its shadow relative to the pivot. A fixed frame can
+clip the cab and hide the fault.
+
+Repacking a shared sheet can also change the colours of every other figure. The
+Night People sheet uses the 255 reviewed RGB colours in
+`tools/cast_motion/night.hex`, in index order, with index 255 reserved for
+transparency. Compare the decoded crops by identity and pose when the page
+layout changes. Two different rectangles can contain identical artwork.
+
 The guide and the game share the same twelve drawings for each of these roles.
 They begin at different phases so a crowd can move independently. Keep the
 points used to pick the figure on the same drawing that the player sees. Watch

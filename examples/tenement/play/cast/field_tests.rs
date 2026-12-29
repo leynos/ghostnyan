@@ -4,15 +4,21 @@ use rstest::rstest;
 use crate::play::{Battle, District, Pos, board::Cells};
 
 #[rstest]
-fn bandstand_occupies_all_nine_squares() {
-    let map = District::tower(26, 0).expect("stage The Home Crowd");
+#[case::bandstand(26, -1..=1, -3..=-1)]
+#[case::lou(27, 1..=4, 3..=5)]
+fn heavy_equipment_occupies_its_whole_base(
+    #[case] stage: usize,
+    #[case] columns: std::ops::RangeInclusive<i32>,
+    #[case] rows: std::ops::RangeInclusive<i32>,
+) {
+    let map = District::tower(stage, 0).expect("deploy the crew");
     let empty = Cells::new();
-    for x in -1..=1 {
-        for y in -3..=-1 {
+    for x in columns {
+        for y in rows.clone() {
             let foot = Pos(x, y, 0);
             assert!(
                 map.board.route(map.crew[0], foot, &empty).is_none(),
-                "a route cannot end inside Bandstand at {foot:?}"
+                "a route cannot end under a machine at {foot:?} in stage {stage}"
             );
             assert!(
                 map.board.cover.contains(&foot),

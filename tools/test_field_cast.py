@@ -38,6 +38,17 @@ class Register(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "footprint"):
             actors.check_people(self.people)
 
+    def test_lou_keeps_the_printed_source_and_uses_a_larger_berth(self):
+        self.assertEqual(self.people[18]["size"], "3×2")
+        actors.check_people(self.people)
+        lou = json.loads((actors.ART / "guide.json").read_text())["people"][18]
+        self.assertEqual(lou["span"], [4, 3])
+        self.assertEqual(lou["frame"][3], 423)
+        self.assertIn("freight box", lou["look"])
+        self.people[18]["size"] = "4×3"
+        with self.assertRaisesRegex(ValueError, "footprint"):
+            actors.check_people(self.people)
+
     def test_clipped_accessory(self):
         page = Image.new("RGB", (360, 300), (85, 100, 132))
         ink = ImageDraw.Draw(page)
@@ -73,7 +84,8 @@ class Register(unittest.TestCase):
                 image = page.crop((x - 1, y - 1, x + w + 1, y + h + 1))
                 self.assertEqual(image.getbbox(), (1, 1, w + 1, h + 1), row["name"])
                 self.assertEqual(row["i"], index)
-                self.assertEqual(tuple(row["span"]), actors.SPANS[index - 1])
+                expected = (4, 3) if index == 19 else actors.SPANS[index - 1]
+                self.assertEqual(tuple(row["span"]), expected)
             self.assertEqual(len(library["people"]), 60)
             self.assertFalse(np.asarray(page)[~occupied, 3].any(), "orphan pixel")
 

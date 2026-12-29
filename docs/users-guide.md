@@ -32,10 +32,15 @@ last entries. The yellow card shows a close-up. The diamonds beside it show the
 next to a person.
 
 Click **Watch** or press **Space**. The figure on the diamonds moves and the
-gold label names the action. Try entry 22 to see Regular sling a shield on a
-ladder, then entry 40 to see Bandstand turn its dish. **Stop**, **Space** or a
-change of entry ends the preview. With **Reduced motion** on, use **Next pose**
-or **Space** to step through twelve stills. One more press restores the card.
+gold label names the action. Try entry 19 to see Longshore Lou hoist a small
+freight box. All four wheel sets stay on the twelve marked squares. In
+*Household Effects*, plan a route around that whole base. The gap under the
+load is too low to walk through.
+
+Entry 22 shows Regular sling a shield on a ladder. In entry 40, Bandstand turns
+its dish. **Stop**, **Space** or a change of entry ends the preview. With
+**Reduced motion** on, use **Next pose** or **Space** to step through twelve
+stills. One more press restores the card.
 
 Choose **Mission Cast** on a briefing to see just that operation's entries. In
 *No Hot Water*, look for Desmond's cactus and Carmen's biscuit tin. **Back** or

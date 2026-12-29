@@ -34,6 +34,8 @@ WIDE = {
     40: (3, 3),
 }
 SPANS = tuple(WIDE.get(i, (1, 1)) for i in range(1, 61))
+# The source book still gives Lou a 3×2 base. His field wheels need a wider berth.
+FIELD_SPANS = {19: (4, 3)}
 # Painted height, percentage along the horizontal axis under the load,
 # distance from the lowest ink to the floor centre. Flying bodies use a lift.
 # The ground contact can be well behind an umbrella, rifle or shopping cart.
@@ -56,7 +58,7 @@ MARKS = (
     (172, 47, 17),
     (125, 44, 26),
     (202, 52, 32),
-    (282, 50, 46),
+    (423, 50, 69),
     (211, 50, 34),
     (94, 54, 9),
     (107, 38, 9),
@@ -242,7 +244,11 @@ def pack(people, stages, plates, output):
         # rules own all distance previews, even for these illustrated weapons.
         if 21 <= person["i"] <= 40:
             entry["meta"] = person["meta"].rsplit(" · ", 1)[0]
-        entry["span"] = list(span)
+        if person["i"] == 19:
+            entry["look"] = person["look"].replace(
+                "blue container", "small blue freight box"
+            )
+        entry["span"] = list(FIELD_SPANS.get(person["i"], span))
         entry["pivot"] = [round(figure.width * centre / 100), figure.height - drop]
         entries.append(entry)
         figures.append(figure)
