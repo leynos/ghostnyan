@@ -212,15 +212,15 @@ def portraits(bodies):
     return page
 
 
-def field_page(entries, figures):
+def field_page(entries, figures, size=(1024, 2048)):
     """Pack the actual-size figures in height order, independent of their supports."""
-    width = 1024
-    page = Image.new("RGBA", (width, 2048))
+    width = size[0]
+    page = Image.new("RGBA", size)
     x, y, bottom = 1, 1, 1
     for i, frame in sorted(enumerate(figures), key=lambda row: -row[1].height):
         if x + frame.width >= width:
             x, y = 1, bottom + 1
-        if y + frame.height >= page.height:
+        if y + frame.height >= page.height or x + frame.width >= width:
             raise ValueError("field image exceeds packing budget")
         page.paste(frame, (x, y))
         entries[i]["frame"] = [x, y, *frame.size]

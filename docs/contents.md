@@ -80,6 +80,10 @@ to test changes.
   state. The [cast plan](execplans/field-cast.md) tracks its implementation.
 - [Register a cast plate](production/field-cast.md) covers cutouts, ground
   contact and footprint inspection.
+- [Animate the field cast](production/field-motion.md) follows a shield
+  bearer from the uniform sheet to the ladder and firing line.
+  [Field motion](adrs/adr-0012-field-motion.md) describes how the guide and
+  battle share those drawings.
 - [Campaign ExecPlan](execplans/campaign.md) covers the title, settings,
   mission selection and persistence.
 - [DBSP behaviour proposal](rfcs/rfc-0001-dbsp-behaviour.md) covers

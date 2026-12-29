@@ -73,7 +73,7 @@ impl Game {
                 let delta = (point.0 - x, point.1 - y);
                 let on_lozenge = delta.0.abs() + (delta.1 + p.actor.pivot[1] + 12).abs() <= 10;
                 on_lozenge
-                    || p.ink(delta)
+                    || p.ink(self, delta)
                     || p.cells().any(|q| {
                         let (u, v) = self.screen(q);
                         (point.0 - u).abs() + 2 * (point.1 - v).abs() <= 56

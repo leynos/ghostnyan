@@ -25,7 +25,7 @@ pub(super) struct Id(pub usize);
 
 impl Id {
     /// Return the zero-based position for layout, e.g. Desmond starts sheet five at 40.
-    fn offset(self) -> Result<usize> {
+    pub(super) fn offset(self) -> Result<usize> {
         self.0
             .checked_sub(1)
             .ok_or_else(|| "cast numbers start at one".into())

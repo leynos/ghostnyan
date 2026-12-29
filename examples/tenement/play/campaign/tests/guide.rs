@@ -62,3 +62,86 @@ fn mission_cast_returns_to_the_same_briefing(home: TempDir) {
         "inspection costs no AP"
     );
 }
+
+/// Compare only the printed figure. A ticking button cannot satisfy this check.
+fn figure(app: &mut super::Campaign, tick: usize) -> image::RgbaImage {
+    let frame = app.draw(tick).expect("field test");
+    image::imageops::crop_imm(&frame, 1040, 208, 326, 319).to_image()
+}
+
+#[rstest]
+#[case(false)]
+#[case(true)]
+fn motion_samples_never_start_a_sortie(home: TempDir, #[case] reduced: bool) {
+    let mut app = open(&home).expect("campaign");
+    buttons(&mut app, &[Enter, Enter]);
+    app.profile.options.reduced = reduced;
+    click(&mut app, (1099, 807));
+    buttons(&mut app, &[End]);
+    let quiet = figure(&mut app, 2);
+    assert!(!app.animating(), "let the reader compare still silhouettes");
+    click(&mut app, (1210, 860));
+    assert_eq!(app.animating(), !reduced, "only full motion runs a clock");
+    let start = figure(&mut app, 3);
+    assert!(
+        start != quiet,
+        "show Regular's deployed shield instead of the static plate"
+    );
+    assert!(
+        start == figure(&mut app, 3),
+        "one tick has exactly one pose"
+    );
+    for tick in 4..16 {
+        let _ = figure(&mut app, tick);
+    }
+    let changed = figure(&mut app, 16);
+    assert_eq!(start == changed, reduced, "only animate at full motion");
+    buttons(&mut app, &[Space]);
+    let next = figure(&mut app, 17);
+    assert!(
+        !app.animating(),
+        "a stop or next-pose command leaves the page still"
+    );
+    assert_eq!(
+        next == quiet,
+        !reduced,
+        "stop restores the original drawing"
+    );
+    assert!(next != changed, "keyboard control must change the pose");
+    buttons(&mut app, &[Escape, Home, Enter]);
+    let Screen::Sortie(game, Field::Live) = &app.screen else {
+        panic!("the guide must return to a deployable mission")
+    };
+    assert_eq!(
+        game.battle.unit(0).expect("deployed").ap,
+        100,
+        "watching is free"
+    );
+}
+
+#[rstest]
+fn changing_rows_releases_the_previous_sample(home: TempDir) {
+    let mut app = open(&home).expect("campaign");
+    buttons(&mut app, &[Enter, End, ArrowUp, Enter, Space]);
+    assert!(
+        app.animating(),
+        "start a sample from the title's full guide"
+    );
+    let _ = figure(&mut app, 1);
+    app.scroll(true);
+    let next = figure(&mut app, 1);
+    assert!(
+        !app.animating(),
+        "a wheel event between ticks must stop the previous sample"
+    );
+    assert!(
+        next == figure(&mut app, 2),
+        "the new row starts with a still figure"
+    );
+    buttons(&mut app, &[Space, PageDown]);
+    let _ = figure(&mut app, 3);
+    assert!(
+        !app.animating(),
+        "changing pages must also drop the previous sample"
+    );
+}

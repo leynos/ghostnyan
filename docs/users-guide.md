@@ -31,10 +31,18 @@ last entries. The yellow card shows a close-up. The diamonds beside it show the
 [field size](production/field-cast.md)
 next to a person.
 
+Click **Watch** or press **Space**. The figure on the diamonds moves and the
+gold label names the action. Try entry 22 to see Regular sling a shield on a
+ladder, then entry 40 to see Bandstand turn its dish. **Stop**, **Space** or a
+change of entry ends the preview. With **Reduced motion** on, use **Next pose**
+or **Space** to step through twelve stills. One more press restores the card.
+
 Choose **Mission Cast** on a briefing to see just that operation's entries. In
 *No Hot Water*, look for Desmond's cactus and Carmen's biscuit tin. **Back** or
 **Escape** returns to the briefing. Browsing costs no action points and cannot
-unlock a mission. Use the live attack preview for weapon rules.
+unlock a mission. The title guide shows the equipment from the character's
+first appearance. The briefing shows the equipment for that operation. Use the
+live attack preview for weapon rules.
 
 After deploying, point at a hollow diamond, a figure or the dashed outline
 under it. The command ribbon shows a name, a role and a line from the guide.

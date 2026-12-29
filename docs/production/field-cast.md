@@ -84,7 +84,9 @@ footprint checks concern the feet. Measure a barrel's overhang and the dish
 separately. The study is a proportion check. The supplied machine still
 provides the final drawing. Keep both tools out of the game build.
 
-For direction changes and actions, see the [motion workshop](motion.md).
+For direction changes and actions, see the [motion workshop](motion.md). The
+[field motion workshop](field-motion.md) uses those timings with the equipment
+and body proportions of the new cast.
 
 ## Register eight directions
 

@@ -203,6 +203,9 @@ impl Campaign {
 
     /// Consume the clock once, even if the OS requests several repaints of one tick.
     fn advance(&mut self, tick: usize) {
+        if let Some(group) = self.screen.guide_mut() {
+            group.advance(self.focus, self.last != Some(tick));
+        }
         if self.last == Some(tick) {
             return;
         }
@@ -238,6 +241,10 @@ impl Campaign {
         match &self.screen {
             Screen::Sortie(_, Field::Live | Field::Finishing) => true,
             Screen::Sortie(game, Field::Report) => game.subtitle().is_some(),
+            Screen::Guide(group) | Screen::Sortie(_, Field::Guide(group, _)) => group
+                .sample
+                .as_ref()
+                .is_some_and(super::motion::Study::playing),
             Screen::Title => !self.profile.options.reduced,
             _ => false,
         }

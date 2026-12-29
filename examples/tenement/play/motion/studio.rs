@@ -7,11 +7,7 @@ use image::{GenericImageView, Pixel, Rgba, RgbaImage, imageops};
 use super::{Anchor, Bearing, Clip, Frame, Point, Pose, veil::Veil};
 use crate::{
     Result,
-    play::{
-        Game,
-        cast::{Person, Placement},
-        controls::Bounds,
-    },
+    play::{Game, cast::Placement, controls::Bounds},
 };
 
 const SIDE: u32 = 128;
@@ -122,15 +118,39 @@ impl Player {
         std::borrow::Cow::Owned(tinted)
     }
 
+    /// The light under a wide chassis lands on the floor at each wheel's depth.
+    fn ground(&self, game: &Game, out: &mut RgbaImage, post: Placement) -> Result<()> {
+        let (mask, (u, v)) = game.contact_art(post.actor)?;
+        for (x, y, mut pixel) in mask.pixels().filter(|(_, _, p)| p.0[3] > 0) {
+            let row = i32::try_from(y)? - v;
+            let point = (self.origin.0 + i32::try_from(x)? - u, self.origin.1 + row);
+            let (Ok(col), Ok(line)) = (u32::try_from(point.0), u32::try_from(point.1)) else {
+                continue;
+            };
+            if let Some(dest) = out.get_pixel_mut_checked(col, line)
+                && !game.covered(point, self.pose.foot.depth + 2 * row)
+            {
+                let weight = u16::from(pixel.0[3]) * u16::from(self.pose.alpha);
+                pixel.0[3] = u8::try_from(weight.div_euclid(255))?;
+                dest.blend(&pixel);
+            }
+        }
+        Ok(())
+    }
+
     /// Move shoulders and the sling by a pixel while keeping boots planted.
     fn breath(&self, game: &Game) -> i32 {
-        if game.feedback.reduced || !matches!(self.pose.clip, Clip::Rest | Clip::Brace) {
+        if self.guest.is_some()
+            || game.feedback.reduced
+            || (self.slot == 6 && game.battle.map.cast.defender(self.slot).is_some())
+            || !matches!(self.pose.clip, Clip::Rest | Clip::Brace)
+        {
             return 0;
         }
         let t = game
             .last_tick
             .unwrap_or_default()
-            .wrapping_add(self.guest.map_or(self.slot, |p| p.actor.id.0) * 17)
+            .wrapping_add(self.slot * 17)
             .rem_euclid(108);
         i32::from((21..74).contains(&t)) + i32::from((33..61).contains(&t))
     }
@@ -139,7 +159,8 @@ impl Player {
     /// torso instead, using the same bearing and planted boots.
     fn shooting_pose(&self, g: &Game) -> (Pose, i32) {
         let mut pose = self.pose;
-        if pose.clip != Clip::Fire || g.flashes() {
+        if pose.clip != Clip::Fire || g.flashes() || g.battle.map.cast.defender(self.slot).is_some()
+        {
             return (pose, 0);
         }
         let lift = match pose.image {
@@ -171,17 +192,24 @@ impl Player {
     }
 
     /// Keep compact battles and the original squad on their authored action pages.
-    fn stock(&self, pose: Pose) -> Result<(image::SubImage<&'static RgbaImage>, Point)> {
-        let page = sheet(self.slot, pose.clip)?;
+    fn stock(&self, g: &Game, pose: Pose) -> Result<(image::SubImage<&'static RgbaImage>, Point)> {
+        let (page, row) = if pose.clip == Clip::Fire && g.patrol_lift(self.slot, pose.facing) {
+            let patrol: Result<&RgbaImage> = page!("../cast/art/motion/patrol.png");
+            (patrol?, 0)
+        } else {
+            (sheet(self.slot, pose.clip)?, pose.row())
+        };
         let (w, h) = if self.slot >= 7 {
             page.dimensions()
         } else {
             (SIDE, SIDE)
         };
-        if (pose.row() + 1) * h > page.height() || (pose.image + 1) * w > page.width() {
+        // The squad's twelve-pose loops use the same gait clock as the full-rate cast.
+        let column = (pose.image * 12).div_euclid(pose.clip.period());
+        if (row + 1) * h > page.height() || (column + 1) * w > page.width() {
             return Err(format!("invalid frame {:?} for slot {}", pose, self.slot).into());
         }
-        let tile = imageops::crop_imm(page, pose.image * w, pose.row() * h, w, h);
+        let tile = imageops::crop_imm(page, column * w, row * h, w, h);
         Ok((
             tile,
             (
@@ -192,25 +220,24 @@ impl Player {
     }
 
     /// Choose one drawing and ground registration for the whole depth pass.
-    fn source(
+    fn source<'a>(
         &self,
+        g: &'a Game,
+        frame: &Frame,
         pose: Pose,
-        actor: Option<&Person>,
-    ) -> Result<(image::SubImage<&'static RgbaImage>, Point)> {
+    ) -> Result<super::reels::Drawing<'a>> {
         if let Some(post) = self.guest {
-            let [x, y] = post.actor.pivot;
-            return Ok((post.actor.figure()?, (x, y)));
+            return g.post_art(post.actor);
         }
-        if let Some(person) = actor {
-            return super::turns::uniform(person, self.slot, pose.facing);
+        if let Some(person) = g.battle.map.cast.defender(self.slot) {
+            return g.defender_art(person, self.slot, frame);
         }
-        self.stock(pose)
+        self.stock(g, pose)
     }
 
     fn paint(&self, g: &Game, frame: &Frame, out: &mut RgbaImage) -> Result<()> {
         let (pose, recoil) = self.shooting_pose(g);
-        let actor = g.battle.map.cast.defender(self.slot);
-        let (tile, (cx, cy)) = self.source(pose, actor)?;
+        let (tile, (cx, cy)) = self.source(g, frame, pose)?;
         let left = self.origin.0 - cx;
         let top = self.origin.1 - cy;
         let bounds = Bounds(
@@ -329,7 +356,9 @@ impl Game {
         let shadow: Result<&RgbaImage> = page!("../../art/contact.png");
         let shade = shadow?;
         for p in &cast {
-            if p.pose.clip != Clip::Rungs && !self.covered(p.origin, p.pose.foot.depth) {
+            if let Some(post) = p.guest {
+                p.ground(self, im, post)?;
+            } else if p.pose.clip != Clip::Rungs && !self.covered(p.origin, p.pose.foot.depth) {
                 let contact = p.shadow(shade);
                 imageops::overlay(
                     im,

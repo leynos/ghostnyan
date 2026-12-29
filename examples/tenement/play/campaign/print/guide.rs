@@ -84,7 +84,7 @@ fn panel(im: &mut RgbaImage) {
 }
 
 /// Keep colour out of the full-size silhouette so the player can compare outlines.
-fn actual(im: &mut RgbaImage, actor: &Person) -> Result<()> {
+fn actual(im: &mut RgbaImage, actor: &Person, group: &menu::Guide) -> Result<&'static str> {
     for step in 0_i32..=12 {
         let y = 500 - 24 * step;
         let width = if step.rem_euclid(4) == 0 { 425 } else { 13 };
@@ -93,19 +93,24 @@ fn actual(im: &mut RgbaImage, actor: &Person) -> Result<()> {
     }
     human(im)?;
     tiles(im, (1201, 481), actor.span, GREEN);
-    let [x, y] = actor.pivot;
-    imageops::overlay(
-        im,
-        &*actor.figure()?,
-        i64::from(1201 - x),
-        i64::from(481 - y),
-    );
-    Ok(())
+    let (label, (tile, (x, y))) = if let Some(study) = &group.sample {
+        study.draw()?
+    } else {
+        let [u, v] = actor.pivot;
+        ("", (actor.figure()?, (u, v)))
+    };
+    imageops::overlay(im, &*tile, i64::from(1201 - x), i64::from(481 - y));
+    Ok(label)
 }
 
 impl Press {
     /// Render the selected record, e.g. Val's chair and name on the same printed page.
-    pub(super) fn guide(&mut self, screen: &Screen, focus: usize) -> Result<RgbaImage> {
+    pub(super) fn guide(
+        &mut self,
+        screen: &Screen,
+        focus: usize,
+        reduced: bool,
+    ) -> Result<RgbaImage> {
         let group = screen.guide().ok_or("expected a field guide")?;
         let actor = group.entries.get(focus).ok_or("invalid cast row")?;
         let mut im = paper();
@@ -120,9 +125,27 @@ impl Press {
         panel(&mut im);
         let portrait = self.portraits.portrait(actor.id)?;
         imageops::overlay(&mut im, &*portrait, 521, 177);
-        actual(&mut im, actor)?;
+        let label = actual(&mut im, actor, group)?;
+        self.transport(&mut im, label, reduced);
         self.caption(&mut im, actor)?;
         Ok(im)
+    }
+
+    /// Name the pose beside the scale and keep the action next to the operation list.
+    fn transport(&self, im: &mut RgbaImage, label: &str, reduced: bool) {
+        let Bounds(x, y, ..) = menu::SAMPLE;
+        let (text, ink, bg) = match (reduced, label.is_empty()) {
+            (true, _) => ("SPACE   /   NEXT POSE", GOLD, STRIP),
+            (false, true) => ("SPACE   /   WATCH", GOLD, STRIP),
+            (false, false) => ("SPACE   /   STOP", DARK, GOLD),
+        };
+        strip(im, menu::SAMPLE, bg);
+        self.fonts.text(im, ((x + 20, y + 14), 23, ink), text);
+        self.fonts.text(
+            im,
+            ((1360 - self.fonts.width(20, label), 169), 20, GOLD),
+            label,
+        );
     }
 
     /// Print clickable rows and page controls in the same coordinate space as input.
