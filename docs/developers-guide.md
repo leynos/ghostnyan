@@ -473,7 +473,11 @@ uniform and `post_art` for a person or machine stationed on site. The latter
 also supplies the opacity test for pointing at the figure. Keep a single
 `Reels` cache per deployment. The guide owns a separate `Study` for its
 selected entry. It can request the same crop at a chosen tick without
-constructing an order or advancing a battle.
+constructing an order or advancing a battle. Both cast lists start playing
+unless reduced motion is on. When the selection changes, replace a running
+`Study` with one for the new character, discard a manual pose and leave a
+stopped guide still. Resolve the selection even on a second redraw of the same
+tick. A stop request can arrive before that redraw.
 
 When adding a uniform, register its role and eight muzzle offsets in
 `motion/turns.rs` and put its action page at the same row in `reels`. The
@@ -502,10 +506,11 @@ binary twice on a private X virtual framebuffer (Xvfb). Install `xvfb-run`,
 such as Mesa Lavapipe. The two-minute window budget starts after the build. The
 driver isolates home, configuration, data and audio. It keeps logs and the two
 JSON records under a fresh `window.*` directory. This opt-in check needs no
-desktop session. The driver waits for gold ink on the warning, title,
-deployment button, tactical header and turn controls. If those move, check the
-captured page before adjusting the probe. Ordinary Rust tests need none of the
-display tools.
+desktop session. The driver waits for gold ink on the warning, title, Field
+Guide, deployment button, tactical header and turn controls. If those move,
+check the captured page before adjusting the probe. In the guide it checks that
+the selected figure moves, stops playback, changes rows with the wheel and
+resumes with Space. Ordinary Rust tests need none of the display tools.
 
 The first launch advertises the default WSLg Wayland socket and the private X11
 display. The socket does not exist inside the test directory. A game that still

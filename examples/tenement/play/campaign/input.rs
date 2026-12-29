@@ -161,7 +161,7 @@ impl Campaign {
     /// Preserve the original map picture across a visit to the cast list.
     fn cast(&mut self) -> Result<()> {
         if let Screen::Sortie(game, Field::Briefing(image)) = &mut self.screen {
-            let group = Guide::open(Some(game.battle.map.id))?;
+            let group = Guide::open(Some(game.battle.map.id), self.profile.options.reduced)?;
             let photo = std::mem::take(image);
             self.panel(Field::Guide(group, photo), 0);
         }
@@ -215,7 +215,10 @@ impl Campaign {
             }
             Action::Start => self.brief(self.profile.progress.next().unwrap_or(1))?,
             Action::Archive => self.archive(),
-            Action::Index => self.enter(Screen::Guide(Guide::open(None)?), 0),
+            Action::Index => {
+                let guide = Guide::open(None, self.profile.options.reduced)?;
+                self.enter(Screen::Guide(guide), 0);
+            }
             Action::Cast => self.cast()?,
             Action::Options => self.options(),
             Action::Voice
