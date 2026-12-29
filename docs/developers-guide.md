@@ -203,11 +203,12 @@ controls suite checks 43 cases including the wheel, floor buttons, landing
 hints, cover, animated doors and recorded orders. Linux also runs eight display
 selection cases and five checks for duplicate X11 wheel events.
 
-The 26 field checks include all nine guide cases. Check that Field Guide and
-Mission Cast play on entry, preserve the playback choice across rows and leave
-reduced motion under manual control. The same suite covers pointer feedback,
-heavy equipment, sign clearance and the initial framing of all 29 districts.
-The pilot reference includes the crane berth in Household Effects. Rebuild both
+The 28 field checks include all nine guide cases and the names and pronouns on
+the Floodlight Singh and Albion Quill cards. Check that Field Guide and Mission
+Cast play on entry, preserve the playback choice across rows and leave reduced
+motion under manual control. The same suite covers pointer feedback, heavy
+equipment, sign clearance and the initial framing of all 29 districts. The
+pilot reference includes the crane berth in Household Effects. Rebuild both
 references together when a deployment changes.
 
 Each job tests the two campaign journeys and five text cases, compares the

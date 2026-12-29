@@ -83,7 +83,7 @@ def rusk(r):
     r.spot(clock((15, 44), (5, 6), r.phase), (1, 1), "#ec8358")
 
 
-def kaur(r):
+def singh(r):
     """Dip the lamp against its mounting bracket without disturbing the helmet."""
     r.pivot_part(
         [(-2, 0), (27, -2), (42, 12), (38, 32), (34, 40), (0, 44)],
@@ -117,7 +117,7 @@ def skip(r):
     )
 
 
-def evelyn(r):
+def albion(r):
     """Feed a perforated receipt through the slot, then fold the end back."""
     r.pivot_part(
         [(16, 85), (28, 87), (22, 104), (12, 99)],
@@ -221,10 +221,10 @@ STREET = {
     4: bess,
     5: mint,
     6: rusk,
-    7: kaur,
+    7: singh,
     8: choir,
     9: skip,
-    10: evelyn,
+    10: albion,
     11: mop,
     12: concertina,
     13: gilt,
