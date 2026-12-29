@@ -56,7 +56,7 @@ sparse, and wholesale updates. Report sample count, median, tail, and input
 cardinalities. Time enough repetitions to exceed timer resolution.
 
 `audit 9` measures a compact encounter with recording and exhaustive audit.
-Playback omits planning. Subtracting these times cannot isolate DBSP cost. A
-comparison of Windows direct evaluation and Unix DBSP also changes the
-platform. Earlier Feldera timings describe the old implementation. Keep
-measurements separate from extrapolations.
+Playback omits planning. Subtracting these times cannot isolate DBSP cost.
+Compare the default and `--no-default-features` builds on the same host.
+Earlier Feldera timings describe the old implementation. Keep measurements
+separate from extrapolations.

@@ -1,8 +1,8 @@
 # Choose and maintain a DBSP circuit
 
 Read `examples/tenement/play/combat/mod.rs` and
-[ADR 0008](../../../../docs/adrs/adr-0008-in-memory-dbsp.md). The Unix `dbsp`
-feature selects two specialized in-memory operations in
+[ADR 0008](../../../../docs/adrs/adr-0008-in-memory-dbsp.md). The default
+`dbsp` feature selects two specialized in-memory operations in
 `combat/incremental/mod.rs`. The direct evaluator in `combat/direct.rs`
 recomputes the join. Keep each battle's facts and ordered output in its own
 `battle/tactics.rs` state. A trial or replay starts from fresh state.

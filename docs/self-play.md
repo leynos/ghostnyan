@@ -12,10 +12,10 @@ section measures how often each plan succeeds across the district.
 ## Run the exchange
 
 From the main checkout, create a [scratch directory](developers-guide.md) and
-build the game once. The following commands use Bash and the default Unix
-build. They work without a display. On Windows,
-[direct evaluation](adrs/adr-0006-portable-action-evaluation.md) produces the
-same decisions without running a DBSP circuit.
+build the game once. The following commands use Bash and work without a
+display. The [default build](adrs/adr-0010-evaluator-selection.md) uses
+in-memory DBSP on Windows and Unix. Build with `--no-default-features` to
+compare the same decisions with direct evaluation.
 
 ```sh
 git scratch create active self-play --purpose "Compare three squad plans"
