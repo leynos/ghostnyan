@@ -131,10 +131,10 @@ pub(super) struct Guide {
 }
 
 impl Guide {
-    /// Show the full cast or the people on one operation, e.g. the four in No Hot Water.
-    pub(super) fn open(operation: Option<usize>) -> crate::Result<Self> {
+    /// Start the first entry in either list. Reduced motion waits for Next pose.
+    pub(super) fn open(operation: Option<usize>, reduced: bool) -> crate::Result<Self> {
         let book = cast::roster()?;
-        let entries = match operation {
+        let entries: Vec<_> = match operation {
             None => book.people.iter().collect(),
             Some(id) => book
                 .stage(id)?
@@ -142,37 +142,46 @@ impl Guide {
                 .map(|&key| book.person(key))
                 .collect::<crate::Result<_>>()?,
         };
+        let sample = if reduced {
+            None
+        } else {
+            let first = entries.first().ok_or("empty cast list")?;
+            Some(Study::open(first, operation, false)?)
+        };
         Ok(Self {
+            sample,
             operation,
             entries,
-            sample: None,
         })
     }
 
-    /// Inspect one entry, e.g. stop the current sample with a second click.
+    /// Stop playback even if the last row change has yet to reach the display.
+    /// Manual poses belong to one row, so Space on a new row selects its first pose.
     pub(super) fn toggle(&mut self, focus: usize, reduced: bool) -> crate::Result<()> {
         let actor = self.entries.get(focus).ok_or("invalid cast row")?;
         self.sample = match self.sample.take() {
-            Some(study) if study.shows(actor) => study.next(),
+            Some(study) if study.playing() || study.shows(actor) => study.next(),
             _ => Some(Study::open(actor, self.operation, reduced)?),
         };
         Ok(())
     }
 
-    /// Drop a previous selection even on a second redraw of the same tick.
-    pub(super) fn advance(&mut self, focus: usize, fresh: bool) {
+    /// Carry playback across selections, e.g. start Lou's hoist on a page turn.
+    pub(super) fn advance(&mut self, focus: usize, fresh: bool) -> crate::Result<()> {
         let Some(study) = &mut self.sample else {
-            return;
+            return Ok(());
         };
-        if !self
-            .entries
-            .get(focus)
-            .is_some_and(|actor| study.shows(actor))
-        {
-            self.sample = None;
+        let actor = self.entries.get(focus).ok_or("invalid cast row")?;
+        if !study.shows(actor) {
+            self.sample = if study.playing() {
+                Some(Study::open(actor, self.operation, false)?)
+            } else {
+                None
+            };
         } else if fresh {
             study.advance();
         }
+        Ok(())
     }
 }
 

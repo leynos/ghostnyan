@@ -1,14 +1,14 @@
-name: Qualify the 28 December campaign preview
+name: Qualify the 29 December campaign preview
 
 on:
   push:
-    branches: [build-preview-20261228]
+    branches: [build-preview-20261229]
 
 permissions:
   contents: read
 
 env:
-  SOURCE: 27878c7cd1f18010ede6485bbc981a8f25705ea3
+  SOURCE: 51f499c0a2db2e01d1258d48be9f4f3b69d3031f
   CARGO_BUILD_JOBS: '3'
   RUSTFLAGS: ''
 
@@ -83,10 +83,13 @@ jobs:
           grep -F '22 passed; 0 failed' audio.log
       - name: Check immediate targeting, field guide and cast placement
         run: |
-          cargo test --locked --release --lib -- pointer_tests lou_has_room heavy_equipment opening_cast_stays_legible the_crane_does_not_erase | tee field.log
-          grep -F '18 passed; 0 failed' field.log
+          cargo test --locked --release --lib -- pointer_tests play::campaign::tests::guide:: heavy_equipment opening_cast_stays_legible the_crane_does_not_erase | tee field.log
+          grep -F '26 passed; 0 failed' field.log
           grep -F 'pointer_crosses_the_street ... ok' field.log
           grep -F 'lou_has_room_for_the_hoist_and_its_labels ... ok' field.log
+          grep -F 'browsing_keeps_the_playback_choice::case_1_playing ... ok' field.log
+          grep -F 'browsing_keeps_the_playback_choice::case_2_stopped ... ok' field.log
+          grep -F 'reduced_motion_leaves_poses_on_their_own_row ... ok' field.log
       - name: Check mouse orders, landing hints and persistent door states
         run: |
           cargo test --locked --release --lib -- mouse_tests manual_door_tests hinge_and_restore first_arrival a_missing_open_side | tee controls.log

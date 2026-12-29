@@ -202,12 +202,12 @@ impl Campaign {
     }
 
     /// Consume the clock once, even if the OS requests several repaints of one tick.
-    fn advance(&mut self, tick: usize) {
+    fn advance(&mut self, tick: usize) -> Result<()> {
         if let Some(group) = self.screen.guide_mut() {
-            group.advance(self.focus, self.last != Some(tick));
+            group.advance(self.focus, self.last != Some(tick))?;
         }
         if self.last == Some(tick) {
-            return;
+            return Ok(());
         }
         self.last = Some(tick);
         self.age = self.age.saturating_add(1);
@@ -216,11 +216,12 @@ impl Campaign {
         {
             radio.advance();
         }
+        Ok(())
     }
 
     /// Render exactly the current screen. No menu redraw submits a game order.
     pub(crate) fn draw(&mut self, tick: usize) -> Result<RgbaImage> {
-        self.advance(tick);
+        self.advance(tick)?;
         if let Screen::Sortie(game, panel @ (Field::Live | Field::Finishing)) = &mut self.screen {
             let image = game.draw(tick)?;
             if matches!(panel, Field::Live) || game.playback.playing() {

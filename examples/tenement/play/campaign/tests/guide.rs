@@ -14,7 +14,6 @@ fn lou_has_room_for_the_hoist_and_its_labels(home: TempDir) {
     click(&mut app, (200, 773));
     buttons(&mut app, &[PageDown, PageDown, PageDown]);
     assert_eq!(app.focus, 18, "page four opens on Lou");
-    buttons(&mut app, &[Space]);
     let sheet = app.draw(0).expect("watch the crane");
     let labels = image::imageops::crop_imm(&sheet, 1040, 30, 346, 90);
     for ink in [GREEN, GOLD] {
@@ -98,7 +97,16 @@ fn motion_samples_never_start_a_sortie(home: TempDir, #[case] reduced: bool) {
     buttons(&mut app, &[Enter, Enter]);
     app.profile.options.reduced = reduced;
     click(&mut app, (1099, 807));
+    assert_eq!(
+        app.animating(),
+        !reduced,
+        "mission cast follows the motion setting"
+    );
     buttons(&mut app, &[End]);
+    if !reduced {
+        // Input can reach the guide before the new character's first redraw.
+        buttons(&mut app, &[Space]);
+    }
     let quiet = figure(&mut app, 2);
     assert!(!app.animating(), "let the reader compare still silhouettes");
     click(&mut app, (1210, 860));
@@ -141,28 +149,82 @@ fn motion_samples_never_start_a_sortie(home: TempDir, #[case] reduced: bool) {
 }
 
 #[rstest]
-fn changing_rows_releases_the_previous_sample(home: TempDir) {
+#[case::playing(true)]
+#[case::stopped(false)]
+fn browsing_keeps_the_playback_choice(home: TempDir, #[case] playing: bool) {
     let mut app = open(&home).expect("campaign");
-    buttons(&mut app, &[Enter, End, ArrowUp, Enter, Space]);
-    assert!(
-        app.animating(),
-        "start a sample from the title's full guide"
-    );
-    let _ = figure(&mut app, 1);
+    buttons(&mut app, &[Enter, End, ArrowUp, Enter]);
+    assert!(app.animating(), "the full guide opens playing");
+    if !playing {
+        click(&mut app, (1210, 860));
+    }
+    let first = figure(&mut app, 1);
     app.scroll(true);
     let next = figure(&mut app, 1);
     assert!(
-        !app.animating(),
-        "a wheel event between ticks must stop the previous sample"
+        first != next,
+        "a wheel change replaces the figure even within a tick"
+    );
+    assert_eq!(app.animating(), playing, "the wheel preserves playback");
+    buttons(&mut app, &[PageDown, ArrowRight]);
+    click(&mut app, (420, 850));
+    let _ = figure(&mut app, 2);
+    assert_eq!(app.animating(), playing, "page turns preserve playback");
+    click(&mut app, (155, 535));
+    assert_eq!(app.focus, 21, "row four on page four selects Regular");
+    let shield = figure(&mut app, 2);
+    assert_eq!(
+        app.animating(),
+        playing,
+        "clicking a row preserves playback"
+    );
+    let changed = (3..=16).any(|tick| figure(&mut app, tick) != shield);
+    assert_eq!(changed, playing, "only a running figure should move");
+}
+
+#[rstest]
+fn restarting_after_a_flip_plays_the_new_row(home: TempDir) {
+    let mut app = open(&home).expect("campaign");
+    buttons(&mut app, &[Enter, End, ArrowUp, Enter, Space, End, Space]);
+    let pip = figure(&mut app, 1);
+    assert!(
+        app.animating(),
+        "Space starts Pip after browsing while stopped"
+    );
+    buttons(&mut app, &[Home]);
+    let luz = figure(&mut app, 1);
+    assert!(
+        pip != luz && app.animating(),
+        "Luz takes over the running sample"
+    );
+    buttons(&mut app, &[Space, Escape, Enter]);
+    assert!(app.animating(), "a fresh visit starts playing again");
+}
+
+#[rstest]
+fn reduced_motion_leaves_poses_on_their_own_row(home: TempDir) {
+    let mut app = open(&home).expect("campaign");
+    app.profile.options.reduced = true;
+    buttons(&mut app, &[Enter, End, ArrowUp, Enter]);
+    let first = figure(&mut app, 0);
+    buttons(&mut app, &[Space, Space]);
+    assert!(
+        first != figure(&mut app, 1),
+        "Space steps through still poses"
+    );
+    app.scroll(true);
+    let second = figure(&mut app, 1);
+    assert!(
+        first != second,
+        "the new character replaces the manual pose"
     );
     assert!(
-        next == figure(&mut app, 2),
-        "the new row starts with a still figure"
-    );
-    buttons(&mut app, &[Space, PageDown]);
-    let _ = figure(&mut app, 3);
-    assert!(
         !app.animating(),
-        "changing pages must also drop the previous sample"
+        "browsing cannot start reduced-motion playback"
+    );
+    buttons(&mut app, &[Home]);
+    assert!(
+        first == figure(&mut app, 2),
+        "returning shows the original card"
     );
 }

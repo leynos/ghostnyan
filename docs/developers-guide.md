@@ -180,10 +180,10 @@ releases on the dated nightly that `rust-toolchain.toml` pins, while every
 other project releases on stable with an empty `RUSTFLAGS`. Each artefact gets a
 `shasum -a 256` checksum file beside the binary.
 
-### Qualify the 28 December 2026 preview
+### Qualify the 29 December 2026 preview
 
-The [preview job](../.github/workflows/preview-20261228.yml) lives on
-`build-preview-20261228`. It checks out the proposed preview commit from stack
+The [preview job](../.github/workflows/preview-20261229.yml) lives on
+`build-preview-20261229`. It checks out the proposed preview commit from stack
 11 on native Ubuntu 24.04 and Windows runners for x86-64 and AArch64. These
 jobs have read-only repository access. They pin the host toolchain from the
 source tree, clear development `RUSTFLAGS` and run
@@ -203,11 +203,12 @@ controls suite checks 43 cases including the wheel, floor buttons, landing
 hints, cover, animated doors and recorded orders. Linux also runs eight display
 selection cases and five checks for duplicate X11 wheel events.
 
-The cast preview adds 18 checks for immediate pointer feedback, the Field
-Guide, heavy equipment, sign clearance and the initial framing of all 29
-districts. The release driver compares both the complete pilot trace and the
-outcome digest with the direct evaluator after the new berth in Household
-Effects. Rebuild both references together when a deployment changes.
+The 26 field checks include all nine guide cases. Check that Field Guide and
+Mission Cast play on entry, preserve the playback choice across rows and leave
+reduced motion under manual control. The same suite covers pointer feedback,
+heavy equipment, sign clearance and the initial framing of all 29 districts.
+The pilot reference includes the crane berth in Household Effects. Rebuild both
+references together when a deployment changes.
 
 Each job tests the two campaign journeys and five text cases, compares the
 inference trace, replays an extraction and compares the outcomes of all 783
@@ -515,7 +516,11 @@ uniform and `post_art` for a person or machine stationed on site. The latter
 also supplies the opacity test for pointing at the figure. Keep a single
 `Reels` cache per deployment. The guide owns a separate `Study` for its
 selected entry. It can request the same crop at a chosen tick without
-constructing an order or advancing a battle.
+constructing an order or advancing a battle. Both cast lists start playing
+unless reduced motion is on. When the selection changes, replace a running
+`Study` with one for the new character, discard a manual pose and leave a
+stopped guide still. Resolve the selection even on a second redraw of the same
+tick. A stop request can arrive before that redraw.
 
 When adding a uniform, register its role and eight muzzle offsets in
 `motion/turns.rs` and put its action page at the same row in `reels`. The
@@ -544,10 +549,11 @@ binary twice on a private X virtual framebuffer (Xvfb). Install `xvfb-run`,
 such as Mesa Lavapipe. The two-minute window budget starts after the build. The
 driver isolates home, configuration, data and audio. It keeps logs and the two
 JSON records under a fresh `window.*` directory. This opt-in check needs no
-desktop session. The driver waits for gold ink on the warning, title,
-deployment button, tactical header and turn controls. If those move, check the
-captured page before adjusting the probe. Ordinary Rust tests need none of the
-display tools.
+desktop session. The driver waits for gold ink on the warning, title, Field
+Guide, deployment button, tactical header and turn controls. If those move,
+check the captured page before adjusting the probe. In the guide it checks that
+the selected figure moves, stops playback, changes rows with the wheel and
+resumes with Space. Ordinary Rust tests need none of the display tools.
 
 The first launch advertises the default WSLg Wayland socket and the private X11
 display. The socket does not exist inside the test directory. A game that still
