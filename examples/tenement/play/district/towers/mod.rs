@@ -1,5 +1,6 @@
 //! Interpret Voxel Forge sections in the same coordinate system as orders.
 mod shell;
+mod stations;
 use std::fmt::Write as _;
 
 use super::{Board, Cells, District, EXIT, Pos, SWITCH};
@@ -112,6 +113,7 @@ impl District {
             };
             self.stamps.push((piece, Pos(x, y, z), width, height));
         }
+        self.assign(&shell)?;
         shell.validate(&self.board)
     }
 
@@ -168,7 +170,7 @@ impl District {
     fn tile(&mut self, p: Pos, key: u8) -> Result<()> {
         match key {
             b'1'..=b'6'
-                if p.2 != 0 || [EXIT, SWITCH, Pos(-5, 2, 0), Pos(-2, -2, 0)].contains(&p) =>
+                if p.2 != 0 || [EXIT, SWITCH].contains(&p) || super::RESIDENTS.contains(&p) =>
             {
                 return Err("expected an unoccupied ground post".into());
             }

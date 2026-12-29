@@ -27,7 +27,10 @@ fn input(game: &mut Game, token: &str) -> Result<()> {
             let mut coord =
                 || -> Result<i32> { Ok(fields.next().ok_or("missing coordinate")?.parse()?) };
             let cell = Pos(coord()?, coord()?, coord()?);
-            if fields.next().is_some() || !game.battle.map.board.floor.contains(&cell) {
+            let stage = &game.battle.map;
+            let known = stage.board.floor.contains(&cell)
+                || stage.cast.at_station(&game.battle.sight(), cell).is_some();
+            if fields.next().is_some() || !known {
                 return Err(format!("invalid square {tile}").into());
             }
             game.hover = Some(cell);

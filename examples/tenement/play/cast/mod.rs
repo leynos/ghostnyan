@@ -1,6 +1,12 @@
 //! Fixed field guide identities, ground contacts and mission assignments.
 //! Images and indexes are embedded so opening a save never needs the source books.
 
+mod deployment;
+pub(super) use deployment::{Deployment, Duty, Placement};
+#[cfg(test)]
+mod field_tests;
+#[cfg(test)]
+mod framing;
 mod plates;
 #[cfg(test)]
 mod tests;

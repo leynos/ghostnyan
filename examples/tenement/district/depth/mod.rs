@@ -7,6 +7,7 @@ mod night;
 mod tests;
 
 use footprint::Footprint;
+pub(crate) use footprint::support_depth;
 use image::{Luma, Pixel, RgbaImage};
 pub(super) use night::Light;
 
@@ -163,7 +164,7 @@ impl<'map> Piece<'map> {
     /// fits under the gallery. Bound its back edge to the roof plane, leaving
     /// twelve pixels between that plane and the slab at 192 pixels.
     fn prop_depth(self, column: i64, local: i64) -> i64 {
-        let depth = (2 * local).max(self.footprint.ridge(column));
+        let depth = self.footprint.depth(column, local);
         match self.name.trim_start_matches('-') {
             "p.redbank" | "p.bluebank" | "p.piston" | "p.marine" | "p.bluecargo" | "p.redcargo"
             | "p.officecargo" | "p.sleeping" | "p.motorway" | "p.tram" | "p.carriage"

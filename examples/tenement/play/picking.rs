@@ -56,6 +56,30 @@ impl Game {
         tile.filter(|p| distance(*p) <= 6)
             .or_else(|| sight.cast().map(|(_, u)| u.pos).find(body))
             .or_else(|| sight.residents.into_iter().flatten().find(body))
+            .or_else(|| self.pick_local(point, &sight))
             .or(tile)
+    }
+
+    /// Check only the visible floor and actual ink, preserving empty spaces between
+    /// crane legs. Every support in the ground plan offers the same profile.
+    fn pick_local(&self, point: Point, sight: &super::battle::Sight) -> Option<Pos> {
+        self.battle
+            .map
+            .cast
+            .visible(sight)
+            .filter(|p| self.visible(p.at))
+            .filter(|p| {
+                let (x, y) = self.camera.window.project(p.anchor().point);
+                let delta = (point.0 - x, point.1 - y);
+                let on_lozenge = delta.0.abs() + (delta.1 + p.actor.pivot[1] + 12).abs() <= 10;
+                on_lozenge
+                    || p.ink(delta)
+                    || p.cells().any(|q| {
+                        let (u, v) = self.screen(q);
+                        (point.0 - u).abs() + 2 * (point.1 - v).abs() <= 56
+                    })
+            })
+            .max_by_key(|p| p.anchor().depth)
+            .map(|p| p.at)
     }
 }

@@ -43,6 +43,21 @@ impl<'a> Tile<'a> {
 
     fn level(game: &'a Game, p: Pos) -> Self { Self::at(game, p.into(), game.strength(p.2)) }
 
+    /// Highlight the full base on inspection. Preserve a dotted rim otherwise.
+    fn station(&self, im: &mut RgbaImage, colour: Ink, focus: bool) {
+        if focus {
+            self.ring(im, 54, colour);
+            self.wash(im, colour);
+            return;
+        }
+        for x in (-53_i32..=53).filter(|v| v.abs().rem_euclid(16) < 8) {
+            let y = (53 - x.abs()).midpoint(0);
+            for v in [-y, y] {
+                self.ink(im, (x, v), tint(colour, 140));
+            }
+        }
+    }
+
     /// A diamond slopes in depth even though all four corners share a height.
     fn ink(&self, im: &mut RgbaImage, (dx, dy): Point, c: Ink) {
         let x = self.point.0 + dx;
@@ -240,9 +255,28 @@ impl Hud {
                 Tile::level(g, marker.pos).label(self, im, &marker);
             }
         }
+        Self::work_areas(im, g, frame);
         preview(im, g);
         Self::selection(im, g, frame);
     }
+    /// A visible work area has a dashed edge and a solid inspection highlight.
+    fn work_areas(im: &mut RgbaImage, g: &Game, frame: &Frame) {
+        for place in g.battle.map.cast.observed(&frame.sight) {
+            if g.strength(place.at.2) == 0 {
+                continue;
+            }
+            let focus = g
+                .feedback
+                .preview
+                .as_ref()
+                .is_some_and(|(p, _)| place.contains(*p));
+            let (_, colour) = super::locals::badge(place);
+            for p in place.cells() {
+                Tile::level(g, p).station(im, colour, focus);
+            }
+        }
+    }
+
     fn selection(im: &mut RgbaImage, g: &Game, frame: &Frame) {
         let slot = frame.sight.selected;
         if let Some(foot) = g.feedback.selected

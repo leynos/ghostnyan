@@ -84,6 +84,18 @@ impl Marker {
 }
 
 impl Game {
+    /// Share the printed areas with foreground clipping, e.g. under a crane boom.
+    pub(in crate::play) fn placards<'a>(
+        &'a self,
+        seen: &Sight,
+    ) -> impl Iterator<Item = (Bounds, u8)> + 'a {
+        Marker::all(self, seen).filter_map(|sign| {
+            let alpha = self.strength(sign.pos.2);
+            let point = self.camera.window.project(sign.pos.screen(0));
+            (alpha > 0).then(|| (sign.bounds(point), alpha))
+        })
+    }
+
     /// A click on a sign selects its square, including the part over the next diamond.
     pub(in crate::play) fn sign(&self, at: Point, seen: &Sight) -> Option<Pos> {
         Marker::all(self, seen)

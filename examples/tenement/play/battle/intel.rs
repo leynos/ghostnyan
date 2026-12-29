@@ -18,12 +18,14 @@ pub(super) struct Contact {
 impl Battle {
     /// A visible guard appears in both the HUD and the picking pass.
     pub fn observed(&self) -> impl Iterator<Item = (usize, Unit)> + '_ {
-        self.living().filter(|(id, u)| {
-            *id < 4
-                || self
-                    .living()
-                    .any(|(slot, a)| slot < 4 && self.sees(a.pos, u.pos))
-        })
+        self.living()
+            .filter(|(id, u)| *id < 4 || self.in_view(u.pos))
+    }
+
+    /// Share the squad's current sensor boundary, e.g. smoke also hides a worker.
+    pub(super) fn in_view(&self, p: Pos) -> bool {
+        self.living()
+            .any(|(slot, a)| slot < 4 && self.sees(a.pos, p))
     }
 
     /// Sight confirms the current tile. Remembered reports never permit a shot.

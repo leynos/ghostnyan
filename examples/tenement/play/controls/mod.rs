@@ -176,6 +176,16 @@ impl Game {
             self.confirm = None;
             return Ok(());
         };
+        if self
+            .battle
+            .map
+            .cast
+            .at_station(&self.battle.sight(), pos)
+            .is_some()
+        {
+            self.confirm = None;
+            return Ok(());
+        }
         let order = self.battle.preview(pos);
         if order == Order::Select(self.battle.selected) {
             return self.self_click(pos);

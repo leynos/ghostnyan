@@ -1,11 +1,14 @@
 //! Print-style operation masthead, on-map markers and contextual command ribbon.
 
+#[cfg(test)]
+mod cast_tests;
 mod compass;
 mod floors;
 mod ground;
 mod guidance;
 #[cfg(test)]
 mod guidance_tests;
+mod locals;
 mod markers;
 mod overhead;
 mod scale;
@@ -354,7 +357,7 @@ impl Hud {
             self.fonts.text(
                 &mut im,
                 ((320, 304), 98, DARK),
-                &g.battle.notice.text().to_uppercase(),
+                &g.battle.notice.describe(&g.battle).to_uppercase(),
             );
             self.fonts.text(
                 &mut im,

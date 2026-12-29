@@ -133,6 +133,7 @@ impl Press {
         focus: usize,
     ) -> Result<()> {
         let start = menu::first(focus);
+        let jobs = group.operation.map(cast::Deployment::at).transpose()?;
         for (row, actor) in group
             .entries
             .iter()
@@ -142,7 +143,11 @@ impl Press {
         {
             let rect = screen.bounds(row);
             let Bounds(x, y, w, _) = rect;
-            let (role, accent) = affiliation(actor.side);
+            let (side, accent) = affiliation(actor.side);
+            let role = jobs
+                .as_ref()
+                .and_then(|list| list.parts().get(row + start))
+                .map_or(side, |job| job.duty.label(actor.side));
             let (paper, ink, number) = if row + start == focus {
                 (GOLD, DARK, DARK)
             } else {

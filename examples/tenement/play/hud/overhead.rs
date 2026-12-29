@@ -34,6 +34,19 @@ fn brackets(im: &mut RgbaImage, (x, y): Point, radius: i32, colour: Ink) {
     }
 }
 
+impl Game {
+    /// Place a health bar above the tallest equipped item, e.g. a radio aerial.
+    pub(in crate::play) fn bar_height(&self, slot: usize) -> i32 {
+        let height = self
+            .battle
+            .map
+            .cast
+            .defender(slot)
+            .map_or(0, |p| p.pivot[1] + 18);
+        height.max(if slot == 6 { 125 } else { 112 })
+    }
+}
+
 fn health(im: &mut RgbaImage, g: &Game, frame: &Frame) {
     for (slot, pose) in frame.people(g) {
         let Some(unit) = frame.sight.unit(slot) else {
@@ -46,7 +59,7 @@ fn health(im: &mut RgbaImage, g: &Game, frame: &Frame) {
             _ if unit.gun == 0 || slot == 6 && frame.sight.offline => PAPER,
             _ => RED,
         };
-        let top = y - if slot == 6 { 125 } else { 112 };
+        let top = y - g.bar_height(slot);
         let full = match slot {
             4 => 60,
             5 => 75,
@@ -184,11 +197,15 @@ fn effect(im: &mut RgbaImage, g: &Game, frame: &Frame) {
     }
 }
 
-fn preview(im: &mut RgbaImage, g: &Game) -> String {
+fn preview(im: &mut RgbaImage, g: &Game, frame: &Frame) -> String {
     let b = &g.battle;
     let Some((p, order)) = &g.feedback.preview else {
-        return b.notice.text();
+        return b.notice.describe(b);
     };
+    if let Some(post) = b.map.cast.at_station(&frame.sight, *p) {
+        let [width, height] = post.actor.span;
+        return format!("FIELD GUIDE  /  {width} x {height}  /  STATIONARY   ·   NO ORDER");
+    }
     let prefix = if g.confirm.is_some() {
         "ENTER"
     } else {
@@ -215,11 +232,14 @@ fn preview(im: &mut RgbaImage, g: &Game) -> String {
             cost,
             chance,
         } => {
-            let name = NAMES.get(*i).unwrap_or(&"");
+            let Some(mut unit) = frame.sight.unit(*i).filter(|u| u.pos == *p) else {
+                return "No contact".into();
+            };
+            let name = b.call_sign(*i);
             if g.visible(*p) {
                 target(im, g, p.screen(0));
             }
-            let hp = b.unit(*i).map_or(0, |mut u| *b.aim.pool(&mut u));
+            let hp = *b.aim.pool(&mut unit);
             let hit = b.forecast(*i);
             format!("{prefix}  {name} {hp} HP  /  {chance}%  {hit} DMG  -{cost} AP")
         }
@@ -242,20 +262,23 @@ impl Hud {
             }
         }
         health(im, g, frame);
+        super::locals::badges(im, g, frame);
         if g.playback.playing() {
-            return Self::description(frame);
+            return Self::description(frame, g);
         }
-        preview(im, g)
+        preview(im, g, frame)
     }
 
-    fn description(frame: &Frame) -> String {
+    fn description(frame: &Frame, g: &Game) -> String {
         let note = match frame.accent {
             Some((Accent::Radio(_), _)) => "Radio traffic",
             Some((Accent::Fire(_, _, false), t)) if t >= 0 => "Miss",
             Some((Accent::Fire(_, _, true), t)) if t >= 0 => "Impact",
             Some((Accent::Fire(..), _)) => "Contact",
-            Some((Accent::Shutdown, _)) => "Loader offline",
-            Some((Accent::Task(_, n), _)) => return n.text(),
+            Some((Accent::Shutdown, _)) => {
+                return format!("{} offline    /    ENTER  SKIP", g.battle.call_sign(6));
+            }
+            Some((Accent::Task(_, n), _)) => return n.describe(&g.battle),
             None if frame.travelling.is_some() => "In transit",
             None => "On watch",
         };

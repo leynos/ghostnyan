@@ -3,6 +3,8 @@
 mod actions;
 mod stride;
 mod studio;
+mod turns;
+mod veil;
 use std::collections::VecDeque;
 
 use super::{
