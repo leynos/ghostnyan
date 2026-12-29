@@ -6,6 +6,7 @@ mod battle;
 mod board;
 pub(crate) mod campaign;
 pub(super) mod capture;
+mod cast;
 mod combat;
 mod controls;
 mod district;

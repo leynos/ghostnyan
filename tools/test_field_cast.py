@@ -1,0 +1,82 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = "==3.14.*"
+# dependencies = ["pillow==12.3.0", "numpy==2.3.5", "scipy==1.18.1"]
+# ///
+"""Exercise the plate importer with contaminated masks and the published cast."""
+
+import json
+import unittest
+
+import field_cast as actors
+import numpy as np
+from PIL import Image, ImageDraw
+
+
+class Register(unittest.TestCase):
+    """Catch omissions before a bad export can displace an existing sheet."""
+
+    def setUp(self):
+        self.people = [
+            {"i": index, "size": f"{columns}×{rows}", "name": f"actor {index}"}
+            for index, (columns, rows) in enumerate(actors.SPANS, 1)
+        ]
+
+    def test_missing_identity(self):
+        del self.people[20]
+        with self.assertRaisesRegex(ValueError, "identity"):
+            actors.check_people(self.people)
+
+    def test_duplicate_in_place_of_missing_identity(self):
+        self.people[1]["i"] = 1
+        with self.assertRaisesRegex(ValueError, "identity"):
+            actors.check_people(self.people)
+
+    def test_machine_cannot_be_shrunk_to_an_infantry_slot(self):
+        self.assertEqual(actors.SPANS[39], (3, 3), "Bandstand covers nine cells")
+        self.people[39]["size"] = "1×1"
+        with self.assertRaisesRegex(ValueError, "footprint"):
+            actors.check_people(self.people)
+
+    def test_clipped_accessory(self):
+        page = Image.new("RGB", (360, 300), (85, 100, 132))
+        ink = ImageDraw.Draw(page)
+        ink.rectangle((110, 50, 210, 250), "black")
+        ink.rectangle((190, 130, 359, 145), "orange")
+        with self.assertRaisesRegex(ValueError, "edge"):
+            actors.isolate(page, 2, columns=1, rows=1)
+
+    def test_keep_uniform_and_weapon_beyond_grid_but_drop_shadow(self):
+        page = Image.new("RGB", (440, 260), (85, 100, 132))
+        ink = ImageDraw.Draw(page)
+        shadow = (47, 52, 72)
+        ink.ellipse((80, 202, 290, 230), shadow)
+        ink.rectangle((75, 40, 180, 211), shadow, outline="black", width=5)
+        ink.rectangle((171, 110, 265, 119), "gold")
+        ink.rectangle((320, 30, 390, 211), "maroon")
+        a, b = actors.isolate(page, 2, columns=2, rows=1)
+        self.assertEqual(a.size, (191, 172), "the entire barrel must survive")
+        self.assertEqual(b.size, (71, 182), "the other figure must stay separate")
+        self.assertEqual(a.getpixel((66, 105)), (*shadow, 255))
+        self.assertEqual(a.getpixel((190, 75)), (255, 215, 0, 255))
+
+    def test_all_packed_frames(self):
+        library = json.loads((actors.ART / "guide.json").read_text())
+        with Image.open(actors.ART / "field.png") as page:
+            occupied = np.zeros((page.height, page.width), bool)
+            for index, row in enumerate(library["people"], 1):
+                x, y, w, h = row["frame"]
+                area = occupied[y - 1 : y + h + 1, x - 1 : x + w + 1]
+                self.assertEqual(area.shape, (h + 2, w + 2), row["name"])
+                self.assertFalse(area.any(), row["name"])
+                occupied[y : y + h, x : x + w] = True
+                image = page.crop((x - 1, y - 1, x + w + 1, y + h + 1))
+                self.assertEqual(image.getbbox(), (1, 1, w + 1, h + 1), row["name"])
+                self.assertEqual(row["i"], index)
+                self.assertEqual(tuple(row["span"]), actors.SPANS[index - 1])
+            self.assertEqual(len(library["people"]), 60)
+            self.assertFalse(np.asarray(page)[~occupied, 3].any(), "orphan pixel")
+
+
+if __name__ == "__main__":
+    unittest.main()

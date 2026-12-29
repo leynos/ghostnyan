@@ -17,6 +17,13 @@ fn open(home: &TempDir) -> Result<Campaign> {
     Campaign::new(Profile::open(home.try_clone(), home.try_clone()), false)
 }
 
+fn click(app: &mut Campaign, point: (i32, i32)) {
+    assert!(
+        !app.click(point).expect("pointer input"),
+        "click at {point:?} must keep playing"
+    );
+}
+
 fn press(game: &mut Campaign, key: &Key) {
     assert!(
         !game.key(key).expect("valid input"),
@@ -106,5 +113,6 @@ fn archive_cannot_skip_missions(home: TempDir) {
 }
 
 mod effects;
+mod guide;
 mod journey;
 mod menus;

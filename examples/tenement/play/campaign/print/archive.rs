@@ -140,12 +140,12 @@ impl Press {
         );
         self.tab(
             &mut im,
-            (menu::PREV, menu::adjacent(focus, false).is_some()),
+            (menu::PREV, menu::adjacent(focus, false, STAGES).is_some()),
             "<",
         );
         self.tab(
             &mut im,
-            (menu::NEXT, menu::adjacent(focus, true).is_some()),
+            (menu::NEXT, menu::adjacent(focus, true, STAGES).is_some()),
             ">",
         );
         self.card(&mut im, focus, progress)?;

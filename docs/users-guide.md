@@ -22,6 +22,20 @@ Water*. Read the briefing, check **Controls** if needed and choose **Deploy**.
 
 ![Mission 1 briefing with the registry and both rescues](production/briefing.jpg)
 
+### Meet the cast
+
+Choose **Field Guide** on the title screen to browse all 60 people and
+machines. Use **Up**, **Down**, the wheel or the pointer to choose an entry.
+**Left** and **Right** turn a page. **Home** and **End** jump to the first and
+last entries. The yellow card shows a close-up. The diamonds beside it show the
+[field size](production/field-cast.md)
+next to a person.
+
+Choose **Mission Cast** on a briefing to see just that operation's entries. In
+*No Hot Water*, look for Desmond's cactus and Carmen's biscuit tin. **Back** or
+**Escape** returns to the briefing. Browsing costs no action points and cannot
+unlock a mission. Use the live attack preview for weapon rules.
+
 ### Running on Windows Subsystem for Linux
 
 On a standard WSLg desktop the game uses X11 through XWayland. This avoids a

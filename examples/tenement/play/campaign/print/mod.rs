@@ -3,6 +3,7 @@
 mod archive;
 mod briefs;
 mod field;
+mod guide;
 mod poster;
 
 use image::{
@@ -45,6 +46,7 @@ pub(super) struct Press {
     fonts: Fonts,
     cover: RgbaImage,
     crew: RgbaImage,
+    portraits: crate::play::cast::Portraits,
     landmark: Option<(usize, RgbaImage)>,
 }
 
@@ -63,6 +65,7 @@ impl Press {
         let mut press = Self {
             cover,
             crew,
+            portraits: crate::play::cast::Portraits::default(),
             fonts: Fonts::new()?,
             landmark: None,
         };
@@ -80,6 +83,7 @@ impl Press {
         } = *page;
         let mut im = match screen {
             Screen::Title => self.title(age),
+            Screen::Guide(_) | Screen::Sortie(_, Field::Guide(..)) => self.guide(screen, focus)?,
             Screen::Warning => self.warning(),
             Screen::Options | Screen::Sortie(_, Field::Options) => self.options(focus),
             Screen::Archive => self.archive(focus, profile.progress)?,
@@ -106,7 +110,7 @@ impl Press {
             }
             return;
         }
-        if matches!(screen, Screen::Archive) {
+        if screen.indexed() {
             self.tab(im, (menu::BACK, true), "BACK");
         } else {
             crest(im, (65, 921), 42, GOLD);
@@ -126,6 +130,8 @@ impl Press {
                 );
                 "UP / DOWN   Choose      ENTER   Select"
             }
+            Screen::Guide(_) => "UP / DOWN   Character    LEFT / RIGHT   Page    ESC   Back",
+            Screen::Sortie(_, Field::Guide(..)) => "UP / DOWN   Character     ESC   Briefing",
             Screen::Archive => "LEFT / RIGHT   Page      ENTER   Select      ESC   Title",
             Screen::Options | Screen::Sortie(_, Field::Options) => {
                 "LEFT / RIGHT   Set      ENTER   Toggle      ESC   Back"
@@ -165,8 +171,11 @@ impl Press {
             self.toggle(im, (area, background), on);
         } else if action == Action::Start {
             let stage = format!("OP. {:02}", progress.next().unwrap_or(1));
-            self.fonts
-                .text(im, ((x + width - 131, y + 23), 24, ink), &stage);
+            self.fonts.text(
+                im,
+                ((x + width - 131, y + (height - 24).div_euclid(2)), 24, ink),
+                &stage,
+            );
         }
     }
 

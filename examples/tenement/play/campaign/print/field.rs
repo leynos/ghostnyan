@@ -64,7 +64,7 @@ impl Press {
             Field::Paused => self.paused(game),
             Field::Confirm(departure) => self.confirm(*departure),
             Field::Report => self.report(game),
-            Field::Live | Field::Finishing | Field::Options => {
+            Field::Live | Field::Finishing | Field::Options | Field::Guide(..) => {
                 return Err("expected a field menu".into());
             }
         })

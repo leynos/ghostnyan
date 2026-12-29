@@ -11,7 +11,7 @@ use super::{
     Result,
     STAGES,
     Screen,
-    menu::{BACK, NEXT, PREV, ROWS, adjacent, first},
+    menu::{BACK, Guide, ROWS, adjacent, first},
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -104,10 +104,10 @@ impl Campaign {
     }
 
     fn count(&self) -> usize {
-        if matches!(self.screen, Screen::Archive) {
-            STAGES
-        } else {
-            self.screen.actions().len()
+        match &self.screen {
+            Screen::Archive => STAGES,
+            Screen::Guide(index) | Screen::Sortie(_, Field::Guide(index, _)) => index.entries.len(),
+            _ => self.screen.actions().len(),
         }
     }
 
@@ -123,9 +123,9 @@ impl Campaign {
         };
     }
 
-    const fn page(&mut self, down: bool) {
-        if matches!(self.screen, Screen::Archive)
-            && let Some(row) = adjacent(self.focus, down)
+    fn page(&mut self, down: bool) {
+        if self.screen.indexed()
+            && let Some(row) = adjacent(self.focus, down, self.count())
         {
             self.focus = row;
         }
@@ -156,10 +156,25 @@ impl Campaign {
         self.panel(next, focus);
     }
 
+    /// Preserve the original map picture across a visit to the cast list.
+    fn cast(&mut self) -> Result<()> {
+        if let Screen::Sortie(game, Field::Briefing(image)) = &mut self.screen {
+            let group = Guide::open(Some(game.battle.map.id))?;
+            let photo = std::mem::take(image);
+            self.panel(Field::Guide(group, photo), 0);
+        }
+        Ok(())
+    }
+
     fn back(&mut self) -> bool {
-        match &self.screen {
+        match &mut self.screen {
             Screen::Warning | Screen::Title => return true,
             Screen::Archive => self.title(1),
+            Screen::Guide(_) => self.title(3),
+            Screen::Sortie(_, Field::Guide(_, image)) => {
+                let photo = std::mem::take(image);
+                self.panel(Field::Briefing(photo), 2);
+            }
             Screen::Options => self.title(2),
             Screen::Sortie(_, Field::Briefing(_)) => self.archive(),
             Screen::Sortie(_, Field::Options) => self.panel(Field::Paused, 2),
@@ -198,6 +213,8 @@ impl Campaign {
             }
             Action::Start => self.brief(self.profile.progress.next().unwrap_or(1))?,
             Action::Archive => self.archive(),
+            Action::Index => self.enter(Screen::Guide(Guide::open(None)?), 0),
+            Action::Cast => self.cast()?,
             Action::Options => self.options(),
             Action::Voice
             | Action::Subtitles
@@ -235,19 +252,20 @@ impl Campaign {
     }
 
     fn hit(&self, point: (i32, i32)) -> Option<Hit> {
-        let archive = matches!(self.screen, Screen::Archive);
-        if archive {
-            if PREV.contains(point) {
+        let indexed = self.screen.indexed();
+        if indexed {
+            let [early, late] = self.screen.tabs();
+            if early.contains(point) {
                 return Some(Hit::Earlier);
             }
-            if NEXT.contains(point) {
+            if late.contains(point) {
                 return Some(Hit::Later);
             }
             if BACK.contains(point) {
                 return Some(Hit::Back);
             }
         }
-        let start = if archive { first(self.focus) } else { 0 };
+        let start = if indexed { first(self.focus) } else { 0 };
         (start..self.count())
             .take(ROWS)
             .find(|&n| self.screen.bounds(n - start).contains(point))
@@ -265,7 +283,7 @@ impl Campaign {
 
     /// Scroll one mission at a time, e.g. through the six visible archive rows.
     pub(crate) fn scroll(&mut self, down: bool) {
-        if matches!(self.screen, Screen::Archive) {
+        if self.screen.indexed() {
             self.move_by(if down { 1 } else { -1 });
         }
     }
