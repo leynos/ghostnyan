@@ -6,6 +6,8 @@ Accepted for the playable example.
 
 [Amended by ADR-0006 (2026-12-28)](adr-0006-portable-action-evaluation.md).
 
+[Amended by ADR-0010 (2026-12-29)](adr-0010-evaluator-selection.md).
+
 ## Date
 
 2026-12-27.
@@ -57,3 +59,6 @@ Reconsider the cost before scaling to larger squads.
 [ADR 0006](adr-0006-portable-action-evaluation.md) keeps this decision for the
 default Unix build and specifies equivalent direct evaluation on Windows. The
 ranking, activation and observation rules remain the same.
+
+[ADR 0010](adr-0010-evaluator-selection.md) supersedes ADR 0006. The default
+build now evaluates the same incremental join on Windows and Unix.

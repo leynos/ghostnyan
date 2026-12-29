@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use rstest::rstest;
 
-use super::{ActionJoin, Eligibility, Facts, Row, changes};
+use super::{Facts, Row, changes};
 
 const FIRST: Row = (4, 1, (3, 0, 0), 97);
 const SECOND: Row = (5, 1, (3, 0, 0), 97);
@@ -65,23 +65,5 @@ fn the_key_range_includes_both_payload_extremes() {
         delta,
         BTreeMap::from([(edge(i32::MIN), 1), (edge(i32::MAX), 1)]),
         "all offers for one capability must be in range"
-    );
-}
-
-#[test]
-fn a_missing_old_match_cannot_partially_apply_a_step() {
-    let before = facts(true, [FIRST]);
-    let after = Facts::default();
-    let mut active = BTreeSet::from([FIRST]);
-    let mut join = Eligibility::new().expect("construct the in-memory join");
-    let result = join.update(&before, &after, &mut active);
-    assert!(
-        result.is_err(),
-        "the missing slot five match must be detected"
-    );
-    assert_eq!(
-        active,
-        BTreeSet::from([FIRST]),
-        "retain the complete old output"
     );
 }

@@ -42,8 +42,8 @@ nothing.
 
 ## Verify the intended test ran
 
-From the repository root on Unix with the default DBSP feature available, run
-the relevant named scenarios and the independent evaluator properties.
+From the repository root on Windows or Unix, run the relevant named scenarios
+and the independent evaluator properties.
 
 ```sh
 cargo test --locked --lib --features dbsp -- shield_radio
@@ -54,7 +54,7 @@ cargo test --locked --lib --no-default-features -- shield_radio
 ```
 
 Inspect both the discovered test names and pass counts. A successful command
-with zero matches supplies no evidence. The last command tests portability. On
-Windows even the default build uses the direct evaluator. Report which path
-ran, the failing history or seed if any, and the user-visible difference the
+with zero matches supplies no evidence. The last command repeats the shield
+scenario with the direct evaluator on either platform. Report which path ran,
+the failing history or seed if any, and the user-visible difference the
 regression prevents.

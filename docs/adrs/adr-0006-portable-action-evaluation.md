@@ -2,6 +2,8 @@
 
 ## Status
 
+Superseded by [ADR 0010](adr-0010-evaluator-selection.md) on 2026-12-29.
+
 Accepted on 2026-12-28. Keep the incremental circuits on Unix and use the
 equivalent finite operations on Windows. This amends the implementation choice
 in [ADR 0002](adr-0002-defender-decisions.md).

@@ -8,6 +8,8 @@ Accepted on 2026-12-28. Amends the implementation of
 platform selection and semantics of the
 [defender decisions](adr-0002-defender-decisions.md) are unchanged.
 
+[Amended by ADR-0010 (2026-12-29)](adr-0010-evaluator-selection.md).
+
 ## Date
 
 2026-12-28.
@@ -59,3 +61,8 @@ Revisit the representation before introducing duplicate proposals or batched
 fire. Include shot and target identifiers before consolidating a batch.
 Existing Feldera measurements describe that implementation alone. Reassess the
 runtime if more operators, storage or parallel execution become necessary.
+
+## Amendments
+
+[ADR 0010](adr-0010-evaluator-selection.md) makes both in-memory operations the
+default on Windows as well as Unix. Their input contracts are unchanged.

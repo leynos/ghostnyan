@@ -778,10 +778,10 @@ clearances. The current prototype tracks those wins and accessibility settings
 between launches. The roster, resources and neighbourhood consequences in
 section 10 remain part of the wider design.
 
-The [platform decision](adrs/adr-0006-portable-action-evaluation.md) keeps
-defender choices and weapon damage consistent across the campaign. For example,
-disabling the rifle on one guard must leave a second guard's firing options
-intact. Only the first guard loses access to that weapon.
+The [default evaluator](adrs/adr-0010-evaluator-selection.md) uses in-memory
+DBSP for defender eligibility and weapon damage on Windows and Unix. For
+example, disabling the rifle on one guard must leave a second guard's firing
+options intact. Only the first guard loses access to that weapon.
 
 #### First playable slice
 

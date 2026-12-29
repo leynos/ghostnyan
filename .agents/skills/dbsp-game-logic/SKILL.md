@@ -30,9 +30,9 @@ boundary, changing facts, resulting order, and who may learn the outcome.
 
 Paths below start at `examples/tenement/play/`. Read
 [ADR 0002](../../../docs/adrs/adr-0002-defender-decisions.md), the
-[portable evaluator amendment](../../../docs/adrs/adr-0006-portable-action-evaluation.md),
-and the [in-memory operators](../../../docs/adrs/adr-0008-in-memory-dbsp.md)
-before changing the boundary.
+[evaluator selection](../../../docs/adrs/adr-0010-evaluator-selection.md), and
+the [in-memory operators](../../../docs/adrs/adr-0008-in-memory-dbsp.md) before
+changing the boundary.
 
 1. Identify current sightings, friendly blockers, remembered contacts, and
    reports in `battle/intel.rs`. Memory may drive investigation. Generate a
@@ -58,19 +58,21 @@ offers or suppressing duplicates.
 
 ## Demonstrate the change
 
-From the repository root on Unix, run the relevant comparisons.
+From the repository root on Windows or Unix, run the relevant comparisons.
 
 ```sh
 cargo test --locked --lib --features dbsp -- play::combat
+cargo test --locked --lib --no-default-features -- play::combat
 cargo test --locked --lib --features dbsp -- play::battle::tactics
 cargo test --locked --lib --features dbsp -- fire_control
 cargo test --locked --lib --no-default-features -- fire_control
 ```
 
-Require a non-zero count for each intended filter. Windows uses direct
-evaluation even when default features are enabled. Run the cross-evaluator
-properties on Unix. Use [the trace recipe](references/trace.md) for a stale
-decision, a change to scoring, or a claim about speed.
+Require a non-zero count for each intended filter. The default build compares
+the incremental evaluator with the direct reference. Both builds check how the
+selected join handles incomplete prior results. Use
+[the trace recipe](references/trace.md) for a stale decision, a change to
+scoring, or a claim about speed.
 
 Report the data that changed, the admitted and withdrawn actions, the chosen
 order, and an independently checked effect. State the build selection, seed,

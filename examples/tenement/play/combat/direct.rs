@@ -1,4 +1,4 @@
-//! Evaluate one event and a finite join directly when DBSP is unavailable.
+//! Evaluate one event and recompute the join for the direct reference build.
 
 use std::collections::BTreeSet;
 

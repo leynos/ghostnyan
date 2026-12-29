@@ -52,8 +52,8 @@ final hit. Recheck these expectations after changing a rule or map.
 
 Use the policy, deployment, and checker under `examples/tenement/play/trials/`.
 `District::tower` builds the expanded map. The Bevy battle owns simulation
-state. On the default Unix build, DBSP evaluates equipment eligibility and
-shots. Stateright drives sequences of squad plans. Keep all three on the same
+state. In the default build, DBSP evaluates equipment eligibility and shots.
+Stateright drives sequences of squad plans. Keep all three on the same
 validators, turn boundaries, and random stream as live play.
 
 Check [the trial guide](../../../docs/self-play.md) and
