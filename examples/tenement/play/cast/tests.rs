@@ -28,6 +28,24 @@ fn index_has_the_deployed_footprints(
 }
 
 #[rstest]
+#[case::baths(7, "Floodlight Singh", "forces him")]
+#[case::registry(10, "Albion Quill, acting registrar", "his own")]
+fn field_card_matches_the_character(
+    #[case] number: usize,
+    #[case] name: &str,
+    #[case] phrase: &str,
+) {
+    let guide = roster().expect("registered guide");
+    let actor = guide.person(Id(number)).expect("printed number");
+    assert_eq!(actor.name, name, "name on card {number}");
+    assert!(
+        actor.look.contains("He ") && actor.look.contains(phrase),
+        "{name} should use he/him pronouns throughout the biography: {}",
+        actor.look
+    );
+}
+
+#[rstest]
 fn plates_and_pivot_positions_cover_the_whole_book() {
     let guide = roster().expect("registered guide");
     let mut pages = Portraits::default();
