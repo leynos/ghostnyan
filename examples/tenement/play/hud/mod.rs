@@ -11,6 +11,8 @@ mod guidance_tests;
 mod locals;
 mod markers;
 mod overhead;
+#[cfg(test)]
+mod pointer_tests;
 mod scale;
 pub(super) mod signals;
 use ab_glyph::{Font, FontRef, ScaleFont, point};
@@ -26,6 +28,8 @@ use super::{
 };
 
 pub(super) type Ink = [u8; 4];
+/// Canvas rows shared by the lens, picking and camera drag. Row 748 is the gold rule.
+pub(super) const MAP_ROWS: std::ops::Range<i32> = 76..748;
 pub(super) const PAPER: Ink = [255, 249, 231, 255];
 pub(super) const GOLD: Ink = [255, 202, 9, 255];
 pub(super) const RED: Ink = [255, 85, 57, 255];
@@ -58,9 +62,29 @@ pub(super) fn bar(
     (width, height): (i32, i32),
     colour: Ink,
 ) {
-    for j in y..y + height {
-        for i in x..x + width {
-            dot(im, i, j, colour);
+    let offset = |n| usize::try_from(n).unwrap_or_default();
+    let stride = usize::try_from(im.width()).unwrap_or_default();
+    let left = offset(x);
+    let right = offset(x.saturating_add(width)).min(stride);
+    if left >= right {
+        return;
+    }
+    let spans = im
+        .as_mut()
+        .as_chunks_mut::<4>()
+        .0
+        .chunks_exact_mut(stride)
+        .take(offset(y.saturating_add(height)))
+        .skip(offset(y))
+        .filter_map(|row| row.get_mut(left..right));
+    let [_, _, _, alpha] = colour;
+    for span in spans {
+        if alpha == 255 {
+            span.fill(colour);
+        } else {
+            for pixel in span {
+                Rgba::from_slice_mut(pixel).blend(&Rgba(colour));
+            }
         }
     }
 }
@@ -180,8 +204,8 @@ impl Hud {
         let b = &g.battle;
         let pan = g.pan;
         let m = &b.map;
-        bar(im, (0, 0), (1440, 76), DARK);
-        for y in 0..76 {
+        bar(im, (0, 0), (1440, MAP_ROWS.start), DARK);
+        for y in 0..MAP_ROWS.start {
             bar(im, (0, y), (115 - y.div_euclid(4), 1), GOLD);
         }
         self.fonts
@@ -245,7 +269,7 @@ impl Hud {
             0,
             752,
         );
-        bar(im, (0, 748), (1440, 5), GOLD);
+        bar(im, (0, MAP_ROWS.end), (1440, 5), GOLD);
         self.fonts.text(im, ((200, 755), 52, GOLD), name);
         self.fonts.text(
             im,

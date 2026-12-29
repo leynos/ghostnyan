@@ -913,9 +913,22 @@ those commands and illustrates the loader's hidden step. Compare any changed
 `trace` diagnostics with the captions before updating
 `tools/preview/inference.trace`. The exporter rejects drift.
 
-The HUD owns transient feedback. Only the existing animation tick advances
-travel and cursor interpolation. Immediate redraws preserve the current sample.
-A new command discards unfinished effects and leaves committed state untouched.
+The HUD owns transient feedback. A changed destination updates the centre
+square, route, price and firing marks on the next draw, even within a tick. A
+pinned order takes priority over hover. Only the decorative rim can lag, by up
+to 28 horizontal and 14 vertical world pixels. It settles on the next tick.
+Reduced motion places it immediately. Repainting an unchanged sample advances
+neither movement nor route fading. A new command discards unfinished effects
+and leaves committed state untouched.
+
+`hud::MAP_ROWS` is the common vertical extent for map sampling, header and
+footer boundaries, picking and the start of a camera drag. Keep the header and
+footer opaque outside that range. The scaler partitions the visible rows
+between three scoped workers, including the caller. It rounds each axis
+separately. At the 3:2 survey scale, adjacent output pixels share their middle
+source pixel. Compare with the scalar reference in `hud/scale.rs` before
+changing either sampling path. Run `cargo test --lib pointer` to exercise rapid
+changes of destination through the game framebuffer.
 
 ### Export full stages
 
@@ -1045,7 +1058,7 @@ level header `@district exposed` distributes rain across the camera,
 `@district dry` keeps it under shelter and the original `@district` retains the
 street strip on the left.
 
-`play/view.rs` owns the survey and close lenses. Project onto a native canvas
+`play/view/` owns the survey and close lenses. Project onto a native canvas
 first, including the ground markers. The survey lens reduces that canvas to two
 thirds of its width and height before adding the interface. The widest views
 use five ninths to fit both ascent labels under the masthead. Apply the inverse

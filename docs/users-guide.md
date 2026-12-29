@@ -826,12 +826,14 @@ scratch image path and a tick such as `"$out/choice.png" 5`. See the
 
 ### Read the movement and attack overlays
 
-Gold light follows an affordable route. The white rim and centre square slide
-towards the destination. A click always uses the square under the pointer. Red
-brackets frame a visible target and tighten on confirmation preview. A white
-impact mark means damage. Press **F** to alternate full and reduced motion.
-Reduced motion skips travel, edge jitter and moving highlights while preserving
-the preview and impact fade. Press **M** independently to mute audio.
+Gold light follows an affordable route. The white centre square marks the
+destination priced in the command ribbon. The thin rim glides into place even
+when you sweep across the whole street. You can click as soon as the centre
+moves. The first click pins the order. Red brackets frame a visible target and
+tighten on confirmation preview. A white impact mark means damage. Press **F**
+to alternate full and reduced motion. Reduced motion skips travel, edge jitter
+and moving highlights while preserving the preview and impact fade. Press **M**
+independently to mute audio.
 
 Both sides now turn, walk, climb and respond to contact. An order takes effect
 once when confirmed. Wait for the action to finish or press **Enter** during

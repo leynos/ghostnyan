@@ -37,7 +37,7 @@ impl Game {
             return;
         }
         self.reset_wheel();
-        self.gesture = if let Some(start) = point.filter(|p| (76..748).contains(&p.1)) {
+        self.gesture = if let Some(start) = point.filter(|p| super::hud::MAP_ROWS.contains(&p.1)) {
             self.hover = None;
             Gesture::Panning(self.camera.grab(start))
         } else {

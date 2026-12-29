@@ -122,7 +122,7 @@ fn ray(im: &mut RgbaImage, start: Launch, end: Point, (colour, phase): (Ink, i32
 
 fn target(im: &mut RgbaImage, g: &Game, point: Point) {
     let tick = phase(g);
-    let (x, y) = g.camera.window.project(g.feedback.focus.unwrap_or(point));
+    let (x, y) = g.camera.window.project(point);
     if let Some(actor) = g
         .battle
         .unit(g.battle.selected)
