@@ -3,12 +3,16 @@
 mod landmarks;
 mod towers;
 
-use super::board::{Board, Cells, LinkKind, Pos};
+use super::{
+    board::{Board, Cells, LinkKind, Pos},
+    cast::Deployment,
+};
 use crate::Result;
 
 pub(super) const EXIT: Pos = Pos(-3, 5, 0);
 pub(super) const CREW: [Pos; 4] = [Pos(-2, 4, 0), Pos(0, 5, 0), Pos(1, 4, 0), Pos(4, 5, 0)];
 pub(super) const SWITCH: Pos = Pos(0, 1, 0);
+pub(super) const RESIDENTS: [Pos; 2] = [Pos(-5, 2, 0), Pos(-2, -2, 0)];
 
 pub(super) struct District {
     pub id: usize,
@@ -20,6 +24,7 @@ pub(super) struct District {
     pub area: &'static str,
     pub item: &'static str,
     pub board: Board,
+    pub cast: Deployment,
     pub cache: Pos,
     pub extra: i32,
     pub(super) stamps: Vec<(&'static str, Pos, i32, i32)>,
@@ -77,6 +82,7 @@ impl District {
             area,
             item,
             board: Board::default(),
+            cast: Deployment::default(),
             extra,
             cache: Pos(4 + extra, -2, 1),
             stamps: Vec::new(),
@@ -327,7 +333,8 @@ impl District {
             .into_iter()
             .chain(self.board.links.keys().copied())
             .chain(self.hostiles())
-            .chain([self.cache, SWITCH, Pos(-5, 2, 0), Pos(-2, -2, 0)])
+            .chain([self.cache, SWITCH])
+            .chain(RESIDENTS)
         {
             if self.board.route(EXIT, p, &empty).is_none() {
                 return Err(format!("operation {} disconnected at {p:?}", self.id).into());

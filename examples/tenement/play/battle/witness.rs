@@ -6,6 +6,7 @@ use super::{Aim, Battle, Notice, Pos, Unit, Weapon};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::play) struct Sight {
     pub units: [Option<Unit>; 7],
+    pub stations: u8,
     pub residents: [Option<Pos>; 2],
     pub cache: Option<Pos>,
     pub smoke: Option<Pos>,
@@ -64,6 +65,7 @@ impl Battle {
         let cargo = units.iter().flatten().any(|u| u.cargo);
         let mut residents = self.rescues.iter().copied();
         Sight {
+            stations: self.station_mask(),
             units,
             residents: std::array::from_fn(|_| residents.next()),
             cache: (!cargo).then_some(self.map.cache),
@@ -72,6 +74,19 @@ impl Battle {
             selected: self.selected,
             turn: self.turn,
         }
+    }
+
+    /// The roster holds at most six appearances. Capture sight once, before a replay
+    /// can advance the squad past an opening or smoke can disperse.
+    fn station_mask(&self) -> u8 {
+        self.map
+            .cast
+            .stations()
+            .enumerate()
+            .fold(0, |mask, (n, place)| {
+                let observed = place.cells().any(|p| self.in_view(p));
+                mask | (u8::from(observed) << n)
+            })
     }
 
     /// Watch one order. For example, a UI can bracket a whole opposing phase.

@@ -118,7 +118,7 @@ impl Battle {
             })
             .collect();
         let rescues = if map.id == 1 {
-            Cells::from([Pos(-5, 2, 0), Pos(-2, -2, 0)])
+            Cells::from(super::district::RESIDENTS)
         } else {
             Cells::new()
         };
@@ -363,6 +363,8 @@ impl Battle {
     }
 }
 
+#[cfg(test)]
+mod cast_tests;
 #[cfg(test)]
 mod perception_tests;
 #[cfg(test)]

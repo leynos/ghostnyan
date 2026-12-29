@@ -185,6 +185,9 @@ impl<'a> Guide<'a> {
         if let Some(u) = self.seen.unit(5).filter(|u| u.pos == p) {
             return Some(self.shield(u));
         }
+        if let Some(post) = self.game.battle.map.cast.at_station(self.seen, p) {
+            return Some(super::locals::profile(post));
+        }
         if p == EXIT {
             return Some(self.escape());
         }
@@ -192,23 +195,14 @@ impl<'a> Guide<'a> {
             return Some(self.item(p));
         }
         if self.seen.residents.contains(&Some(p)) {
-            return Some([
-                "SAVE   /   RESIDENT".into(),
-                "Stop on this square.".into(),
-                "The tenant leaves safely.".into(),
-                if self.seen.cache.is_some() {
-                    format!("TAKE marks {}.", self.game.battle.map.item)
-                } else {
-                    "Keep the carrier safe.".into()
-                },
-            ]);
+            return Some(super::locals::resident(self.game, self.seen, p));
         }
         if p == SWITCH && !self.seen.offline {
             return Some([
                 "POWER   /   OPTIONAL".into(),
                 "Stop here to cut the circuit.".into(),
                 "40 AP included in move cost.".into(),
-                "Shuts down the loader.".into(),
+                format!("Shuts down {}.", self.game.battle.call_sign(6)),
             ]);
         }
         None
@@ -299,6 +293,9 @@ impl<'a> Guide<'a> {
     /// Explain a hovered target or route before a more general objective.
     fn preview_hint(&self) -> Option<Advice> {
         let (p, _) = self.game.feedback.preview.as_ref()?;
+        if !self.game.visible(*p) {
+            return None;
+        }
         self.inspection(*p).or_else(|| self.route(*p))
     }
 

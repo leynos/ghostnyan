@@ -16,10 +16,16 @@ fn square(game: &Game, tile: &str) -> Result<Pos> {
     let mut fields = tile.split(',');
     let mut coord = || -> Result<i32> { Ok(fields.next().ok_or("missing coordinate")?.parse()?) };
     let cell = Pos(coord()?, coord()?, coord()?);
-    if fields.next().is_some() || !game.battle.map.board.floor.contains(&cell) {
+    if fields.next().is_some() || !selectable_square(game, cell) {
         return Err(format!("invalid square {tile}").into());
     }
     Ok(cell)
+}
+
+/// Accept a floor or a currently observed work area as a script target.
+fn selectable_square(game: &Game, cell: Pos) -> bool {
+    let stage = &game.battle.map;
+    stage.board.floor.contains(&cell) || stage.cast.at_station(&game.battle.sight(), cell).is_some()
 }
 
 /// Route named keys through the same handlers as the window.

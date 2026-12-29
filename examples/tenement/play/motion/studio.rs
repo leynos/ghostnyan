@@ -4,8 +4,15 @@ use std::sync::OnceLock;
 
 use image::{GenericImageView, Pixel, Rgba, RgbaImage, imageops};
 
-use super::{Anchor, Bearing, Clip, Frame, Point, Pose};
-use crate::{Result, play::Game};
+use super::{Anchor, Bearing, Clip, Frame, Point, Pose, veil::Veil};
+use crate::{
+    Result,
+    play::{
+        Game,
+        cast::{Person, Placement},
+        controls::Bounds,
+    },
+};
 
 const SIDE: u32 = 128;
 type Page = OnceLock<image::ImageResult<RgbaImage>>;
@@ -85,7 +92,11 @@ impl Pose {
     }
 }
 
+/// Share the eight-direction duty sheet with the guide's registered cast.
+pub(super) fn turns() -> Result<&'static RgbaImage> { page!("../cast/art/turns.png") }
+
 struct Player {
+    guest: Option<Placement>,
     slot: usize,
     pose: Pose,
     origin: Point,
@@ -119,7 +130,7 @@ impl Player {
         let t = game
             .last_tick
             .unwrap_or_default()
-            .wrapping_add(self.slot * 17)
+            .wrapping_add(self.guest.map_or(self.slot, |p| p.actor.id.0) * 17)
             .rem_euclid(108);
         i32::from((21..74).contains(&t)) + i32::from((33..61).contains(&t))
     }
@@ -141,8 +152,26 @@ impl Player {
         (pose, lift)
     }
 
-    fn paint(&self, g: &Game, out: &mut RgbaImage) -> Result<()> {
-        let (pose, recoil) = self.shooting_pose(g);
+    /// Build a stationary player at the centre of its physical supports.
+    fn guest(g: &Game, place: Placement) -> Option<Self> {
+        let alpha = g.strength(place.at.2);
+        let foot = place.anchor();
+        (alpha > 0).then_some(Self {
+            guest: Some(place),
+            slot: 7,
+            pose: Pose {
+                foot,
+                clip: Clip::Rest,
+                image: 0,
+                facing: Bearing::default(),
+                alpha,
+            },
+            origin: g.camera.window.project(foot.point),
+        })
+    }
+
+    /// Keep compact battles and the original squad on their authored action pages.
+    fn stock(&self, pose: Pose) -> Result<(image::SubImage<&'static RgbaImage>, Point)> {
         let page = sheet(self.slot, pose.clip)?;
         let (w, h) = if self.slot >= 7 {
             page.dimensions()
@@ -153,20 +182,60 @@ impl Player {
             return Err(format!("invalid frame {:?} for slot {}", pose, self.slot).into());
         }
         let tile = imageops::crop_imm(page, pose.image * w, pose.row() * h, w, h);
-        let left = self.origin.0 - i32::try_from(w.midpoint(0))?;
-        let top = self.origin.1 - if self.slot >= 7 { 91 } else { 111 };
+        Ok((
+            tile,
+            (
+                i32::try_from(w.midpoint(0))?,
+                if self.slot >= 7 { 91 } else { 111 },
+            ),
+        ))
+    }
+
+    /// Choose one drawing and ground registration for the whole depth pass.
+    fn source(
+        &self,
+        game: &Game,
+        pose: Pose,
+        actor: Option<&Person>,
+    ) -> Result<(image::SubImage<&'static RgbaImage>, Point)> {
+        if let Some(post) = self.guest {
+            let (sprite, [x, y]) = post.actor.field_form(game.battle.map.id)?;
+            return Ok((sprite, (x, y)));
+        }
+        if let Some(person) = actor {
+            return super::turns::uniform(person, self.slot, pose.facing);
+        }
+        self.stock(pose)
+    }
+
+    fn paint(&self, g: &Game, frame: &Frame, out: &mut RgbaImage) -> Result<()> {
+        let (pose, recoil) = self.shooting_pose(g);
+        let actor = g.battle.map.cast.defender(self.slot);
+        let (tile, (cx, cy)) = self.source(g, pose, actor)?;
+        let left = self.origin.0 - cx;
+        let top = self.origin.1 - cy;
+        let bounds = Bounds(
+            left,
+            top - 4,
+            i32::try_from(tile.width())?,
+            i32::try_from(tile.height())? + 4,
+        );
+        let veil = self.guest.map_or_else(Veil::default, |_| {
+            Veil::over(g, frame, self.pose.foot.depth, bounds)
+        });
         let breathing = self.breath(g) + recoil;
+        let belt = cy - 16;
         for (x, y, pixel) in tile.pixels() {
             if pixel.0.last() == Some(&0) {
                 continue;
             }
             let py = i32::try_from(y)?;
-            let rise = (breathing * (95 - py).clamp(0, 45)).div_euclid(45);
+            let rise = (breathing * (belt - py).clamp(0, 45)).div_euclid(45);
             let col = left + i32::try_from(x)?;
             let row = top + py - rise;
-            self.texel(g, out, ((col, row), pixel));
-            if rise > (breathing * (94 - py).clamp(0, 45)).div_euclid(45) {
-                self.texel(g, out, ((col, row + 1), pixel));
+            self.texel(g, out, veil.tint((col, row), pixel));
+            if rise > (breathing * (belt - 1 - py).clamp(0, 45)).div_euclid(45) {
+                self.texel(g, out, veil.tint((col, row + 1), pixel));
             }
         }
         Ok(())
@@ -180,9 +249,13 @@ impl Player {
         let Some(dest) = im.get_pixel_mut_checked(col, row) else {
             return;
         };
-        let occlusion = if g.covered((x, y), self.pose.foot.depth) {
+        let offset = self.guest.map_or(0, |post| {
+            crate::district::support_depth(post.actor.span, (x - self.origin.0, y - self.origin.1))
+        });
+        let depth = i64::from(self.pose.foot.depth) + offset;
+        let occlusion = if g.covered((x, y), depth) {
             Occlusion::Solid
-        } else if let Some(glass) = g.foreground_glass((x, y), self.pose.foot.depth) {
+        } else if let Some(glass) = g.foreground_glass((x, y), depth) {
             Occlusion::Glass(glass)
         } else {
             Occlusion::Clear
@@ -250,7 +323,7 @@ impl Game {
             .residents
             .into_iter()
             .flatten()
-            .filter(|p| self.strength(p.2) > 0)
+            .filter(|p| !self.battle.map.expanded && self.strength(p.2) > 0)
             .map(|p| {
                 (
                     7,
@@ -266,11 +339,19 @@ impl Game {
         let mut cast = people
             .chain(bystanders)
             .map(|(slot, pose)| Player {
+                guest: None,
                 slot,
                 pose,
                 origin: self.camera.window.project(pose.foot.point),
             })
             .collect::<Vec<_>>();
+        cast.extend(
+            self.battle
+                .map
+                .cast
+                .visible(&frame.sight)
+                .filter_map(|p| Player::guest(self, p)),
+        );
         cast.sort_by_key(|p| p.pose.foot.depth);
         let shadow: Result<&RgbaImage> = page!("../../art/contact.png");
         let shade = shadow?;
@@ -286,100 +367,16 @@ impl Game {
             }
         }
         for p in cast {
-            p.paint(self, im)?;
+            p.paint(self, frame, im)?;
         }
         Ok(())
     }
 }
 
 #[cfg(test)]
-mod glass_tests {
-    //! Compare an actor on both sides of a real baked parapet pane.
+#[path = "studio_glass_tests.rs"]
+mod glass_tests;
 
-    use image::{Pixel, Rgba, RgbaImage};
-    use rstest::rstest;
-
-    use super::{Occlusion, paint_texel};
-    use crate::district::assemble;
-
-    #[rstest]
-    #[case("glass")]
-    #[case("r.glass")]
-    #[case("-r.glass")]
-    fn pane_tints_actor_behind_but_not_in_front(#[case] asset: &str) {
-        let (background, motion) =
-            assemble(&format!("@district dry\n{asset} 0 0 0")).expect("complete fixture operation");
-        let &(cx, cy) = motion.glass.keys().next().expect("no translucent glass");
-        let (left, top) = (cx.saturating_sub(4), cy.saturating_sub(4));
-        let mut front = RgbaImage::new(9, 9);
-        let mut behind = RgbaImage::new(9, 9);
-        let actor = Rgba([255, 40, 40, 255]);
-        let mut pane_pixels = 0;
-        for y in 0..9 {
-            for x in 0..9 {
-                let point = (left + x, top + y);
-                let base = *background.get_pixel(point.0, point.1);
-                *front.get_pixel_mut(x, y) = base;
-                *behind.get_pixel_mut(x, y) = base;
-                let rear_pane = motion.foreground_glass(
-                    (
-                        i32::try_from(point.0).expect("test fixture try from"),
-                        i32::try_from(point.1).expect("test fixture try from"),
-                    ),
-                    i64::MIN,
-                );
-                pane_pixels += usize::from(rear_pane.is_some());
-                paint_texel(front.get_pixel_mut(x, y), actor, 255, Occlusion::Clear);
-                paint_texel(
-                    behind.get_pixel_mut(x, y),
-                    actor,
-                    255,
-                    rear_pane.map_or(Occlusion::Clear, Occlusion::Glass),
-                );
-            }
-        }
-        assert!(
-            pane_pixels > 0,
-            "the actor must overlap translucent pane pixels"
-        );
-        assert!(
-            front.pixels().all(|pixel| *pixel == actor),
-            "front actor must cover glass"
-        );
-        assert!(
-            front.pixels().zip(behind.pixels()).any(|(a, b)| a != b),
-            "foreground pane must tint the actor behind it"
-        );
-    }
-
-    #[rstest]
-    #[case(128, 255, 128)]
-    #[case(128, 128, 64)]
-    #[case(255, 0, 0)]
-    #[case(255, 96, 96)]
-    fn translucent_actor_adds_only_its_covered_fraction(
-        #[case] source: u8,
-        #[case] opacity: u8,
-        #[case] coverage: u8,
-    ) {
-        let pane = Rgba([5, 150, 240, 100]);
-        let mut baked = Rgba([84, 51, 77, 255]);
-        baked.blend(&pane);
-        let actor = Rgba([220, 25, 10, source]);
-        let mut clear = baked;
-        paint_texel(&mut clear, actor, opacity, Occlusion::Clear);
-        let mut expected = baked;
-        expected.blend(&Rgba([220, 25, 10, coverage]));
-        assert_eq!(clear, expected, "multiply both alphas before dividing");
-        let mut actual = baked;
-        paint_texel(&mut actual, actor, opacity, Occlusion::Glass(pane));
-        let mut tinted = Rgba([220, 25, 10, 255]);
-        tinted.blend(&pane);
-        tinted.0[3] = coverage;
-        baked.blend(&tinted);
-        assert_eq!(
-            actual, baked,
-            "the baked pane already covers the exposed background"
-        );
-    }
-}
+#[cfg(test)]
+#[path = "studio_form_tests.rs"]
+mod form_tests;

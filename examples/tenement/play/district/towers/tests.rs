@@ -220,5 +220,6 @@ fn check_shell(map: &mut District, section: &str) -> Result<()> {
         let (key, rect) = rectangle(line)?;
         shell.record(&mut map.board, key, rect)?;
     }
+    map.assign(&shell)?;
     shell.validate(&map.board)
 }

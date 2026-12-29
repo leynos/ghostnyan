@@ -133,6 +133,7 @@ impl Press {
         focus: usize,
     ) -> Result<()> {
         let start = menu::first(focus);
+        let jobs = group.operation.map(cast::Deployment::at).transpose()?;
         for (row, actor) in group
             .entries
             .iter()
@@ -141,7 +142,17 @@ impl Press {
             .enumerate()
         {
             let rect = screen.bounds(row);
-            self.guide_row(im, actor, (rect, row + start == focus))?;
+            self.guide_row(
+                im,
+                actor,
+                (
+                    rect,
+                    row + start == focus,
+                    jobs.as_ref()
+                        .and_then(|list| list.parts().get(row + start))
+                        .map(|job| job.duty.label(actor.side)),
+                ),
+            )?;
         }
         let count = group.entries.len();
         if count > menu::ROWS {
@@ -174,10 +185,11 @@ impl Press {
         &self,
         im: &mut RgbaImage,
         actor: &Person,
-        (rect, selected): (Bounds, bool),
+        (rect, selected, role): (Bounds, bool, Option<&str>),
     ) -> Result<()> {
         let Bounds(x, y, w, _) = rect;
-        let (role, accent) = affiliation(actor.side);
+        let (side, accent) = affiliation(actor.side);
+        let duty = role.unwrap_or(side);
         let (paper, ink, number) = if selected {
             (GOLD, DARK, DARK)
         } else {
@@ -187,7 +199,7 @@ impl Press {
         self.fonts.text(
             im,
             ((x + 24, y + 15), 20, number),
-            &format!("{:02}    /    {role}", actor.id.0),
+            &format!("{:02}    /    {duty}", actor.id.0),
         );
         self.heading(
             im,

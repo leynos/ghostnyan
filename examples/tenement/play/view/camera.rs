@@ -199,7 +199,7 @@ impl Game {
     }
 
     /// Test a screen pixel against the same depth field used for architecture.
-    pub(in crate::play) fn covered(&self, (x, y): Point, depth: i32) -> bool {
+    pub(in crate::play) fn covered(&self, (x, y): Point, depth: impl Into<i64>) -> bool {
         let ((dx, dy), delta) = if self.battle.map.expanded {
             (
                 self.camera.window.source(self.level),
@@ -212,14 +212,14 @@ impl Game {
             .district
             .as_ref()
             .and_then(|m| m.surface((x + dx, y + dy)))
-            .is_some_and(|z| z > i64::from(depth - delta))
+            .is_some_and(|z| z > depth.into() - i64::from(delta))
     }
 
     /// Retrieve a pane in front of the actor in the active cutaway.
     pub(in crate::play) fn foreground_glass(
         &self,
         (x, y): Point,
-        depth: i32,
+        depth: i64,
     ) -> Option<image::Rgba<u8>> {
         let ((dx, dy), delta) = if self.battle.map.expanded {
             (
@@ -232,7 +232,7 @@ impl Game {
         self.scene
             .district
             .as_ref()?
-            .foreground_glass((x + dx, y + dy), i64::from(depth - delta))
+            .foreground_glass((x + dx, y + dy), depth - i64::from(delta))
     }
 
     /// Fade the old and new floor together while retaining only one hit plane.

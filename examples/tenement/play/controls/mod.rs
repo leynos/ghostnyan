@@ -216,6 +216,16 @@ impl Game {
             self.confirm = None;
             return Ok(());
         };
+        if self
+            .battle
+            .map
+            .cast
+            .at_station(&self.battle.sight(), pos)
+            .is_some()
+        {
+            self.confirm = None;
+            return Ok(());
+        }
         let order = self.battle.preview(pos);
         if order == Order::Select(self.battle.selected) {
             return self.self_click(pos);
@@ -228,6 +238,12 @@ impl Game {
             self.confirm = None;
             return self.sound();
         }
+        self.accept_or_arm(pos, &order)?;
+        self.sound()
+    }
+
+    /// Commit a second click or remember the first legal destination.
+    fn accept_or_arm(&mut self, pos: Pos, order: &Order) -> Result<()> {
         if self.confirm == Some(pos) || matches!(order, Order::Denied(_)) {
             self.execute(pos)?;
             self.confirm = None;
@@ -235,7 +251,7 @@ impl Game {
             self.confirm = Some(pos);
             self.battle.notice = super::battle::Notice::Quiet;
         }
-        self.sound()
+        Ok(())
     }
 }
 

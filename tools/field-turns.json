@@ -1,0 +1,80 @@
+{
+  "templates": {
+    "uniform": "Produce one production sprite turnaround sheet for an isometric tactical RPG. It is a NEW set of angles of the exact same adult character from the reference cutout. It is essential to match the supply plate's distinctive equipment, silhouette, palette, and proportions. Use crisp tiny clusters of hand-placed pixel art and near-black single-pixel outlines, rich material details, sharp highlights on upper-left edges. No shadows on the ground, no background, no words, no character labels, no arrows, frames, borders, grid lines, or scenery. Use real transparent negative space. The sheet has exactly eight separate full-body figures, four columns by two rows with generous transparent gutters. Keep a constant viewpoint from about 25 degrees above ground, orthographic. The same figure has turned around its vertical axis by 45 degrees from one cell to the next. No repeats. Facing is seen on the screen. Boots, head, chest and barrel all turn together.\nTop row left to right: (1) faces down toward the camera, straight front view. (2) three-quarter front facing down-right as in the reference. (3) exact right-facing profile pointing to the right. (4) three-quarter REAR facing up-right with the backpack visible.\nBottom row left to right: (5) faces away straight up, full BACK VIEW, no face seen. (6) rear three-quarter facing up-left. (7) exact left-facing profile pointing to the left. (8) front three-quarter facing down-left.\nSame quiet combat-ready, knees bent, feet a little apart, standing planted pose everywhere, both boot soles on the floor. Do not run or kneel. Fit all toes, gun tips, antenna tips and hands in their separate cells. No firing, recoil, or sparks. A wide 2:1 canvas.\n",
+    "machine": "Produce one production sprite turnaround sheet for an isometric tactical RPG. It is a NEW set of angles of the exact same patrol robot from the reference cutout. It is essential to match the supply plate's distinctive equipment, silhouette, palette, and proportions. Use crisp tiny clusters of hand-placed pixel art and near-black single-pixel outlines, rich material details, sharp highlights on upper-left edges. No shadows on the ground, no background, no words, no character labels, no arrows, frames, borders, grid lines, or scenery. Use real transparent negative space. The sheet has exactly eight separate full-body figures, four columns by two rows with generous transparent gutters. Keep a constant viewpoint from about 25 degrees above ground, orthographic. The same figure has turned around its vertical axis by 45 degrees from one cell to the next. No repeats. Facing is seen on the screen. Camera optics, power pack and guns all turn together.\nTop row left to right: (1) faces down toward the camera, straight front view. (2) three-quarter front facing down-right . (3) exact right-facing profile pointing to the right. (4) three-quarter REAR facing up-right showing the back.\nBottom row left to right: (5) faces away straight up, full BACK VIEW, rear service panels visible. (6) rear three-quarter facing up-left. (7) exact left-facing profile pointing to the left. (8) front three-quarter facing down-left.\nSame quiet combat-ready resting attitude everywhere. Fit ALL parts, muzzles and antenna tips in their separate cells. No firing, recoil, or sparks. A wide 2:1 canvas.\n"
+  },
+  "studies": {
+    "21": {
+      "person": 21,
+      "template": "uniform",
+      "description": "Reference image 1 is Jackknife, adult woman light infantry with dark hair tied behind her military scarlet beret, wraparound narrow red ballistic goggles, warm beige shirt sleeves under an ivory ceramic breastplate, tiny red triangular unit badges, charcoal undersuit, black belt with pouches and tan webbing, olive pack hanging at the hip, ivory arm and knee guards and high dark boots. A compact black submachine gun in both hands. Keep her distinctive beret in every view. Her posture should now be ready and standing rather than mid-run. Keep a margin above the beret and below the boots.",
+      "sha256": "1129edd402d7312174cd82e2b853fae840b7bb2f4ab5a0b5b805cb23acb78b79"
+    },
+    "22": {
+      "person": 22,
+      "template": "uniform",
+      "description": "Reference image 1 shows Regular, an armoured corporate rifle guard. Ivory ceramic plates with chipped beige highlights and small red inverted triangular unit badges, wraparound dark red eye slit on a smooth closed helmet, charcoal undersuit, dark pouches, backpack with one tall black antenna and ochre tip above his right shoulder, black compact rifle gripped in both hands at low ready, ivory shin guards and dark boots. Keep his helmet on in all eight views. Preserve his adult proportions.",
+      "sha256": "03cc500ba6f0624f94be629fd9e6501e4296a236645cc903b172769a996f34f4"
+    },
+    "23": {
+      "person": 23,
+      "template": "uniform",
+      "description": "Reference image 1 shows Knocker, a broad adult male line infantryman with swept back black hair, shaved sides, beard, red wraparound shades, muscular tan forearms, red band of shotgun shells diagonally across his chest, white chunky ceramic shoulder armour with a red triangle, combat gloves, black fatigues, white knee guards with a shin piece and big dark boots. He holds his long black pump shotgun in both hands, right hand on grip left on the wood-brown pump. Give him a standing tactical stance in all eight views, rise from kneeling so his long boots and feet are visible in every view. Character's gun must always point the same way as he looks and never into a neighbouring cell.",
+      "sha256": "39a35775682fccce9de9ea35c77f5942f40f990743297f7947d0f54aa413caba"
+    },
+    "24": {
+      "person": 24,
+      "template": "uniform",
+      "description": "Reference image 1 is Rainbird, an adult woman sharpshooter, white wispy ponytail peeking out from beneath a ragged long ash grey hooded cloak, red goggles, white ceramic shoulder plate with a red triangle, charcoal fitted heavy armour with ivory guards and boots. Holding a long accurate black sniper rifle with a large scope and silver muzzle brake. Keep its proportions and her visible red goggles. Turn her cloak so its front stays open and her legs and both boots are visible throughout the eight standing still poses. Cloak ends at mid calf. Hold the rifle along her aim with both hands, dominant grip right handed, standing up in all eight views. Her hood and cloak have no markings, the red triangle is on her shoulder armour. Even spacing. Never crop the gun.",
+      "sha256": "0072b6b20cbc5bac43fb13f6493a1d38026f3203f181a7a2a83cc19299e4998b"
+    },
+    "26": {
+      "person": 26,
+      "template": "uniform",
+      "description": "Reference image 1 shows Vestibule. An adult helmeted infantry guard in chipped ivory ceramic plates over charcoal with dark red narrow visor, bearing an oversized tower shield in the LEFT hand, small black pistol in the right hand. The rectangular, tall, dirty ivory riot shield with red slit window above small red inverted triangle and dark rim covers the wielder's chest to knees. In the front view shield on screen right, in the back view it's on screen left. When facing right in profile the shield is on the FAR side, when facing left the shield is on the NEAR side hiding most of their body. Respect the rigid vertical shield, its orientation and foreshortening. The weapon hand and shield hand are separate. No antenna. Margin above helmet and below boots.",
+      "sha256": "0908830fc6bd127c9a52c1eb29b9b83c4cd085fd40028175796b5582bfb44dbd"
+    },
+    "27": {
+      "person": 27,
+      "template": "uniform",
+      "description": "Reference image 1 shows Spool. Very broad, muscular, dark-skinned adult male heavy gunner with shaved head, neatly trimmed black full beard and wraparound red visor. No helmet. His scuffed ivory shoulder armour has inverted red triangular badges over a charcoal bodysuit. Bare upper arms, dark gauntlets, ceramic kneepads, ivory shin guards, black boots. Both hands on the same grey belt-fed machine gun, one on rear grip, one on carry handle. Gold cartridges hang down in front toward knee. Keep head hairless and beard black, wide stance, enormous shoulders and that belt of brass cartridges in each view. Small empty margin all around each figure.",
+      "sha256": "7e34c658f3e184220dfb000ef0d6158cd8c9b4b60b3f9cc1cb7587a1469c7420"
+    },
+    "29": {
+      "person": 29,
+      "template": "uniform",
+      "description": "Reference image 1 is Sixpence, a burly strong adult woman with a dark high bun, red tactical goggles, black tank top, ivory ceramic shoulder and shin armour with red inverted triangle decals, ochre yellow utility pouches, two yellow grenades on her belt. She holds a large dark gunmetal revolving drum grenade launcher, six round chambers, short barrel. Keep her bun, yellow ammunition, exposed muscular arms and curved black drum launcher in every angle. Ready standing pose facing the indicated direction, weapon parallel to her gaze, perfect registration from view to view.",
+      "sha256": "16c3b1b8bfd187a5db2f91082172fde1ecae708acdc262b3458b77dbfb6e3fc0"
+    },
+    "30": {
+      "person": 30,
+      "template": "uniform",
+      "description": "Reference image 1 shows Marshal Vale, formidable adult enclosed in bone white and black heavy powered armour, sealed charcoal helmet with gold V shield visor, red inverted triangle on each great pauldron, one massive black rotary gun fixed below EACH forearm extending past the hand. Black plated boots and a dark split long coat with torn red lining between the legs, a backpack of industrial power cells. Keep the short cannons as rigid parts of each arm, aimed level ready ahead. No handheld weapon. Turn the entire figure, guns and stance. Preserve industrial, imposing, slightly battered power armour silhouette, daylight key light from upper left, both feet fully visible.",
+      "sha256": "dcdd23ef3bbff7dc4263eefd798995faf7254e1955c05df57acf6dec908b5b1e"
+    },
+    "31": {
+      "person": 31,
+      "template": "machine",
+      "description": "Reference image is Leveret, a small biped patrol machine with a pair of long slender articulated yellow steel rabbit-ear antennae, an ochre battered metal head with a narrow red luminous rectangular visor in front, twin short dark cheek-mounted machine guns, two industrial reversed-knee spring-loaded legs with yellow upper and dark lower segments and tripod claws. Two black exhaust barrels at its tail, NO arms and NO human. Keep both high upright ear antennas clear of every border. Mark the front by the red lens and the rear by twin small exhaust nozzles.",
+      "sha256": "a33c70b906f63e5c87409aa91e117229d9831e7d579a8464cdc38bf6c300c938"
+    },
+    "35b": {
+      "person": 35,
+      "template": "machine",
+      "description": "Transparent PNG. A technical rotation study for the exact flying gunship in reference image 1. No human figure. Hornet is an ivory armoured quadcopter with a tiny upright black antenna and four horizontal ochre and white rotor rings, TWO at the front and TWO at the rear. Two black rotary cannons underneath facing forward with a red slash visor on its front nose. Recessed vents at the rear. Always view from above the craft as a small toy under even overhead light. The red visor points in eight DISTINCT directions, like a turntable. Only the bottom left corner and the other two rear views conceal the visor. The two rear oblique angles must show reversed orientations to one another, with vents to the lower left and lower right of centre respectively. No cast shadow, no panel lines in the background, no paper. Full transparent background is crucial.",
+      "sha256": "435b4a0f9e9cc9e74303dd091164b533cf0d0816a4231860df0581f74bafd84e"
+    },
+    "39": {
+      "person": 39,
+      "template": "machine",
+      "description": "Reference image is Stilt, an unusually thin, tall blue-grey steel robot, with two long rangy skeletal double-jointed mechanical legs like a bird and two broad splayed steel claws. It has an angular small head with a single horizontal red visor and a tall antenna, two fine arms supporting and aiming a long scoped steel railgun with chunky square split muzzle, much longer than the torso, underslung power cable loop. Each view is a precisely turned version of this silhouette, height almost entirely the long exposed leg mechanisms, NO human figure or pilot. Keep the gun pointing outwards along the facing direction, with both articulated feet registering in every angle.",
+      "sha256": "bccc8d5636e3e99b561454546195a599f4e5e09bcb3410b2b84ea6eb6c6a88b4"
+    },
+    "22-shield": {
+      "person": 22,
+      "template": "uniform",
+      "description": "Reference 1 shows Regular, the armoured infantryman with antenna backpack, red horizontal visor black strap, closed ivory helmet, red inverted triangular unit badge and chipped ivory combat armour. In this variant he is on SHIELD DUTY. Keep his rifle and uniform and ADD an unmistakable large dark navy slate ballistic shield with a brass yellow top edge, transparent horizontal vision slot, red inverted triangle and steel bolts to his left forearm. Shield must be clearly identifiable and extends down in front of his left thigh toward the shin. His small black carbine rests in his right hand and points out beside the shield, parallel to his gaze. Stand still both boots planted evenly. Show the exterior shield on the viewer's RIGHT of the man in direct front view, inner handles on viewer left in rear view, shield goes with him as he turns, keep his tall backpack radio antenna visible. No words or lettering anywhere. Consistent style and camera.",
+      "sha256": "b222671c1335225fd57d9aae851676c9c0402a9f966f34c084b66187474f199c"
+    }
+  }
+}
