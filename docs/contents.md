@@ -7,6 +7,8 @@
   mission, flash warning, settings, controls, replay and save files.
 - [Migration to v0.2.0](v0-2-0-migration-guide.md) explains the new campaign
   entrypoint and local progress files for players of the v0.1.0 prototype.
+- [0.2.0 migration notes](migration/0.2.0.md) introduce animated cast previews
+  and operation-specific equipment in the guide.
 - [Developer guide](developers-guide.md) explains the local workflow and
   implementation tooling for contributors.
 - [Repository layout](repository-layout.md) explains the project's
@@ -83,6 +85,10 @@ to test changes.
   state. The [cast plan](execplans/field-cast.md) tracks its implementation.
 - [Register a cast plate](production/field-cast.md) covers cutouts, ground
   contact and footprint inspection.
+- [Animate the field cast](production/field-motion.md) follows a shield
+  bearer from the uniform sheet to the ladder and firing line.
+  [Field motion](adrs/adr-0012-field-motion.md) describes how the guide and
+  battle share those drawings.
 - [Campaign ExecPlan](execplans/campaign.md) covers the title, settings,
   mission selection and persistence.
 - [DBSP behaviour proposal](rfcs/rfc-0001-dbsp-behaviour.md) covers

@@ -11,3 +11,9 @@ Feature: Meet the cast under the same rules as the squad
     When the player inspects his work area
     Then the crew profile costs no action and offers no shot
     And smoke removes Ken from the current observation
+
+  Scenario: A recorded crossfire has two observable recoil cycles
+    Given Jackknife and Regular have sight of the squad
+    When the squad hands over the turn without moving
+    Then both named defenders recoil and recover over the same feet
+    And reducing motion preserves the recorded turn

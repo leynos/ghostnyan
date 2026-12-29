@@ -23,10 +23,7 @@ impl Coverage {
 
 /// Count solid ink behind the architecture or the fixed masthead and ribbon.
 fn coverage(game: &Game, post: Placement) -> Coverage {
-    let (sprite, [u, v]) = post
-        .actor
-        .field_form(game.battle.map.id)
-        .expect("accepted field art");
+    let (sprite, (u, v)) = game.post_art(post.actor).expect("registered work cycle");
     let anchor = post.anchor();
     let window = game.camera.window;
     let (left, top) = window.project(anchor.point);
@@ -107,18 +104,13 @@ fn neighbours(game: &Game, post: Placement) -> Vec<Pos> {
 fn opening_cast_stays_legible(#[case] stages: std::ops::RangeInclusive<usize>) {
     let mut problems = vec![];
     for id in stages {
-        let game = Game::city(id, 0, false).expect("open campaign");
+        let mut game = Game::city(id, 0, false).expect("open campaign");
         let seen = game.battle.sight();
-        let cast = &game.battle.map.cast;
-        for post in cast.stations() {
-            let mask = coverage(&game, post);
-            let in_sight = cast.at_station(&seen, post.at).is_some();
-            if !mask.clear() || !in_sight {
-                let alternatives = neighbours(&game, post);
-                problems.push(format!(
-                    "{} {} {:?} {mask:?} in sight {in_sight} options {alternatives:?}",
-                    id, post.actor.id.0, post.at
-                ));
+        let posts = game.battle.map.cast.stations().collect::<Vec<_>>();
+        for post in posts {
+            let in_sight = game.battle.map.cast.at_station(&seen, post.at).is_some();
+            if let Some(problem) = station_problem(&mut game, post, in_sight, id) {
+                problems.push(problem);
             }
         }
     }
@@ -127,4 +119,24 @@ fn opening_cast_stays_legible(#[case] stages: std::ops::RangeInclusive<usize>) {
         "check foreground scenery\n{}",
         problems.join("\n")
     );
+}
+
+/// Check every active hold and the reduced-motion drawing at one station.
+fn station_problem(game: &mut Game, post: Placement, in_sight: bool, id: usize) -> Option<String> {
+    // Each hold lasts at least three ticks. Every cycle returns within 61 ticks.
+    for tick in (0..=63).step_by(3).map(Some).chain([None]) {
+        game.last_tick = tick;
+        game.feedback.reduced = tick.is_none();
+        let mask = coverage(game, post);
+        if !mask.clear() || !in_sight {
+            let alternatives = neighbours(game, post);
+            let actor = post.actor.id.0;
+            let at = post.at;
+            let sample = format!("{id} {actor} {at:?} tick {tick:?}");
+            return Some(format!(
+                "{sample} {mask:?} seen {in_sight} try {alternatives:?}"
+            ));
+        }
+    }
+    None
 }

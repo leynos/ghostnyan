@@ -71,11 +71,10 @@ impl Game {
             .filter(|p| {
                 let (x, y) = self.camera.window.project(p.anchor().point);
                 let delta = (point.0 - x, point.1 - y);
-                let pivot = p
-                    .actor
-                    .field_form(self.battle.map.id)
-                    .map_or(p.actor.pivot, |(_, anchor)| anchor);
-                let on_lozenge = delta.0.abs() + (delta.1 + pivot[1] + 12).abs() <= 10;
+                let pivot = self
+                    .post_art(p.actor)
+                    .map_or(p.actor.pivot[1], |(_, (_, height))| height);
+                let on_lozenge = delta.0.abs() + (delta.1 + pivot + 12).abs() <= 10;
                 on_lozenge
                     || p.ink(self, delta)
                     || p.cells().any(|q| {

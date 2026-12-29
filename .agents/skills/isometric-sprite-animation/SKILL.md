@@ -41,6 +41,13 @@ uses the tactical sheets. The
 [patrol study](../../../docs/production/animation.md) uses older cinematic
 strips with different cell dimensions and timing.
 
+For a named campaign character, start from the
+[field motion workshop](../../../docs/production/field-motion.md). Use the suit
+and slot together. Check the carried equipment in the first appearance and
+again in the selected briefing. Compare the planted foot at release, the
+supporting glove on a ladder and the return to the ready pose. Run
+`uv run tools/test_field_motion.py` before replacing the packed pages.
+
 ```sh
 art=examples/tenement/play/motion/art
 magick identify "$art/copper-pace.png" "$art/shield-links.png" "$art/walker-down.png"

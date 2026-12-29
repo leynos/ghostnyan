@@ -462,7 +462,9 @@ drawing, qualifying or picking an observed post; the combat model and printed
 portrait still use the persistent identity. Finch occupies a small steel memory
 case in operations 15 and 16, then the registered foundry body from 17 onward.
 The case shares Pip's small chassis but has a distinct shell. Its physical
-support remains one tile. Do not infer a form from the carrier's combat slot.
+support remains one tile. The work reel applies only after casting; reduced
+motion and picking use the same pre-casting form. Do not infer a form from the
+carrier's combat slot.
 
 Only expanded districts install assignments. Validate the crew, wall sides,
 landings, door approaches, ceiling clearance and every support before accepting
@@ -477,6 +479,33 @@ the squad sees a support. Carry the mask with the frame so playback never reads
 ahead. Only numbered combatants receive health bars or orders. The existing
 `city-film` and `city-check` inputs accept an observed post as a hover
 coordinate. An inspection leaves the command tape unchanged.
+
+### Play an assigned performance
+
+The [motion decision](adrs/adr-0012-field-motion.md) keeps the simulation
+independent of the animation clock. Use the existing `Frame` and its `Sight`
+when drawing a battle. For example, `Frame::people` applies the floor cut to
+each observed combatant. Use that same sample to locate the start and end of a
+shot. Never query the next battle position to place a tracer.
+
+`motion/reels/` owns the embedded pages. Use `defender_art` for a numbered
+uniform and `post_art` for a person or machine stationed on site. The latter
+also supplies the opacity test for pointing at the figure. Keep a single
+`Reels` cache per deployment. The guide owns a separate `Study` for its
+selected entry. It can request the same crop at a chosen tick without
+constructing an order or advancing a battle.
+
+When adding a uniform, register its role and eight muzzle offsets in
+`motion/turns.rs` and put its action page at the same row in `reels`. The
+column order starts east and runs clockwise. A different loadout on the same
+character needs a distinct row. Use the
+[motion workshop](production/field-motion.md) to build the candidate and check
+contact, direction and timing.
+
+```sh
+uv run tools/test_field_motion.py
+cargo test --locked --lib -- play::motion trace_from_the_barrel
+```
 
 ### Test the campaign window on Linux
 

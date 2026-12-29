@@ -71,14 +71,45 @@ fn health(im: &mut RgbaImage, g: &Game, frame: &Frame) {
     }
 }
 
+/// A planning line starts outside the selected figure. A confirmed shot
+/// can follow the actual firearm when its owner is in this observation.
+struct Launch {
+    centre: Point,
+    muzzle: Option<Point>,
+}
+
+impl Launch {
+    /// Match the emitter through the sampled frame, including the current floor cut.
+    fn observed(g: &Game, frame: &Frame, from: Point) -> Option<Self> {
+        let (slot, pose) = frame.people(g).find(|(_, p)| p.foot.point == from)?;
+        Some(Self {
+            centre: g.camera.window.project(from),
+            muzzle: g.muzzle(slot, pose.facing),
+        })
+    }
+
+    /// Leave out the tracer when a long barrel already overlaps the target.
+    fn segment(self, (tx, ty): Point) -> Option<(Point, Point, i32)> {
+        let (x, y) = self.centre;
+        let (u, v) = self.muzzle.unwrap_or((0, -51));
+        let (dx, dy) = (tx - x - u, ty - 51 - y - v);
+        if dx * (tx - x) + dy * (ty - y) <= 0 {
+            return None;
+        }
+        let skip = if self.muzzle.is_some() { 1 } else { 24 };
+        Some(((x + u, y + v), (dx, dy), skip))
+    }
+}
+
 /// Project a bullet line between visible bodies. Leave both silhouettes clear.
-fn ray(im: &mut RgbaImage, (x, y): Point, (end_x, end_y): Point, (colour, phase): (Ink, i32)) {
-    let dx = end_x - x;
-    let dy = end_y - y;
+fn ray(im: &mut RgbaImage, start: Launch, end: Point, (colour, phase): (Ink, i32)) {
+    let Some(((x, y), (dx, dy), skip)) = start.segment(end) else {
+        return;
+    };
     let span = dx.abs().max(dy.abs());
-    for i in 24..span - 26 {
+    for i in skip..span - 26 {
         let u = x + (i * dx).div_euclid(span);
-        let v = y - 51 + (i * dy).div_euclid(span);
+        let v = y + (i * dy).div_euclid(span);
         let lit = (i - 3 * phase).rem_euclid(27) < 9;
         bar(im, (u - 2, v - 2), (5, 5), tint(colour, 11));
         dot(im, u, v, if lit { PAPER } else { colour });
@@ -93,7 +124,11 @@ fn target(im: &mut RgbaImage, g: &Game, point: Point) {
         .unit(g.battle.selected)
         .filter(|a| g.visible(a.pos))
     {
-        ray(im, g.screen(actor.pos), (x, y), (RED, tick));
+        let start = Launch {
+            centre: g.screen(actor.pos),
+            muzzle: None,
+        };
+        ray(im, start, (x, y), (RED, tick));
     }
     let radius = if g.confirm.is_some() { 35 } else { 41 };
     brackets(im, (x, y - 50), radius, RED);
@@ -148,26 +183,6 @@ fn pulse(im: &mut RgbaImage, (x, y): Point, t: i32, notice: Notice) {
     }
 }
 
-/// Draw a tracer only when both endpoints belong to currently visible bodies.
-fn fire_effect(
-    im: &mut RgbaImage,
-    g: &Game,
-    frame: &Frame,
-    (from, to, hit, tick): (Option<Point>, Option<Point>, bool, i32),
-) {
-    let seen = |p: &Point| frame.people(g).any(|(_, pose)| pose.foot.point == *p);
-    let Some(target) = to.filter(seen) else {
-        return;
-    };
-    let project = |point| g.camera.window.project(point);
-    if let Some(source) = from.filter(seen)
-        && (-1..=1).contains(&tick)
-    {
-        ray(im, project(source), project(target), (GOLD, tick));
-    }
-    impact(im, project(target), tick, hit);
-}
-
 fn effect(im: &mut RgbaImage, g: &Game, frame: &Frame) {
     if let Some(p) = frame.sight.smoke.filter(|p| g.visible(*p)) {
         vapour(im, g.screen(p), phase(g), PAPER);
@@ -205,6 +220,27 @@ fn effect(im: &mut RgbaImage, g: &Game, frame: &Frame) {
 
 /// Give the next input for a previewed order.
 fn confirmation(g: &Game) -> &'static str { g.confirm.map_or("CLICK", |_| "ENTER") }
+/// Draw a tracer only when both endpoints belong to currently visible bodies.
+fn fire_effect(
+    im: &mut RgbaImage,
+    g: &Game,
+    frame: &Frame,
+    (from, to, hit, tick): (Option<Point>, Option<Point>, bool, i32),
+) {
+    let seen = |p: &Point| frame.people(g).any(|(_, pose)| pose.foot.point == *p);
+    let Some(target) = to.filter(seen) else {
+        return;
+    };
+    let project = |point| g.camera.window.project(point);
+    if let Some(source) = from
+        .filter(seen)
+        .and_then(|point| Launch::observed(g, frame, point))
+        && (-1..=1).contains(&tick)
+    {
+        ray(im, source, project(target), (GOLD, tick));
+    }
+    impact(im, project(target), tick, hit);
+}
 
 fn preview(im: &mut RgbaImage, g: &Game, frame: &Frame) -> String {
     let b = &g.battle;
@@ -306,5 +342,35 @@ fn move_hint(prefix: &str, cost: i32, opening: i32, remaining: i32) -> String {
         format!("{prefix}   MOVE   -{cost} AP    /   {remaining} LEFT")
     } else {
         format!("{prefix}  -{cost} AP INCL DOOR {opening} / {remaining} LEFT")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! A tracer can be shorter than its weapon when two silhouettes overlap.
+
+    use rstest::rstest;
+
+    use super::{GOLD, Launch, RgbaImage, ray};
+
+    #[rstest]
+    #[case(56, false)]
+    #[case(75, false)]
+    #[case(112, true)]
+    fn a_long_barrel_cannot_shoot_back_through_its_owner(
+        #[case] distance: i32,
+        #[case] visible: bool,
+    ) {
+        let weapon = Launch {
+            centre: (88, 142),
+            muzzle: Some((75, -91)),
+        };
+        let mut ink = RgbaImage::new(240, 190);
+        ray(&mut ink, weapon, (88 + distance, 142), (GOLD, 0));
+        assert_eq!(
+            ink.pixels().any(|p| p.0[3] > 0),
+            visible,
+            "at distance {distance}, the target must clear the muzzle before a tracer appears"
+        );
     }
 }
