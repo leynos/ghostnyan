@@ -78,6 +78,7 @@ impl Game {
     /// Reload a workshop deployment while keeping its chosen patrol.
     pub(super) fn load_city(&mut self, id: usize, seed: u32) -> Result<()> {
         self.battle = Battle::with_patrol(District::tower(id, seed)?, self.battle.patrol)?;
+        self.reels = super::motion::Reels::default();
         self.lens = Lens::overview(id);
         self.camera = Camera::default();
         self.level = -1;

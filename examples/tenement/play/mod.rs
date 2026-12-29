@@ -6,6 +6,7 @@ mod battle;
 mod board;
 pub(crate) mod campaign;
 pub(super) mod capture;
+mod cast;
 mod combat;
 mod controls;
 mod district;
@@ -34,6 +35,7 @@ pub(super) struct Game {
     scene: Scene,
     feedback: hud::signals::Feedback,
     playback: Playback,
+    reels: motion::Reels,
     camera: view::Camera,
     last_tick: Option<usize>,
     hud: hud::Hud,
@@ -71,6 +73,7 @@ impl Game {
             scene,
             feedback: hud::signals::Feedback::default(),
             playback: Playback::default(),
+            reels: motion::Reels::default(),
             camera: view::Camera::default(),
             last_tick: None,
             hud: hud::Hud::new()?,

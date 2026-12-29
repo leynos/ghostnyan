@@ -167,7 +167,7 @@ fn escaped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
             b.status,
             Status::Won,
             "extract from start {CREW:?} with {}",
-            b.notice.text()
+            b.notice.describe(b)
         );
     });
 }

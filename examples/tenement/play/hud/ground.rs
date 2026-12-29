@@ -43,6 +43,21 @@ impl<'a> Tile<'a> {
 
     fn level(game: &'a Game, p: Pos) -> Self { Self::at(game, p.into(), game.strength(p.2)) }
 
+    /// Highlight the full base on inspection. Preserve a dotted rim otherwise.
+    fn station(&self, im: &mut RgbaImage, colour: Ink, focus: bool) {
+        if focus {
+            self.ring(im, 54, colour);
+            self.wash(im, colour);
+            return;
+        }
+        for x in (-53_i32..=53).filter(|v| v.abs().rem_euclid(16) < 8) {
+            let y = (53 - x.abs()).midpoint(0);
+            for v in [-y, y] {
+                self.ink(im, (x, v), tint(colour, 140));
+            }
+        }
+    }
+
     /// A diamond slopes in depth even though all four corners share a height.
     fn ink(&self, im: &mut RgbaImage, (dx, dy): Point, c: Ink) {
         let x = self.point.0 + dx;
@@ -56,7 +71,16 @@ impl<'a> Tile<'a> {
         dot(im, x, y, tint(tint(c, self.strength), strength));
     }
 
+    /// Skip depth lookups for diamonds wholly outside the moving camera.
     fn ring(&self, im: &mut RgbaImage, radius: i32, c: Ink) {
+        let outside = |centre: i32, half: i32, limit: u32| {
+            centre < -half || i64::from(centre - half) >= i64::from(limit)
+        };
+        if outside(self.point.0, radius, im.width())
+            || outside(self.point.1, radius.div_euclid(2), im.height())
+        {
+            return;
+        }
         for dx in -radius..=radius {
             let h = (radius - dx.abs()).div_euclid(2);
             self.ink(im, (dx, h), c);
@@ -205,12 +229,14 @@ fn preview(im: &mut RgbaImage, g: &Game) {
     let cursor = Tile::at(g, Anchor { point, depth }, g.strength(p.2));
     cursor.ring(im, 52, PAPER);
     cursor.ring(im, 51, tint(PAPER, 160));
+    // The centre and fire tint identify the priced cell even during the rim's glide.
+    let destination = Tile::level(g, *p);
     if matches!(order, Order::Shoot { .. }) {
-        cursor.wash(im, RED);
+        destination.wash(im, RED);
     }
     for x in -3..=3 {
         for y in -3..=3 {
-            cursor.ink(im, (x, y), PAPER);
+            destination.ink(im, (x, y), PAPER);
         }
     }
 }
@@ -240,9 +266,28 @@ impl Hud {
                 Tile::level(g, marker.pos).label(self, im, &marker);
             }
         }
+        Self::work_areas(im, g, frame);
         preview(im, g);
         Self::selection(im, g, frame);
     }
+    /// A visible work area has a dashed edge and a solid inspection highlight.
+    fn work_areas(im: &mut RgbaImage, g: &Game, frame: &Frame) {
+        for place in g.battle.map.cast.observed(&frame.sight) {
+            if g.strength(place.at.2) == 0 {
+                continue;
+            }
+            let focus = g
+                .feedback
+                .preview
+                .as_ref()
+                .is_some_and(|(p, _)| place.contains(*p));
+            let (_, colour) = super::locals::badge(place);
+            for p in place.cells() {
+                Tile::level(g, p).station(im, colour, focus);
+            }
+        }
+    }
+
     fn selection(im: &mut RgbaImage, g: &Game, frame: &Frame) {
         let slot = frame.sight.selected;
         if let Some(foot) = g.feedback.selected

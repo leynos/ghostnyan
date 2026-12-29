@@ -196,3 +196,62 @@ fn first_arrival_explains_the_menu_in_each_direction() {
         }
     }
 }
+
+#[rstest::rstest]
+#[case(Pos(-5,2,0), "Desmond Reid")]
+#[case(Pos(-2,-2,0), "Carmen Ortiz")]
+fn names_follow_the_rescue_square(#[case] p: Pos, #[case] name: &str) {
+    let mut game = start();
+    let seen = game.battle.sight();
+    examine(&mut game, &seen, p);
+    let advice = read(&game, &seen);
+    assert!(
+        advice.contains(name),
+        "the resident at {p:?} must be {name}, got {advice}"
+    );
+}
+
+#[rstest::rstest]
+fn the_platform_only_names_crew_in_the_captured_observation() {
+    let mut game = Game::city(12, 0, false).expect("subway");
+    let ken = Pos(4, 2, 0);
+    let clear = game.battle.sight();
+    game.battle.smoke = Some(ken);
+    let obscured = game.battle.sight();
+    examine(&mut game, &clear, ken);
+    assert!(
+        read(&game, &clear).contains("Ken Ito"),
+        "the earlier unobstructed observation must keep the crew member"
+    );
+    let advice = Guide::new(&game, &obscured)
+        .advice()
+        .unwrap_or_default()
+        .join(" ");
+    assert!(
+        !advice.contains("Ken Ito"),
+        "smoke must hide the worker even under a stale cursor"
+    );
+}
+
+#[rstest::rstest]
+fn observed_profiles_fit_the_command_ribbon() {
+    let mut g = start();
+    let mut count = 0;
+    for id in 2..=29 {
+        let map = crate::play::District::tower(id, 0).expect("next mission");
+        g.battle = crate::play::Battle::new(map).expect("deploy in district");
+        let seen = g.battle.sight();
+        let posts = g.battle.map.cast.observed(&seen).collect::<Vec<_>>();
+        for post in posts {
+            examine(&mut g, &seen, post.at);
+            let text = read(&g, &seen);
+            assert!(
+                text.contains(&post.actor.name),
+                "mission {id}: {} missing from {text}",
+                post.actor.name
+            );
+            count += 1;
+        }
+    }
+    assert_eq!(count, 74, "every visible post must have been measured");
+}

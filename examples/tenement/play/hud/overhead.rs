@@ -34,6 +34,19 @@ fn brackets(im: &mut RgbaImage, (x, y): Point, radius: i32, colour: Ink) {
     }
 }
 
+impl Game {
+    /// Place a health bar above the tallest equipped item, e.g. a radio aerial.
+    pub(in crate::play) fn bar_height(&self, slot: usize) -> i32 {
+        let height = self
+            .battle
+            .map
+            .cast
+            .defender(slot)
+            .map_or(0, |p| p.pivot[1] + 18);
+        height.max(if slot == 6 { 125 } else { 112 })
+    }
+}
+
 fn health(im: &mut RgbaImage, g: &Game, frame: &Frame) {
     for (slot, pose) in frame.people(g) {
         let Some(unit) = frame.sight.unit(slot) else {
@@ -46,7 +59,7 @@ fn health(im: &mut RgbaImage, g: &Game, frame: &Frame) {
             _ if unit.gun == 0 || slot == 6 && frame.sight.offline => PAPER,
             _ => RED,
         };
-        let top = y - if slot == 6 { 125 } else { 112 };
+        let top = y - g.bar_height(slot);
         let full = match slot {
             4 => 60,
             5 => 75,
@@ -62,14 +75,45 @@ fn health(im: &mut RgbaImage, g: &Game, frame: &Frame) {
     }
 }
 
+/// A planning line starts outside the selected figure. A confirmed shot
+/// can follow the actual firearm when its owner is in this observation.
+struct Launch {
+    centre: Point,
+    muzzle: Option<Point>,
+}
+
+impl Launch {
+    /// Match the emitter through the sampled frame, including the current floor cut.
+    fn observed(g: &Game, frame: &Frame, from: Point) -> Option<Self> {
+        let (slot, pose) = frame.people(g).find(|(_, p)| p.foot.point == from)?;
+        Some(Self {
+            centre: g.camera.window.project(from),
+            muzzle: g.muzzle(slot, pose.facing),
+        })
+    }
+
+    /// Leave out the tracer when a long barrel already overlaps the target.
+    fn segment(self, (tx, ty): Point) -> Option<(Point, Point, i32)> {
+        let (x, y) = self.centre;
+        let (u, v) = self.muzzle.unwrap_or((0, -51));
+        let (dx, dy) = (tx - x - u, ty - 51 - y - v);
+        if dx * (tx - x) + dy * (ty - y) <= 0 {
+            return None;
+        }
+        let skip = if self.muzzle.is_some() { 1 } else { 24 };
+        Some(((x + u, y + v), (dx, dy), skip))
+    }
+}
+
 /// Project a bullet line between visible bodies. Leave both silhouettes clear.
-fn ray(im: &mut RgbaImage, (x, y): Point, (end_x, end_y): Point, (colour, phase): (Ink, i32)) {
-    let dx = end_x - x;
-    let dy = end_y - y;
+fn ray(im: &mut RgbaImage, start: Launch, end: Point, (colour, phase): (Ink, i32)) {
+    let Some(((x, y), (dx, dy), skip)) = start.segment(end) else {
+        return;
+    };
     let span = dx.abs().max(dy.abs());
-    for i in 24..span - 26 {
+    for i in skip..span - 26 {
         let u = x + (i * dx).div_euclid(span);
-        let v = y - 51 + (i * dy).div_euclid(span);
+        let v = y + (i * dy).div_euclid(span);
         let lit = (i - 3 * phase).rem_euclid(27) < 9;
         bar(im, (u - 2, v - 2), (5, 5), tint(colour, 11));
         dot(im, u, v, if lit { PAPER } else { colour });
@@ -78,13 +122,17 @@ fn ray(im: &mut RgbaImage, (x, y): Point, (end_x, end_y): Point, (colour, phase)
 
 fn target(im: &mut RgbaImage, g: &Game, point: Point) {
     let tick = phase(g);
-    let (x, y) = g.camera.window.project(g.feedback.focus.unwrap_or(point));
+    let (x, y) = g.camera.window.project(point);
     if let Some(actor) = g
         .battle
         .unit(g.battle.selected)
         .filter(|a| g.visible(a.pos))
     {
-        ray(im, g.screen(actor.pos), (x, y), (RED, tick));
+        let start = Launch {
+            centre: g.screen(actor.pos),
+            muzzle: None,
+        };
+        ray(im, start, (x, y), (RED, tick));
     }
     let radius = if g.confirm.is_some() { 35 } else { 41 };
     brackets(im, (x, y - 50), radius, RED);
@@ -158,10 +206,10 @@ fn effect(im: &mut RgbaImage, g: &Game, frame: &Frame) {
         Accent::Fire(from, to, hit) => {
             let seen = |p: &Point| frame.people(g).any(|(_, pose)| pose.foot.point == *p);
             if let Some(p) = to.filter(seen) {
-                if let Some(a) = from.filter(seen)
-                    && (-1..=1).contains(&t)
+                if (-1..=1).contains(&t)
+                    && let Some(start) = from.and_then(|a| Launch::observed(g, frame, a))
                 {
-                    ray(im, project(a), project(p), (GOLD, t));
+                    ray(im, start, project(p), (GOLD, t));
                 }
                 impact(im, project(p), t, hit);
             }
@@ -184,11 +232,15 @@ fn effect(im: &mut RgbaImage, g: &Game, frame: &Frame) {
     }
 }
 
-fn preview(im: &mut RgbaImage, g: &Game) -> String {
+fn preview(im: &mut RgbaImage, g: &Game, frame: &Frame) -> String {
     let b = &g.battle;
     let Some((p, order)) = &g.feedback.preview else {
-        return b.notice.text();
+        return b.notice.describe(b);
     };
+    if let Some(post) = b.map.cast.at_station(&frame.sight, *p) {
+        let [width, height] = post.actor.span;
+        return format!("FIELD GUIDE  /  {width} x {height}  /  STATIONARY   ·   NO ORDER");
+    }
     let prefix = if g.confirm.is_some() {
         "ENTER"
     } else {
@@ -215,11 +267,14 @@ fn preview(im: &mut RgbaImage, g: &Game) -> String {
             cost,
             chance,
         } => {
-            let name = NAMES.get(*i).unwrap_or(&"");
+            let Some(mut unit) = frame.sight.unit(*i).filter(|u| u.pos == *p) else {
+                return "No contact".into();
+            };
+            let name = b.call_sign(*i);
             if g.visible(*p) {
                 target(im, g, p.screen(0));
             }
-            let hp = b.unit(*i).map_or(0, |mut u| *b.aim.pool(&mut u));
+            let hp = *b.aim.pool(&mut unit);
             let hit = b.forecast(*i);
             format!("{prefix}  {name} {hp} HP  /  {chance}%  {hit} DMG  -{cost} AP")
         }
@@ -242,23 +297,56 @@ impl Hud {
             }
         }
         health(im, g, frame);
+        super::locals::badges(im, g, frame);
         if g.playback.playing() {
-            return Self::description(frame);
+            return Self::description(frame, g);
         }
-        preview(im, g)
+        preview(im, g, frame)
     }
 
-    fn description(frame: &Frame) -> String {
+    fn description(frame: &Frame, g: &Game) -> String {
         let note = match frame.accent {
             Some((Accent::Radio(_), _)) => "Radio traffic",
             Some((Accent::Fire(_, _, false), t)) if t >= 0 => "Miss",
             Some((Accent::Fire(_, _, true), t)) if t >= 0 => "Impact",
             Some((Accent::Fire(..), _)) => "Contact",
-            Some((Accent::Shutdown, _)) => "Loader offline",
-            Some((Accent::Task(_, n), _)) => return n.text(),
+            Some((Accent::Shutdown, _)) => {
+                return format!("{} offline    /    ENTER  SKIP", g.battle.call_sign(6));
+            }
+            Some((Accent::Task(_, n), _)) => return n.describe(&g.battle),
             None if frame.travelling.is_some() => "In transit",
             None => "On watch",
         };
         format!("{note}    /    ENTER  SKIP")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! A tracer can be shorter than its weapon when two silhouettes overlap.
+
+    use rstest::rstest;
+
+    use super::{GOLD, Launch, RgbaImage, ray};
+
+    #[rstest]
+    #[case(56, false)]
+    #[case(75, false)]
+    #[case(112, true)]
+    fn a_long_barrel_cannot_shoot_back_through_its_owner(
+        #[case] distance: i32,
+        #[case] visible: bool,
+    ) {
+        let weapon = Launch {
+            centre: (88, 142),
+            muzzle: Some((75, -91)),
+        };
+        let mut ink = RgbaImage::new(240, 190);
+        ray(&mut ink, weapon, (88 + distance, 142), (GOLD, 0));
+        assert_eq!(
+            ink.pixels().any(|p| p.0[3] > 0),
+            visible,
+            "at distance {distance}, the target must clear the muzzle before a tracer appears"
+        );
     }
 }

@@ -185,6 +185,9 @@ impl<'a> Guide<'a> {
         if let Some(u) = self.seen.unit(5).filter(|u| u.pos == p) {
             return Some(self.shield(u));
         }
+        if let Some(post) = self.game.battle.map.cast.at_station(self.seen, p) {
+            return Some(super::locals::profile(post));
+        }
         if p == EXIT {
             return Some(self.escape());
         }
@@ -194,8 +197,14 @@ impl<'a> Guide<'a> {
         if self.seen.residents.contains(&Some(p)) {
             return Some([
                 "SAVE   /   RESIDENT".into(),
-                "Stop on this square.".into(),
-                "The tenant leaves safely.".into(),
+                self.game
+                    .battle
+                    .map
+                    .cast
+                    .visible(self.seen)
+                    .find(|post| post.at == p)
+                    .map_or_else(|| "Resident".into(), |post| post.actor.name.clone()),
+                "Stop here to free this tenant.".into(),
                 if self.seen.cache.is_some() {
                     format!("TAKE marks {}.", self.game.battle.map.item)
                 } else {
@@ -208,7 +217,7 @@ impl<'a> Guide<'a> {
                 "POWER   /   OPTIONAL".into(),
                 "Stop here to cut the circuit.".into(),
                 "40 AP included in move cost.".into(),
-                "Shuts down the loader.".into(),
+                format!("Shuts down {}.", self.game.battle.call_sign(6)),
             ]);
         }
         None
@@ -287,6 +296,7 @@ impl<'a> Guide<'a> {
             return Some(self.landing(p, to));
         }
         if let Some((p, _)) = &g.feedback.preview
+            && g.visible(*p)
             && let Some(note) = self.inspection(*p).or_else(|| self.route(*p))
         {
             return Some(note);

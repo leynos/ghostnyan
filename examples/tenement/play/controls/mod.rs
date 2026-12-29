@@ -37,7 +37,7 @@ impl Game {
             return;
         }
         self.reset_wheel();
-        self.gesture = if let Some(start) = point.filter(|p| (76..748).contains(&p.1)) {
+        self.gesture = if let Some(start) = point.filter(|p| super::hud::MAP_ROWS.contains(&p.1)) {
             self.hover = None;
             Gesture::Panning(self.camera.grab(start))
         } else {
@@ -176,6 +176,16 @@ impl Game {
             self.confirm = None;
             return Ok(());
         };
+        if self
+            .battle
+            .map
+            .cast
+            .at_station(&self.battle.sight(), pos)
+            .is_some()
+        {
+            self.confirm = None;
+            return Ok(());
+        }
         let order = self.battle.preview(pos);
         if order == Order::Select(self.battle.selected) {
             return self.self_click(pos);

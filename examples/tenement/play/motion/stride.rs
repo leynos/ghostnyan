@@ -93,7 +93,7 @@ impl Edge {
     }
 
     fn art(self, at: i32, phase: i32) -> (Clip, u32) {
-        let walk = |t: i32| (Clip::Pace, image(t, 2 * STEP));
+        let walk = |t: i32| (Clip::Pace, Clip::Pace.phase(t));
         if self.from.2 == self.to.2 {
             return walk(phase + at);
         }
@@ -106,20 +106,33 @@ impl Edge {
             return walk(if climb < 0 { climb } else { climb - run });
         }
         if rungs {
-            (Clip::Rungs, image(climb, 22))
+            (Clip::Rungs, Clip::Rungs.phase(climb))
         } else {
             let clip = if self.to.2 > self.from.2 {
                 Clip::Rise
             } else {
                 Clip::Descend
             };
-            (clip, image(climb, 18))
+            (clip, clip.phase(climb))
         }
     }
 }
 
-fn image(t: i32, period: i32) -> u32 {
-    u32::try_from((t.rem_euclid(period) * 12).div_euclid(period)).unwrap_or_default()
+impl Clip {
+    /// Preserve each contact tick, e.g. 22 for one pair of ladder grips.
+    pub(super) const fn period(self) -> u32 {
+        match self {
+            Self::Pace => (STEP * 2).cast_unsigned(),
+            Self::Rise | Self::Descend => 18,
+            Self::Rungs => 22,
+            _ => 12,
+        }
+    }
+
+    /// Reverse a descent at exactly the same grip as its ascending counterpart.
+    const fn phase(self, time: i32) -> u32 {
+        time.rem_euclid(self.period().cast_signed()).cast_unsigned()
+    }
 }
 
 const fn inset(

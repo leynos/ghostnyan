@@ -64,7 +64,7 @@ impl Press {
             Field::Paused => self.paused(game),
             Field::Confirm(departure) => self.confirm(*departure),
             Field::Report => self.report(game),
-            Field::Live | Field::Finishing | Field::Options => {
+            Field::Live | Field::Finishing | Field::Options | Field::Guide(..) => {
                 return Err("expected a field menu".into());
             }
         })
@@ -95,6 +95,8 @@ impl Press {
         let goal = collection(map.item);
         let first = if map.id == 1 {
             ("SAVE   F1", "Stop at each tenant.")
+        } else if map.cast.defender(6).is_some() {
+            ("POWER  F1", "Stop the linked patrol.")
         } else {
             ("POWER  F1", "Optional loader shutdown.")
         };

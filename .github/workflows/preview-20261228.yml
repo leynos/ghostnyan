@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  SOURCE: 218977fe6997d2e51dbf7b834f1a5da1fd09d006
+  SOURCE: 27878c7cd1f18010ede6485bbc981a8f25705ea3
   CARGO_BUILD_JOBS: '3'
   RUSTFLAGS: ''
 
@@ -81,6 +81,12 @@ jobs:
         run: |
           cargo test --locked --release --lib -- play::audio:: retry_reuses_the_open_attempt | tee audio.log
           grep -F '22 passed; 0 failed' audio.log
+      - name: Check immediate targeting, field guide and cast placement
+        run: |
+          cargo test --locked --release --lib -- pointer_tests lou_has_room heavy_equipment opening_cast_stays_legible the_crane_does_not_erase | tee field.log
+          grep -F '18 passed; 0 failed' field.log
+          grep -F 'pointer_crosses_the_street ... ok' field.log
+          grep -F 'lou_has_room_for_the_hoist_and_its_labels ... ok' field.log
       - name: Check mouse orders, landing hints and persistent door states
         run: |
           cargo test --locked --release --lib -- mouse_tests manual_door_tests hinge_and_restore first_arrival a_missing_open_side | tee controls.log
@@ -112,14 +118,14 @@ jobs:
           pilot = Path("pilot.json").read_bytes().replace(b"\r\n", b"\n")
           digest = hashlib.sha256(pilot).hexdigest()
           print(f"Pilot with decisions and trace hashes: {digest}")
-          if digest != "9e7c530b2983a1f7b3bdd8db45acf71101f375f78fc9df10cea3e0edeff11a60":
+          if digest != "e3ff1cf1c9ec56b502f1dd4129737e4594afd1a2b7bd24c245cc1af1d09f3ce8":
               raise SystemExit("Pilot diverged from the direct reference")
           rows = json.loads(pilot)["rows"]
           fields = ("stage", "seed", "plan", "pack", "result")
           data = [{field: row[field] for field in fields} for row in rows]
           digest = hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
           print(f"{len(rows)} pilot results: {digest}")
-          if len(rows) != 783 or digest != "fad1dd9393e198fcff411a09e17675dfdc6cc422cb4d114410a7b5b9aa9aa34f":
+          if len(rows) != 783 or digest != "f0a8e40778dfa0200c31d267ca8bfdddc3356a37deb12b8575f5f0984c0e34cb":
               raise SystemExit("Pilot outcomes differ from the reviewed campaign")
           PY
       - name: Open the campaign on interactive Windows runners

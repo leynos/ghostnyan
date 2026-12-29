@@ -22,6 +22,45 @@ Water*. Read the briefing, check **Controls** if needed and choose **Deploy**.
 
 ![Mission 1 briefing with the registry and both rescues](production/briefing.jpg)
 
+### Meet the cast
+
+Choose **Field Guide** on the title screen to browse all 60 people and
+machines. Use **Up**, **Down**, the wheel or the pointer to choose an entry.
+**Left** and **Right** turn a page. **Home** and **End** jump to the first and
+last entries. The yellow card shows a close-up. The diamonds beside it show the
+[field size](production/field-cast.md)
+next to a person.
+
+Click **Watch** or press **Space**. The figure on the diamonds moves and the
+gold label names the action. Try entry 19 to see Longshore Lou hoist a small
+freight box. All four wheel sets stay on the twelve marked squares. In
+*Household Effects*, plan a route around that whole base. The gap under the
+load is too low to walk through.
+
+Entry 22 shows Regular sling a shield on a ladder. In entry 40, Bandstand turns
+its dish. **Stop**, **Space** or a change of entry ends the preview. With
+**Reduced motion** on, use **Next pose** or **Space** to step through twelve
+stills. One more press restores the card.
+
+Choose **Mission Cast** on a briefing to see just that operation's entries. In
+*No Hot Water*, look for Desmond's cactus and Carmen's biscuit tin. **Back** or
+**Escape** returns to the briefing. Browsing costs no action points and cannot
+unlock a mission. The title guide shows the equipment from the character's
+first appearance. The briefing shows the equipment for that operation. Use the
+live attack preview for weapon rules.
+
+After deploying, point at a hollow diamond, a figure or the dashed outline
+under it. The command ribbon shows a name, a role and a line from the guide.
+**On site** and **Standby** mark people or machinery working in place.
+Inspecting them costs no action points. You can take cover beside them. Moving
+patrols have health bars instead. A shield bearer can be on ordinary patrol in
+another mission, so check the equipment on the field.
+
+In *No Hot Water*, stop on each **SAVE** square to free the tenant. Desmond's
+case and Carmen's tin go with them. The registry is upstairs. In *Second
+Casting*, Finch is the **TAKE** objective. If the courier falls, look for Finch
+where the courier dropped the package.
+
 ### Running on Windows Subsystem for Linux
 
 On a standard WSLg desktop the game uses X11 through XWayland. This avoids a
@@ -792,12 +831,14 @@ scratch image path and a tick such as `"$out/choice.png" 5`. See the
 
 ### Read the movement and attack overlays
 
-Gold light follows an affordable route. The white rim and centre square slide
-towards the destination. A click always uses the square under the pointer. Red
-brackets frame a visible target and tighten on confirmation preview. A white
-impact mark means damage. Press **F** to alternate full and reduced motion.
-Reduced motion skips travel, edge jitter and moving highlights while preserving
-the preview and impact fade. Press **M** independently to mute audio.
+Gold light follows an affordable route. The white centre square marks the
+destination priced in the command ribbon. The thin rim glides into place even
+when you sweep across the whole street. You can click as soon as the centre
+moves. The first click pins the order. Red brackets frame a visible target and
+tighten on confirmation preview. A white impact mark means damage. Press **F**
+to alternate full and reduced motion. Reduced motion skips travel, edge jitter
+and moving highlights while preserving the preview and impact fade. Press **M**
+independently to mute audio.
 
 Both sides now turn, walk, climb and respond to contact. An order takes effect
 once when confirmed. Wait for the action to finish or press **Enter** during

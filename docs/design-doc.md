@@ -778,6 +778,14 @@ clearances. The current prototype tracks those wins and accessibility settings
 between launches. The roster, resources and neighbourhood consequences in
 section 10 remain part of the wider design.
 
+The [field cast](adrs/adr-0011-field-cast.md) uses a stable number for each
+named person or machine. A mission can list known participants before
+deployment. Inspecting their dossiers leaves the tactical observations and
+progress unchanged. Field size comes from each design's ground support. The
+[field animation player](adrs/adr-0012-field-motion.md) uses the same drawings
+for a guide demonstration and an observed action. In battle, the observer's
+recorded view determines which bodies, gestures and tracers appear.
+
 The [default evaluator](adrs/adr-0010-evaluator-selection.md) uses in-memory
 DBSP for defender eligibility and weapon damage on Windows and Unix. For
 example, disabling the rifle on one guard must leave a second guard's firing

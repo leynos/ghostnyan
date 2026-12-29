@@ -21,16 +21,18 @@ impl Footprint {
         if !(1..=29).contains(&w) || !(1..=21).contains(&h) {
             return Err("footprint exceeds district".into());
         }
+        Ok((art, Self::for_span(w, h)))
+    }
+
+    /// Build the same registration for an authored rectangle and a cast footprint.
+    const fn for_span(w: i64, h: i64) -> Self {
         let left = (w + 1).rem_euclid(2);
         let back = (h + 1).rem_euclid(2);
-        Ok((
-            art,
-            Self {
-                dx: 28 * (back - left),
-                dy: -14 * (back + left),
-                extent: 28 * (w - h),
-            },
-        ))
+        Self {
+            dx: 28 * (back - left),
+            dy: -14 * (back + left),
+            extent: 28 * (w - h),
+        }
     }
 
     /// Offset the marker to the true pivot, e.g. 28 px towards the back for 2 × 2.
@@ -41,12 +43,24 @@ impl Footprint {
     /// Move the depth plane by twice the row offset, including for soft shadows.
     pub(super) const fn shift(self) -> i64 { 2 * self.dy }
 
+    /// Keep the front struts on the pavement, e.g. a crane toe 27 rows below
+    /// the pivot is at least 54 units nearer than the centre of its base.
+    pub(super) fn depth(self, column: i64, local: i64) -> i64 {
+        (2 * local).max(self.ridge(column))
+    }
+
     /// Follow the middle of the occupied strip until its square end caps.
     /// For example a six-cell tram recedes by one depth unit per pixel across.
     pub(super) fn ridge(self, column: i64) -> i64 {
         let cap = self.extent.abs();
         column.clamp(-cap, cap) * self.extent.signum()
     }
+}
+
+/// Use the furniture depth plane for a body with a live pivot. For example,
+/// a four-legged machine can stand astride the centre of nine floor diamonds.
+pub(crate) fn support_depth([w, h]: [u8; 2], (x, y): (i32, i32)) -> i64 {
+    Footprint::for_span(i64::from(w), i64::from(h)).depth(i64::from(x), i64::from(y))
 }
 
 #[cfg(test)]

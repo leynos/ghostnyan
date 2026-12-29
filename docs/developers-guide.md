@@ -203,6 +203,12 @@ controls suite checks 43 cases including the wheel, floor buttons, landing
 hints, cover, animated doors and recorded orders. Linux also runs eight display
 selection cases and five checks for duplicate X11 wheel events.
 
+The cast preview adds 18 checks for immediate pointer feedback, the Field
+Guide, heavy equipment, sign clearance and the initial framing of all 29
+districts. The release driver compares both the complete pilot trace and the
+outcome digest with the direct evaluator after the new berth in Household
+Effects. Rebuild both references together when a deployment changes.
+
 Each job tests the two campaign journeys and five text cases, compares the
 inference trace, replays an extraction and compares the outcomes of all 783
 pilot games with the reviewed reference. The digest covers the ordered JSON
@@ -445,6 +451,83 @@ cmp "$out/direct.json" "$out/incremental.json"
 A successful comparison prints nothing. Use the default build to measure the
 in-memory operators described in [ADR 0008](adrs/adr-0008-in-memory-dbsp.md).
 Timings for the earlier Feldera runtime apply only to that implementation.
+
+### Register and inspect a cast member
+
+The [field cast decision](adrs/adr-0011-field-cast.md) puts identity and
+support data in `examples/tenement/play/cast/`. Use `cast::roster` for the
+validated index. `person` resolves the one-based guide number and `stage`
+returns the operation's ordered list. The campaign and the field renderer share
+those records. Keep knowledge of artwork out of the combat evaluator.
+
+The existing scenery proof tool supplies the grid and scale figures for
+`tools/field_cast.py`. The [cast workshop](production/field-cast.md) describes
+its inputs and review steps. Only a production import needs the original plates
+and guide export. A normal checkout supports the checks below.
+
+```sh
+uv run tools/test_field_cast.py
+cargo test --locked --lib -- play::cast play::campaign::tests::guide
+```
+
+### Place an appearance in a district
+
+Keep the operation's listing and its assignments in the same order.
+`cast/posts` has one line per operation. `Deployment::at` checks the numbers
+and compatible duties against the guide. Use `21=line`, for example, to dress
+the existing patrol in Jackknife's kit. `40=-1,-3,0` gives Bandstand the far
+corner of its ground rectangle. Coordinates run along positive map X and Y. The
+board owns standing room and cover. The renderer uses the rectangle's midpoint
+and the same depth calculation as furniture. See the
+[workshop](production/field-cast.md#stage-an-operation) for a worked example.
+
+The book's dimensions and the field registration can differ. Check the source
+against `SPANS` before applying the reviewed `FIELD_SPANS` overrides. Longshore
+Lou is the sole exception. In operation 27, `19=1,3,0` occupies columns 1 to 4
+and rows 3 to 5. Change a starting position in `tools/borough/deployment.py`
+and regenerate the sections with Voxel Forge if a new silhouette hides a unit.
+Check both camera views and the pilot records before accepting the change.
+
+Only expanded districts install assignments. Validate the crew, wall sides,
+landings, door approaches, ceiling clearance and every support before accepting
+a placement. Run the normal connectivity and objective checks on the resulting
+board. The currently supported mobile uniforms require a single cell. Any
+larger moving role would need path and turning rules for its entire footprint.
+
+Use `Deployment::parts` for briefing copy. Draw and pick from
+`Deployment::visible` with the relevant `Sight` sample. It combines the station
+mask with the observed rescue and recovery state. A post enters that mask when
+the squad sees a support. Carry the mask with the frame so playback never reads
+ahead. Only numbered combatants receive health bars or orders. The existing
+`city-film` and `city-check` inputs accept an observed post as a hover
+coordinate. An inspection leaves the command tape unchanged.
+
+### Play an assigned performance
+
+The [motion decision](adrs/adr-0012-field-motion.md) keeps the simulation
+independent of the animation clock. Use the existing `Frame` and its `Sight`
+when drawing a battle. For example, `Frame::people` applies the floor cut to
+each observed combatant. Use that same sample to locate the start and end of a
+shot. Never query the next battle position to place a tracer.
+
+`motion/reels/` owns the embedded pages. Use `defender_art` for a numbered
+uniform and `post_art` for a person or machine stationed on site. The latter
+also supplies the opacity test for pointing at the figure. Keep a single
+`Reels` cache per deployment. The guide owns a separate `Study` for its
+selected entry. It can request the same crop at a chosen tick without
+constructing an order or advancing a battle.
+
+When adding a uniform, register its role and eight muzzle offsets in
+`motion/turns.rs` and put its action page at the same row in `reels`. The
+column order starts east and runs clockwise. A different loadout on the same
+character needs a distinct row. Use the
+[motion workshop](production/field-motion.md) to build the candidate and check
+contact, direction and timing.
+
+```sh
+uv run tools/test_field_motion.py
+cargo test --locked --lib -- play::motion trace_from_the_barrel
+```
 
 ### Test the campaign window on Linux
 
@@ -879,9 +962,22 @@ those commands and illustrates the loader's hidden step. Compare any changed
 `trace` diagnostics with the captions before updating
 `tools/preview/inference.trace`. The exporter rejects drift.
 
-The HUD owns transient feedback. Only the existing animation tick advances
-travel and cursor interpolation. Immediate redraws preserve the current sample.
-A new command discards unfinished effects and leaves committed state untouched.
+The HUD owns transient feedback. A changed destination updates the centre
+square, route, price and firing marks on the next draw, even within a tick. A
+pinned order takes priority over hover. Only the decorative rim can lag, by up
+to 28 horizontal and 14 vertical world pixels. It settles on the next tick.
+Reduced motion places it immediately. Repainting an unchanged sample advances
+neither movement nor route fading. A new command discards unfinished effects
+and leaves committed state untouched.
+
+`hud::MAP_ROWS` is the common vertical extent for map sampling, header and
+footer boundaries, picking and the start of a camera drag. Keep the header and
+footer opaque outside that range. The scaler partitions the visible rows
+between three scoped workers, including the caller. It rounds each axis
+separately. At the 3:2 survey scale, adjacent output pixels share their middle
+source pixel. Compare with the scalar reference in `hud/scale.rs` before
+changing either sampling path. Run `cargo test --lib pointer` to exercise rapid
+changes of destination through the game framebuffer.
 
 ### Export full stages
 
@@ -1011,7 +1107,7 @@ level header `@district exposed` distributes rain across the camera,
 `@district dry` keeps it under shelter and the original `@district` retains the
 street strip on the left.
 
-`play/view.rs` owns the survey and close lenses. Project onto a native canvas
+`play/view/` owns the survey and close lenses. Project onto a native canvas
 first, including the ground markers. The survey lens reduces that canvas to two
 thirds of its width and height before adding the interface. The widest views
 use five ninths to fit both ascent labels under the masthead. Apply the inverse

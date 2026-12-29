@@ -1,8 +1,12 @@
 //! Convert player observations into a short, independent sequence of foot poses.
 
 mod actions;
+mod reels;
+pub(super) use reels::{Reels, Study};
 mod stride;
 mod studio;
+mod turns;
+mod veil;
 use std::collections::VecDeque;
 
 use super::{
@@ -218,5 +222,7 @@ fn turn_step(sight: &mut Sight, slot: usize, change: Turn) {
 
 #[cfg(test)]
 mod crossing_tests;
+#[cfg(test)]
+mod field_tests;
 #[cfg(test)]
 mod tests;
