@@ -6,19 +6,72 @@
 """Exercise the explanatory film with genuine traces and short native clips."""
 
 import json
+import sys
 import unittest
 from dataclasses import replace
 from pathlib import Path
 from subprocess import run
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
 
-from night import choices, evidence
+from night import choices, evidence, logic, results
 from night.edit import retimed, validate
 from night.logic import opposite
 from night.sound import captions
 from night.stock import GAME, NATIVE, Rushes
 from night.timeline import LENGTH, SCENES, _game_cue, dialogue
 from PIL import Image, ImageColor
+
+
+class EvidenceBoundary(unittest.TestCase):
+    def test_both_streams_are_bounded_while_the_child_is_alive(self):
+        for descriptor, size in ((1, 2_000_001), (2, 128_001)):
+            with self.subTest(stream=descriptor), TemporaryDirectory() as folder:
+                child = (
+                    f"import os, time; os.write({descriptor}, b'x' * {size}); "
+                    "time.sleep(30)"
+                )
+                with self.assertRaisesRegex(ValueError, "evidence stream exceeds"):
+                    evidence._collect([sys.executable, "-c", child], b"", folder, 5)
+
+    def test_sample_and_trade_render_the_measured_scores(self):
+        scores = {
+            (name, evidence.PACK): {
+                "games": 232,
+                "wins": 90,
+                "intact": intact,
+                "won_by_four": fast,
+            }
+            for name, intact, fast in (
+                ("cover", 200, 23),
+                ("rush", 190, 53),
+                ("blackout", 160, 28),
+            )
+        }
+        info = SimpleNamespace(scores=scores)
+        prints = [Image.new("RGB", (231, 151), "teal")] * 29
+        cuts = [logic.Cut(0, 1, "sample", None), logic.Cut(1, 3, "trade", None)]
+
+        def ticks(_rushes, cut):
+            return iter(
+                [(230, None)] if cut.kind == "sample" else [(100, None), (320, None)]
+            )
+
+        with (
+            patch.object(logic, "SCENES", cuts),
+            patch.object(logic, "retimed", ticks),
+            patch.object(results, "headline", wraps=results.headline) as headings,
+        ):
+            frames = list(logic.frames(info, prints, None))
+        self.assertEqual([im.size for im in frames], [(1920, 1080)] * 3)
+        labels = [call.args[2] for call in headings.call_args_list]
+        self.assertIn("696", labels)
+        self.assertIn("ALL FOUR ALIVE", labels)
+        self.assertIn("WINS BY ROUND FOUR", labels)
+        self.assertIn("+10", labels)
+        self.assertIn("+30", labels)
+        self.assertNotEqual(frames[1].tobytes(), frames[2].tobytes())
 
 
 class Wording(unittest.TestCase):

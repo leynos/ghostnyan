@@ -26,7 +26,14 @@ class Deployment(unittest.TestCase):
             with Image.open(out / "21-iso.webp") as image:
                 self.assertEqual(image.size, (meta["width"], meta["height"]))
             _, _, zero_cells = atlas.read(GAME, 21, 0)
-            _, _, chosen_cells = atlas.read(GAME, 21, 101)
+            chosen, _, chosen_cells = atlas.read(GAME, 21, 101)
+            with Image.open(out / "21-plan.png") as plan:
+                expected = atlas.overhead(chosen_cells)
+                self.assertEqual(plan.size, expected.size)
+                self.assertEqual(
+                    plan.convert("RGB").tobytes(), expected.convert("RGB").tobytes()
+                )
+            self.assertEqual(chosen.size, (meta["width"], meta["height"]))
             zero_floor = {
                 (x, y, z) for kind, x, y, z, *_ in zero_cells if kind == "floor"
             }

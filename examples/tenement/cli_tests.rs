@@ -6,7 +6,25 @@ use super::dispatch;
 fn replay_check_exits_successfully() {
     dispatch(
         &mut [String::from("replay-check")].into_iter(),
+        std::io::empty(),
         &mut Vec::new(),
     )
     .expect("the replay-check command should complete without a display");
+}
+
+#[test]
+fn explanation_uses_the_callers_streams() {
+    let mut output = Vec::new();
+    dispatch(
+        &mut ["city-explain", "1", "0"].map(String::from).into_iter(),
+        "35 4 z\n130 end\n".as_bytes(),
+        &mut output,
+    )
+    .expect("explain the shield response");
+    let decisions: Vec<serde_json::Value> =
+        serde_json::from_slice(&output).expect("decision array on the supplied output");
+    assert!(
+        !decisions.is_empty(),
+        "end turn must record defender decisions"
+    );
 }

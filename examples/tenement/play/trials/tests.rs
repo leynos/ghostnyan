@@ -214,6 +214,7 @@ proptest! {
         let mission=Scenario{stage,seed,patrol:Patrol::Live};
         let b=mission.play(steps.iter().copied()).expect("bounded orders");
         let result=Outcome::checked(&b).expect("legal, verified replay");
+        prop_assert!(b.tape.as_ref().is_some_and(|tape| tape.len() > 0), "a nonempty plan must commit an order");
         let repeat=mission.play(steps).expect("same choices");
         prop_assert_eq!(b.tape,repeat.tape,"same history must reproduce unit and contact state");
         prop_assert_eq!(result.status,repeat.status,"status must match the tape");

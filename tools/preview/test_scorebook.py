@@ -249,7 +249,11 @@ def check_producer(binary):
         timeout=60,
     )
     rows = [json.loads(line) for line in result.stdout.splitlines()]
-    if len(rows) != 9 or len({(row["pack"], row["plan"]) for row in rows}) != 9:
+    expected = set(product(book.POWER, book.PLANS))
+    if (
+        len(rows) != len(expected)
+        or {(row["pack"], row["plan"]) for row in rows} != expected
+    ):
         raise ValueError("expected nine distinct plan and patrol pairs")
     for row in rows:
         book.check_result(row)

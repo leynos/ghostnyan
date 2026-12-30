@@ -2,15 +2,16 @@
 
 import json
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from itertools import product
 from pathlib import Path
 from subprocess import PIPE, run
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, TemporaryFile
 
 from scorebook import PLANS, decode, groups, summarize, table
 
-from .stock import ROOT, SOURCE, Take, fingerprint
+from .stock import ROOT, SOURCE, Take, fingerprint, pipe
 
 TESTS = (
     "play::battle::tests::shield_radio",
@@ -76,18 +77,35 @@ def verify_checks(output):
         require(f"test {name} ... ok" in passed, name)
 
 
+def _bounded(child, stream, limit):
+    """Stop the producer immediately on the first excess byte."""
+    data = stream.read(limit + 1)
+    if len(data) > limit:
+        child.kill()
+        raise ValueError(f"evidence stream exceeds {limit} bytes")
+    return data
+
+
+def _collect(command, orders, work, seconds):
+    """Drain both pipes concurrently under the existing child watchdog."""
+    with TemporaryFile(dir=work) as source, ThreadPoolExecutor(max_workers=1) as reader:
+        source.write(orders)
+        source.seek(0)
+        with pipe(command, seconds, stdin=source, stdout=PIPE, stderr=PIPE) as child:
+            log = reader.submit(_bounded, child, child.stderr, 128_000)
+            report = _bounded(child, child.stdout, 2_000_000)
+            return report, log.result().decode()
+
+
 def capture(rushes, work):
     """Generate fresh evidence using the same executable as the game camera."""
     checks(work)
 
     def record(name, args, orders=b"", limit=120):
         cmd = [rushes.game, *args]
-        with (work / name).open("wb") as file:
-            result = run(
-                cmd, input=orders, stdout=file, stderr=PIPE, check=True, timeout=limit
-            )
-        require((work / name).stat().st_size <= 2_000_000, name)
-        return result.stderr.decode()
+        report, log = _collect(cmd, orders, work, limit)
+        (work / name).write_bytes(report)
+        return log
 
     for name, take in [("shield", SHIELD), ("early", EARLY)]:
         log = record(f"{name}.json", ["city-explain", "1", "0"], take.commands)

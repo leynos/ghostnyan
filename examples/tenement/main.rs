@@ -279,11 +279,15 @@ fn layout(name: &str) -> Result<Scene> {
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    dispatch(&mut args, &mut std::io::stdout().lock())
+    dispatch(&mut args, std::io::stdin(), &mut std::io::stdout().lock())
 }
 
 /// Keep command output and clock measurements at the process boundary.
-fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Write) -> Result<()> {
+fn dispatch(
+    args: &mut impl ExactSizeIterator<Item = String>,
+    input: impl Read,
+    out: &mut impl Write,
+) -> Result<()> {
     let mode = args.next();
     match mode.as_deref() {
         Some("deck") => play::atlas::deck(
@@ -299,13 +303,13 @@ fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Wri
         Some("city-explain") => play::capture::explain(
             args.next().ok_or("missing stage")?.parse()?,
             args.next().ok_or("missing seed")?.parse()?,
-            std::io::stdin().lock(),
-            &mut std::io::stdout().lock(),
+            input,
+            out,
         ),
         Some(name @ ("city-film" | "city-check")) => play::capture::city(
             args.next().ok_or("missing stage")?.parse()?,
             args.next().ok_or("missing seed")?.parse()?,
-            std::io::stdin().lock(),
+            input,
             (name == "city-film").then_some(out as &mut dyn std::io::Write),
         ),
         Some("stage-film") => play::capture::stage(out, &mut std::io::stderr().lock()),

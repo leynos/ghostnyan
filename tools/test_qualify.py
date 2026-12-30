@@ -10,16 +10,28 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import cv2
 import numpy as np
 from borough import fittings, projection, proof
 from borough.mounts import pivot
 from PIL import Image, ImageDraw, ImageOps
-from qualify import Trial, examine
+from qualify import Trial, annotate_atlas, examine
 
 
 class Comparison(unittest.TestCase):
+    def test_annotation_supplies_the_floor_by_keyword(self):
+        args = SimpleNamespace(game=Path("game"), output=Path("atlas"))
+        with (
+            patch("qualify.read", autospec=True, return_value=(None, {}, [])) as read,
+            patch("qualify.atlas_overlay") as paint,
+        ):
+            annotate_atlas(args)
+        self.assertEqual(paint.call_count, 87)
+        read.assert_any_call(args.game, 29, floor=2)
+
     """Challenge calibration with wrong slopes, seats, feet and frame coordinates."""
 
     def test_two_wrong_axes_become_steep_and_shallow_faces_of_one_grid(self):
