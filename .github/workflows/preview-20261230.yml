@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  SOURCE: 97b84cd16fa06f3364ca4f684b065d85399877f9
+  SOURCE: d8599b6eb8c33ffd995e5e567289979cf57f13b9
   CARGO_BUILD_JOBS: '3'
   RUSTFLAGS: ''
 
@@ -95,7 +95,8 @@ jobs:
       - name: Check mouse orders, landing hints and persistent door states
         run: |
           cargo test --locked --release --lib -- mouse_tests manual_door_tests hinge_and_restore first_arrival a_missing_open_side switching_operatives_arrives_within_the_budget halo_ end_turn_button clicking_the_selected_operative_cancels_the_menu | tee controls.log
-          grep -F '54 passed; 0 failed' controls.log
+          grep -F '55 passed; 0 failed' controls.log
+          grep -F 'end_turn_button_discards_a_pending_walk_without_playback ... ok' controls.log
           grep -F 'halo_uses_the_same_order_as_the_text_panel ... ok' controls.log
           grep -F 'switching_operatives_arrives_within_the_budget ... ok' controls.log
           grep -F 'end_turn_button_matches_space_and_ignores_double_clicks ... ok' controls.log

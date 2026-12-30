@@ -2,6 +2,8 @@
 
 use std::time::{Duration, Instant};
 
+use winit::keyboard::{Key, NamedKey};
+
 use super::{Game, Result};
 use crate::play::battle::Status;
 
@@ -25,7 +27,7 @@ impl Game {
         {
             return Ok(());
         }
-        self.end_phase()?;
+        self.key(&Key::Named(NamedKey::Space))?;
         self.last_end_click = Some(now);
         Ok(())
     }
