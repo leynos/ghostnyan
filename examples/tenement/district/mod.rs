@@ -6,6 +6,8 @@ mod clearance;
 #[cfg(test)]
 pub(crate) use clearance::climb_blockers;
 mod depth;
+mod doors;
+pub(crate) use doors::Opening;
 mod motion;
 #[cfg(test)]
 mod review_tests;
@@ -98,8 +100,16 @@ fn sprite<'a, 'map>(atlas: &'a mut Atlas<'map>, lookup: (&'map str, i32)) -> Res
     if matches!(key.trim_start_matches('-'), "forward" | "return") {
         return Err("use patrol for a directional walk".into());
     }
-    let mut image = image::load_from_memory(assets::piece(key.strip_prefix('-').unwrap_or(&key))?)?
-        .into_rgba8();
+    let plain = key.trim_start_matches('-');
+    let mut image = match plain.split_once('.') {
+        Some(("door" | "cut" | "breach", panel)) => {
+            let mut art =
+                image::load_from_memory(assets::piece(&format!("w.{panel}"))?)?.into_rgba8();
+            doors::finish(plain, &mut art);
+            art
+        }
+        _ => image::load_from_memory(assets::piece(plain)?)?.into_rgba8(),
+    };
     if key.starts_with('-') {
         imageops::flip_horizontal_in_place(&mut image);
     }
@@ -132,8 +142,17 @@ impl<'map> Builder<'map> {
             }
             for &piece in floor {
                 let art = sprite(&mut self.atlas, piece.key(self.origin))?;
-                piece.paint(
+                let panel = self.motion.doors.separate(
+                    piece.location(),
                     art,
+                    &doors::Exposure {
+                        origin: self.origin,
+                        light: light.as_ref(),
+                        size: self.base.dimensions(),
+                    },
+                );
+                piece.paint(
+                    &panel,
                     (
                         &mut self.base,
                         &mut self.motion.depth,
@@ -146,6 +165,7 @@ impl<'map> Builder<'map> {
                 recede(&mut self.base);
             }
         }
+        self.motion.set_opening(&mut self.base, None);
         Ok((self.base, self.motion))
     }
 

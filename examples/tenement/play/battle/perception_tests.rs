@@ -89,7 +89,7 @@ fn accepted_route_replays_each_visibility_boundary(#[case] guard: Pos, #[case] e
         "guard visibility must be captured at every accepted arrival"
     );
     let mut playback = Playback::default();
-    playback.schedule(events, false);
+    playback.schedule(events, &battle.map.board.partitions, false);
     let mut seen = Vec::new();
     while playback.playing() {
         playback.next();
@@ -141,7 +141,7 @@ fn only_one_endpoint(#[case] entering: bool) {
         "must not interpolate towards a hidden tile"
     );
     let mut playback = Playback::default();
-    playback.schedule(events, false);
+    playback.schedule(events, &b.map.board.partitions, false);
     let mut opacity = Vec::new();
     while playback.playing() {
         playback.next();
@@ -221,15 +221,24 @@ fn reduced_mode_keeps_the_final_facing() {
     let mut b = Battle::new(District::generate(1, 0).expect("generate compact map"))
         .expect("deploy test squad");
     b.edit(4, |u| u.pos = Pos(-2, 3, 0));
+    let before = crate::play::motion::Frame::rest(&b.sight())
+        .pose(0)
+        .expect("deployed actor");
     b.watch();
     b.act(Pos(-2, 3, 0)).expect("resolve order");
     let mut playback = Playback::default();
-    let before = playback.rest(&b.sight()).pose(0).expect("no actor");
-    playback.schedule(b.take_events(), true);
-    let after = playback.rest(&b.sight()).pose(0).expect("no actor");
+    playback.schedule(b.take_events(), &b.map.board.partitions, true);
+    let after = crate::play::motion::Frame::rest(&b.sight())
+        .pose(0)
+        .expect("no actor");
     assert_ne!(
         before.facing, after.facing,
         "must still turn towards the guard"
+    );
+    assert_eq!(
+        after.facing.index(),
+        7,
+        "north-east from (-2, 4) to (-2, 3)"
     );
     assert_eq!(after.clip, Clip::Rest, "no lingering attack in low motion");
     assert!(!playback.playing(), "low motion must not queue frames");

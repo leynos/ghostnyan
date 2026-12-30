@@ -66,3 +66,76 @@ only completed missions and preferences; it does not save an active battle.
   after passing `mystery` to the developer example.
   - **Fix:** Use `cargo run` for the campaign. The example accepts known
     locations and developer commands, such as `play 1 0`.
+
+## Using the updated controls
+
+Players with an existing campaign save or familiar controls should read this
+before starting the next build. Map authors should also review the shared-side
+rules for doors and intact rooms.
+
+### Changes on the map
+
+Listen for separate cues for walking on level ground, climbing stairs and using
+ladder rungs. A door sounds as it opens. These are effects, so turning off
+squad voice leaves them audible.
+
+| Priority                 | Area     | What to do                                                                      |
+| ------------------------ | -------- | ------------------------------------------------------------------------------- |
+| Recommended              | Landings | Use the labelled stair or ladder sign, then confirm its 20 AP crossing.         |
+| Recommended              | Combat   | Check the facing arrow and choose snapshot or aimed fire before confirming.     |
+| Recommended              | Audio    | Review the new Music option after loading an older settings file.               |
+| Required for map authors | Rooms    | Place doors on shared sides and close every undeclared gap around intact rooms. |
+
+_Table 2. Changes when moving from v0.1.0 to v0.2.0._
+
+### 1. Cross landings and doors
+
+The **STAIR** and **LADDER** signs show the destination floor. Move to the
+sign, then press **U** or click the sign to preview the crossing. Press
+**Enter** or click again to spend 20 AP. A closed door now opens automatically
+on a straight crossing for 4 AP in addition to the 4 AP step, then closes
+behind the operative. Its cost appears in the route preview.
+
+Map recipes now represent walls and doors as shared sides between cells. An
+intact room requires every perimeter side and a door; a deliberate breach is a
+passable gap with floor on both sides. See the
+[shared-sides decision](adrs/adr-0007-shared-sides.md) and the
+[map authoring guide](developers-guide.md#playable-operations).
+
+### 2. Choose facing and shot mode
+
+Click the selected operative or press **T** to open the turn dial. Left and
+Right choose anticlockwise and clockwise travel; **Enter** confirms and
+**Escape** cancels. A 45-degree step costs 1 AP. Right-click on the map to
+switch between snapshot and aimed fire. Aimed fire costs more AP and changes
+the hit chance; the preview shows the complete price before the shot.
+
+Middle-button drag pans the map without placing an order. **Home**, the camera
+keys and **Page Up** or **Page Down** continue to work.
+
+### 3. Review audio settings
+
+Music defaults to on when a version-one settings file has no music field. The
+new **Music** option controls the quiet mission loop. Pausing the mission
+pauses the score; **M** still mutes all battle audio for the current run.
+Voice, subtitles, reduced motion and strobe preferences survive the upgrade.
+
+### Unchanged commands
+
+Existing campaign progress remains available. Mission objectives, the 100-AP
+budget and the saved options named above retain their meanings.
+
+### Control checklist
+
+- [ ] Inspect the new Music option after loading an earlier settings file.
+- [ ] Preview a door or stair crossing before confirming its AP cost.
+- [ ] Check the facing arrow and shot mode before the first attack.
+- [ ] For custom maps, validate room perimeters and passable breaches.
+
+### Troubleshooting controls
+
+- **Error:** A stair or ladder sign appears, but pressing **U** does nothing.
+  **Fix:** Move onto the sign's landing first, then preview the crossing.
+- **Error:** A room recipe reports `open perimeter`.
+  **Fix:** Add the missing wall side, or declare an intentional breach in an
+  open structure rather than an intact room.

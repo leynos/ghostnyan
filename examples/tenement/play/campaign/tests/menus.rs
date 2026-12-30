@@ -29,15 +29,16 @@ fn click(app: &mut Campaign, point: (i32, i32)) {
 }
 
 #[rstest]
-fn all_four_settings_are_live_and_persistent(home: TempDir) {
+fn campaign_settings_are_live_and_persistent(home: TempDir) {
     let mut app = open(&home).expect("fresh profile");
     buttons(&mut app, &[Enter, ArrowDown, ArrowDown, Enter]);
-    // Toggle voice with the mouse and the other three with the keyboard.
+    // Toggle voice with the mouse and the other four with the keyboard.
     click(&mut app, (291, 300));
     buttons(
         &mut app,
         &[
-            ArrowDown, ArrowLeft, ArrowDown, ArrowRight, ArrowDown, Enter, Escape,
+            ArrowDown, ArrowLeft, ArrowDown, ArrowRight, ArrowDown, Enter, ArrowDown, ArrowLeft,
+            Escape,
         ],
     );
     let expected = Options {
@@ -47,6 +48,7 @@ fn all_four_settings_are_live_and_persistent(home: TempDir) {
         },
         reduced: true,
         flashes: false,
+        music: false,
     };
     assert_eq!(
         app.profile.options, expected,

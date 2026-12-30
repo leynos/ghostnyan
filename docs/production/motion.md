@@ -81,6 +81,67 @@ link page has three rows for ascent, descent and rungs. Compare the last rung
 with the next stride. An isolated ladder loop cannot reveal a boot passing
 through a gallery edge.
 
+## Cross a threshold
+
+![Indigo approaches, opens, crosses and closes the flat door](threshold.jpg)
+
+*Indigo enters the flat. The silhouette behind the wall gives way to the
+ordinary sprite where the opening reveals the corridor.*
+
+To see both directions, use the following trace from the project root. The
+first confirmation includes three approach steps. The return is a single 8
+action point step. These are absolute world coordinates.
+
+```sh
+cargo run --release --example tenement -- city-check 1 0 <<'ORDERS'
+30 4 z
+10 8,5,0 click
+75 ok
+10 7,5,0 click
+66 ok
+ORDERS
+```
+
+Run the same trace with `city-film` to inspect the frames. Check the reach,
+turn of the leaf, planted boot and latch in that order. A 30 Hz take uses 12
+ticks to open, eight to cross and 12 to close. Keep a copy of the colour and
+depth behind each displaced column. Restore both before drawing another pose or
+changing the floor. A skip must close the leaf too.
+
+Use short, dry contacts. The two Audiogen door recordings have a separate
+channel so the next heel does not cut off the latch. The quieter catch opens
+the door. The heavier clunk closes it. Trim the leading silence, filter low
+rumble and fade the release before exporting 24 kHz mono waveforms. Alternate
+two slightly different pitches of the stair tread nine ticks apart. Ladder
+rungs use a separate metallic contact every eleven ticks. Listen on descent as
+well as ascent and compare with the eight-tick street gait.
+
+## Loop the score
+
+For *Rent Strike*, the original Audiogen take was a 96-second instrumental,
+with a muted bass and electric piano at 84 beats per minute. Ask for a steady
+pulse and room for the radio. Listen for a repeatable hit before choosing a
+loop length. Count 32 bars of four beats at 48 kHz, rounding once at the end to
+4,388,571 stereo frames. Crossfade the two matching snare releases between 2.83
+and 3.25 seconds and the same interval one lap later. Use a raised cosine for
+one take and its complement for the other. Put the join at the end of the loop
+and start immediately after the overlap.
+
+Export a stereo MP3 at 192 kbit/s with a Xing header. Check the decoded sample
+count using the actual game decoder. A player that adds encoder padding can
+sound fine on the first lap. Run the test below, then listen across the join.
+
+```sh
+cargo test --locked --lib music_returns_to_the_first_sample_after_32_bars
+```
+
+Deploy with **Voice** and **Music** enabled. The score fades in over 400 ms at
+a gain of 0.16. Listen to the first radio line against the beat. Pause and
+resume, mute with **M**, then turn just the music off in **Options**. Give a
+cover order to check the voice channel. Confirm that the footfalls remain
+audible. This loop has no tactical triggers. The film editor supplies its own
+score to the silent frame stream.
+
 ## Film an actual order
 
 The first expanded operation has a
@@ -89,7 +150,9 @@ number on each line is the number of 30 Hz ticks to show after the inputs. A
 coordinate sets the pointer, `click` previews, `ok` confirms or explicitly
 skips active playback, and `end` ends a phase. Use `home`, `up`, `down` or the
 corresponding letter and number keys for the camera and orders. `off` clears
-the pointer.
+the pointer. Use `t` to open the compass, `left` or `right` to preview,
+`cancel` to dismiss or `ok` to commit. Use `aim` for a right-click and `u` at a
+landing to preview the crossing.
 
 ```sh
 cargo build --release --locked --example tenement
@@ -110,6 +173,33 @@ clips and clips longer than 5,400 ticks or 16 KiB of input. They replay the
 decisions before reporting success. Discard partial output if either programme
 fails. Footfalls and impacts are recorded against the frame on which they
 occur, including turns spent lining up a shot.
+
+Try these shorter checks before filming a whole operation. The first cancels
+one turn, commits two opposite steps and changes aim. Onyx ends facing east
+with 98 AP. The second sends Indigo up and down the hospital stairs.
+
+```sh
+"$game" city-check 1 0 <<'ORDERS'
+10 t left cancel
+22 t right ok
+18 t left ok
+30 4 home aim
+ORDERS
+"$game" city-check 10 0 <<'ORDERS'
+10 4 home
+135 6,0,1 click ok
+95 6,5,0 click ok
+ORDERS
+```
+
+Run the hospital take through `city-film` as well. In this 240-frame cut,
+inspect zero-based frames 100 and 101 going up, then 159 and 160 coming down.
+The ten-tick dissolve belongs at the top of the flight. Watch the silhouette
+against the near rail and the bed behind the landing. Moving the bed two
+squares cleared the actor's head. The
+[crossing test](../../examples/tenement/play/motion/crossing_tests.rs) counts
+opaque body pixels separately from the translucent outline. A successful
+navigation replay alone would have missed the obstruction.
 
 ## Edit Still Here
 

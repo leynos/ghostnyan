@@ -140,7 +140,7 @@ fn present(command: Option<&str>, mut args: impl ExactSizeIterator<Item = String
             return Ok(());
         }
         Some("demo") => Presentation::Demo(tour::Tour::load()?),
-        name => Presentation::Single(layout(name.unwrap_or("tenement"))?),
+        name => Presentation::Single(Box::new(layout(name.unwrap_or("tenement"))?)),
     };
     if let Some(path) = args.next() {
         let tick = args.next().map_or(Ok(0), |value| value.parse())?;

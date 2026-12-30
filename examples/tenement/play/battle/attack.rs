@@ -43,6 +43,17 @@ impl Weapon {
 }
 
 impl Aim {
+    /// Cycle from body shots to equipment and back, e.g. aimed fire precedes rifle targeting.
+    pub const fn next(self) -> Self {
+        match self {
+            Self::Snap => Self::Aimed,
+            Self::Aimed => Self::Rifle,
+            Self::Rifle => Self::Drive,
+            Self::Drive => Self::Sensor,
+            Self::Sensor => Self::Snap,
+        }
+    }
+
     /// Select a damage pool. Equipment never spills damage into health.
     pub const fn pool(self, unit: &mut Unit) -> &mut i32 {
         match self {
@@ -110,7 +121,9 @@ impl Battle {
     /// Check the attack family's reach and line of sight.
     fn geometry_denial(&self, actor: Unit, enemy: Unit) -> Option<Rejection> {
         let contact = self.output == Weapon::Baton;
-        let is_adjacent = actor.pos.planar(enemy.pos) == 1 && actor.pos.2 == enemy.pos.2;
+        let is_adjacent = actor.pos.planar(enemy.pos) == 1
+            && actor.pos.2 == enemy.pos.2
+            && self.map.board.sight(actor.pos, enemy.pos);
         if contact && !is_adjacent {
             return Some(Rejection::Reach);
         }

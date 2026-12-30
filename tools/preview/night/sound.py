@@ -171,7 +171,17 @@ def field_radio(log):
     """Place the retimed first-floor shot, steps, ladder and printed cuts."""
     from .edit import REEL, markers
 
-    volumes = {"shot": 1.55, "boot": 1.78, "heel": 1.54, "metal": 2.4, "rung": 1.8}
+    volumes = {
+        "shot": 1.55,
+        "boot": 1.78,
+        "heel": 1.54,
+        "metal": 2.4,
+        "rung": 1.8,
+        "tread": 1.62,
+        "riser": 1.7,
+        "open": 1.6,
+        "close": 1.25,
+    }
     for frame, effect in markers(REEL, log):
         if effect in volumes:
             yield Cue(frame, FX / f"{effect}.wav", volumes[effect])

@@ -102,6 +102,10 @@ impl Press {
                 "Show weapon flashes, impacts and sparks.",
                 "Turn off to skip the warning on future launches.",
             ],
+            4 => [
+                "Play Rent Strike during operations.",
+                "Voices and sound effects have their own mix.",
+            ],
             _ => [
                 "Changes take effect immediately.",
                 "Return to the previous screen.",

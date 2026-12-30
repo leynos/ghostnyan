@@ -1,5 +1,5 @@
 //! Plain simulation commands, effects and unit values.
-use super::{Pos, Route};
+use super::{Bearing, Pos, Route, Turn};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(in crate::play) enum Side {
     Crew,
@@ -8,6 +8,7 @@ pub(in crate::play) enum Side {
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(in crate::play) struct Unit {
     pub pos: Pos,
+    pub bearing: Bearing,
     pub hp: i32,
     pub heat: i32,
     pub ap: i32,
@@ -52,6 +53,7 @@ pub(in crate::play) enum Rejection {
     Ended,
     Actor,
     Blocked,
+    Landing,
     Ap,
     Hot,
     Empty,
@@ -88,6 +90,7 @@ pub(in crate::play) enum Notice {
     Strike,
     Swing,
     Moved(i32),
+    Turned(Turn),
     Use(Utility),
     Denied(Rejection),
     Fire {

@@ -69,7 +69,7 @@ pub(super) fn anchor(key: &str, w: i64, h: i64) -> Option<(i64, i64)> {
         "a" => (-56, -304),
         "n" => (0, -344),
         "b" => (-80, -160),
-        "w" => (left, -220),
+        "w" | "door" | "cut" | "breach" => (left, -220),
         "r" => (left, -h),
         "e" => (left, -28),
         "d" | "i" => (-half, -h.midpoint(0)),

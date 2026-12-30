@@ -82,7 +82,8 @@ impl Branch {
         game.battle = b;
         game.lens = Lens::Close;
         game.look(centre)?;
-        game.playback.schedule(events, false);
+        game.playback
+            .schedule(events, &game.battle.map.board.partitions, false);
         Ok((game, result))
     }
 

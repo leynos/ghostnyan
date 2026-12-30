@@ -32,7 +32,12 @@ struct OptionsWire {
     dialogue: Dialogue,
     reduced: bool,
     flashes: bool,
+    #[serde(default = "music_on")]
+    music: bool,
 }
+
+/// Version-one saves predate the score toggle.
+fn music_on() -> bool { Options::default().music }
 
 #[derive(Serialize, Deserialize)]
 #[serde(transparent)]

@@ -23,6 +23,15 @@ enum Hit {
 }
 
 impl Campaign {
+    /// Only a live sortie can receive battlefield gestures, e.g. a map drag.
+    pub(crate) fn live_mut(&mut self) -> Option<&mut super::Game> {
+        if let Screen::Sortie(game, Field::Live) = &mut self.screen {
+            Some(game)
+        } else {
+            None
+        }
+    }
+
     /// A quit or Escape at the warning or title exits the application.
     pub(crate) fn key(&mut self, key: &Key) -> Result<bool> {
         match &self.screen {
@@ -53,6 +62,12 @@ impl Campaign {
 
     /// A pause consumes no game command, including during a climb.
     fn order(&mut self, key: &Key) -> Result<bool> {
+        if let Some(game) = self.live_mut()
+            && game.capturing()
+        {
+            game.key(key)?;
+            return Ok(false);
+        }
         match key {
             Key::Named(NamedKey::Escape) => self.panel(Field::Paused, 0),
             Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight) => (),
@@ -193,7 +208,11 @@ impl Campaign {
             Action::Start => self.brief(self.profile.progress.next().unwrap_or(1))?,
             Action::Archive => self.archive(),
             Action::Options => self.options(),
-            Action::Voice | Action::Subtitles | Action::Reduced | Action::Flashes => {
+            Action::Voice
+            | Action::Subtitles
+            | Action::Reduced
+            | Action::Flashes
+            | Action::Music => {
                 self.configure(action.change(self.profile.options, None))?;
             }
             _ => self.sortie(action)?,

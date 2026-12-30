@@ -243,7 +243,19 @@ def floor_plan(cells):
     im = Image.new("RGB", (1560, 1160), INK)
     draw = ImageDraw.Draw(im)
     for k, x, y, _, *_ in cells:
-        floor_plan_cell(draw, k, (780 + x * 50, 580 + y * 50))
+        a, b = 780 + x * 50, 580 + y * 50
+        if k.startswith(("door-", "wall-")):
+            x0, y0 = a - 25, b - 25
+            dx, dy = (0, 1) if k.endswith("-x") else (1, 0)
+            draw.line((x0, y0, x0 + 50 * dx, y0 + 50 * dy), fill=WHITE, width=5)
+            if k.startswith("door-"):
+                draw.line(
+                    (x0 + 6 * dx, y0 + 6 * dy, x0 + 44 * dx, y0 + 44 * dy),
+                    fill=GOLD,
+                    width=8,
+                )
+        else:
+            floor_plan_cell(draw, k, (a,b))
     return im
 
 
@@ -308,29 +320,40 @@ def terrain(cells):
     ]
 
 
+def _deck_summary(im, meta, cells):
+    """Keep terrain and projected markers tied to one exported floor."""
+    return {
+        "tiles": meta["tiles"],
+        "terrain": terrain(cells),
+        "edges": [
+            (k, x, y) for k, x, y, *_ in cells if k.startswith(("wall-", "door-"))
+        ],
+        "width": im.width,
+        "height": im.height,
+        "pins": [(k, u, v) for k, _, _, _, u, v in cells if k in KEYS],
+    }
+
+
+def _export_deck(game, out, mission, level):
+    """Validate and write both projections for one named floor."""
+    im, meta, cells = read(game, mission, floor=level)
+    if not cells or any(c[3] != level for c in cells):
+        raise ValueError(f"Invalid section {mission}/{level}")
+    key = f"{mission:02}-{level}"
+    width = 2176
+    height = round(im.height * width / im.width)
+    im.resize((width, height), Image.Resampling.LANCZOS).save(
+        out / f"{key}-iso.webp", quality=83, method=4
+    )
+    floor_plan(cells).save(out / f"{key}-plan.png")
+    return meta, _deck_summary(im, meta, cells)
+
+
 def city(game, out, mission):
     """Export one stage with a switchable floor index for the operations atlas."""
-    decks = []
-    for level in range(3):
-        im, meta, cells = read(game, mission, floor=level)
-        if not cells or any(c[3] != level for c in cells):
-            raise ValueError(f"Invalid section {mission}/{level}")
-        key = f"{mission:02}-{level}"
-        width = 2176
-        height = round(im.height * width / im.width)
-        im.resize((width, height), Image.Resampling.LANCZOS).save(
-            out / f"{key}-iso.webp", quality=83, method=4
-        )
-        floor_plan(cells).save(out / f"{key}-plan.png")
-        decks.append(
-            {
-                "tiles": meta["tiles"],
-                "terrain": terrain(cells),
-                "width": im.width,
-                "height": im.height,
-                "pins": [(k, u, v) for k, _, _, _, u, v in cells if k in KEYS],
-            }
-        )
+    sections = [_export_deck(game, out, mission, level) for level in range(3)]
+    meta = sections[-1][0]
+    decks = [deck for _, deck in sections]
     meta.update(seed=0, tiles=sum(d["tiles"] for d in decks), decks=decks)
     return meta
 

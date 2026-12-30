@@ -6,46 +6,13 @@ mod studio;
 use std::collections::VecDeque;
 
 use super::{
-    battle::{Action, Event, Notice, Sight},
-    board::Pos,
+    battle::{Action, Bearing, Event, Notice, Sight, Turn},
+    board::{Partitions, Pos, Side},
 };
 
 pub(super) type Point = (i32, i32);
-
-/// Clockwise from screen east. The ground axes project south-east and south-west.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) struct Bearing(u32);
-
-impl Bearing {
-    /// Round to the closest of eight compass points on the *ground* plane.
-    fn towards(start: Pos, end: Pos) -> Self {
-        let (dx, dy) = (end.0 - start.0, end.1 - start.1);
-        let (x, y) = (dx - dy, dx + dy);
-        let sector = |a: i32, b: i32| {
-            if a.abs() * 1000 < b.abs() * 414 {
-                0
-            } else {
-                a.signum()
-            }
-        };
-        Self(match (sector(x, y), sector(y, x)) {
-            (1, 1) => 1,
-            (0, 1) => 2,
-            (-1, 1) => 3,
-            (-1, 0) => 4,
-            (-1, -1) => 5,
-            (0, -1) => 6,
-            (1, -1) => 7,
-            _ => 0,
-        })
-    }
-
-    /// Turn by one octant, taking the short way across east.
-    const fn step(self, target: Self) -> Self {
-        let delta = (target.0 + 8 - self.0).rem_euclid(8);
-        Self((self.0 + if delta <= 4 { 1 } else { 7 }).rem_euclid(8))
-    }
-}
+/// A deck needs this many ticks to dissolve, e.g. at the top of a flight.
+pub(super) const FLOOR_FADE: i32 = 10;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Clip {
@@ -102,6 +69,7 @@ pub(super) enum Accent {
 pub(super) struct Frame {
     pub sight: Sight,
     pub poses: [Option<Pose>; 7],
+    pub opening: Option<(Side, u8)>,
     pub travelling: Option<(usize, i32)>,
     pub accent: Option<(Accent, i32)>,
     pub sound: &'static str,
@@ -129,25 +97,15 @@ impl Frame {
 }
 
 /// The input side can finish immediately without rewinding a movement or rerolling a hit.
+#[derive(Default)]
 pub(super) struct Playback {
-    bearings: [Bearing; 7],
     pending: VecDeque<Frame>,
     pub current: Option<Frame>,
 }
 
-impl Default for Playback {
-    fn default() -> Self {
-        Self {
-            bearings: [0, 7, 1, 5, 3, 3, 2].map(Bearing),
-            pending: VecDeque::new(),
-            current: None,
-        }
-    }
-}
-
-impl Playback {
-    /// Hold the last facing between commands, e.g. after backing down a ladder.
-    pub fn rest(&self, sight: &Sight) -> Frame {
+impl Frame {
+    /// Take the committed facing from the observation, e.g. after skipping a climb.
+    pub fn rest(sight: &Sight) -> Self {
         let poses = std::array::from_fn(|i| {
             let u = sight.unit(i)?;
             let (clip, image) = match i {
@@ -158,27 +116,37 @@ impl Playback {
             Some(Pose {
                 foot: u.pos.into(),
                 clip,
-                facing: *self.bearings.get(i)?,
+                facing: u.bearing,
                 image,
                 alpha: 255,
             })
         });
-        Frame {
+        Self {
             sight: *sight,
             poses,
+            opening: None,
             travelling: None,
             accent: None,
             sound: "",
         }
     }
+}
 
+impl Playback {
     /// Schedule one validated command, e.g. the walk, pickup and sound in order.
-    pub fn schedule(&mut self, events: Vec<Event>, reduced: bool) {
+    pub fn schedule(&mut self, events: Vec<Event>, partitions: &Partitions, reduced: bool) {
         for Event { sight, action } in events {
             match action {
-                Action::Walk(i, path) => self.walk(sight, i, &path),
-                Action::Route(i, path, sights) => self.walk_observed(i, &path, &sights),
+                Action::Walk(i, path) => {
+                    self.walk(stride::Walker { sight, slot: i }, &path, partitions);
+                }
+                Action::Route(i, path, sights) => {
+                    self.walk_observed(i, (&path, &sights), partitions);
+                }
                 Action::Attack(exchange) => self.attack(&sight, exchange),
+                Action::Handle(i, Notice::Turned(turn)) => {
+                    self.pivot(sight, i, turn);
+                }
                 Action::Handle(i, notice) => self.task(&sight, i, notice),
                 Action::Contact(i, entering) => self.contact(&sight, i, entering),
                 Action::Report(i) => self.radio(&sight, i),
@@ -215,18 +183,40 @@ impl Playback {
         self.current.map(|f| f.sound).filter(|s| !s.is_empty())
     }
 
-    fn turn(&mut self, sight: &Sight, i: usize, target: Bearing) {
-        while let Some(&now) = self.bearings.get(i) {
-            if now == target {
-                break;
+    /// Align movement and weapon poses on the short arc, one frame per octant.
+    fn align(&mut self, sight: &mut Sight, slot: usize, target: Bearing) {
+        if let Some(unit) = sight.unit(slot) {
+            let change = unit.bearing.towards_bearing(target);
+            for _ in 0..change.cost() {
+                self.pending.push_back(Frame::rest(sight));
+                turn_step(sight, slot, change);
             }
-            self.pending.push_back(self.rest(sight));
-            if let Some(angle) = self.bearings.get_mut(i) {
-                *angle = now.step(target);
+        }
+    }
+
+    /// A deliberate pivot holds each pose long enough to see the chosen arc.
+    fn pivot(&mut self, mut sight: Sight, slot: usize, change: Turn) {
+        for tick in 0..change.cost() {
+            let mut before = Frame::rest(&sight);
+            if tick.rem_euclid(2) == 0 {
+                before.sound = "heel";
             }
+            self.pending.push_back(before);
+            turn_step(&mut sight, slot, change);
+            let after = Frame::rest(&sight);
+            self.pending.extend([after; 3]);
         }
     }
 }
 
+/// Rotate the local observation without touching the resolved battle.
+fn turn_step(sight: &mut Sight, slot: usize, change: Turn) {
+    if let Some(Some(unit)) = sight.units.get_mut(slot) {
+        unit.bearing = Turn::default().advance(change.spin()).apply(unit.bearing);
+    }
+}
+
+#[cfg(test)]
+mod crossing_tests;
 #[cfg(test)]
 mod tests;

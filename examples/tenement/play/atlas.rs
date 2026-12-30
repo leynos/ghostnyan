@@ -5,7 +5,7 @@ use image::ImageEncoder;
 
 use super::{
     battle::{Battle, Side},
-    board::{Cells, LinkKind, Pos},
+    board::{Cells, LinkKind, Partition, Pos},
     district::{District, EXIT, SWITCH},
 };
 use crate::Result;
@@ -57,11 +57,29 @@ fn units(text: &mut String, b: &Battle, floor: Option<i32>) -> Result<()> {
     Ok(())
 }
 
+/// Publish only sides touching a walking surface on the requested level.
+fn boundaries(text: &mut String, map: &District, floor: Option<i32>) -> Result<()> {
+    for (side, kind) in map.board.partitions.iter() {
+        if !map.board.floor.contains(&side.front) && !map.board.floor.contains(&side.back) {
+            continue;
+        }
+        let line = match (kind, side.back.0 != side.front.0) {
+            (Partition::Door, true) => "door-x",
+            (Partition::Door, false) => "door-y",
+            (Partition::Wall, true) => "wall-x",
+            (Partition::Wall, false) => "wall-y",
+        };
+        cell(text, line, side.front, floor)?;
+    }
+    Ok(())
+}
+
 fn describe(b: &Battle, floor: Option<i32>) -> Result<String> {
     let map = &b.map;
     let mut text = format!("{}|{}|{}\n", map.name, map.area, map.item);
     cells(&mut text, "floor", &map.board.floor, floor)?;
     cells(&mut text, "blocked", &map.board.cover, floor)?;
+    boundaries(&mut text, map, floor)?;
     links(&mut text, b, floor)?;
     cells(&mut text, "resident", &b.rescues, floor)?;
     for (kind, p) in [("exit", EXIT), ("power", SWITCH), ("cache", map.cache)] {

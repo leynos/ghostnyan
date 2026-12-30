@@ -200,11 +200,12 @@ fn preview(im: &mut RgbaImage, g: &Game) -> String {
     };
     let prefix = confirmation(g);
     match order {
-        Order::Select(i) => format!("Select {}", NAMES.get(*i).unwrap_or(&"")),
+        Order::Select(i) => selection_hint(g, *p, *i),
         Order::Denied(reason) => reason.text().into(),
         Order::Walk(route) => {
-            let ap = b.unit(b.selected).map_or(0, |u| u.ap - route.ap);
-            format!("{prefix}   MOVE   -{} AP    /   {ap} LEFT", route.ap)
+            let opening = b.map.board.partitions.opening_cost(&route.steps);
+            let remaining = b.unit(b.selected).map_or(0, |u| u.ap - route.ap);
+            move_hint(prefix, route.ap, opening, remaining)
         }
         Order::Shoot {
             target: i,
@@ -262,5 +263,25 @@ impl Hud {
             None => "On watch",
         };
         format!("{note}    /    ENTER  SKIP")
+    }
+}
+
+/// Distinguish a landing sign from a turn on the same square.
+fn selection_hint(game: &Game, p: crate::play::Pos, slot: usize) -> String {
+    match slot {
+        i if i == game.battle.selected && game.battle.map.board.links.contains_key(&p) => {
+            "CLICK SIGN TO CLIMB  /  BODY TO TURN".into()
+        }
+        i if i == game.battle.selected => "CLICK  TURN IN PLACE  /  1 AP PER 45 DEG".into(),
+        i => format!("Select {}", NAMES.get(i).unwrap_or(&"")),
+    }
+}
+
+/// Show the opening surcharge only for a route through a closed door.
+fn move_hint(prefix: &str, cost: i32, opening: i32, remaining: i32) -> String {
+    if opening == 0 {
+        format!("{prefix}   MOVE   -{cost} AP    /   {remaining} LEFT")
+    } else {
+        format!("{prefix}  -{cost} AP INCL DOOR {opening} / {remaining} LEFT")
     }
 }

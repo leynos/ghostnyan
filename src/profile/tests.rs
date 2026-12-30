@@ -259,7 +259,8 @@ fn campaign_version_one_contract() {
           "subtitles": true
         },
         "reduced": false,
-        "flashes": true
+        "flashes": true,
+        "music": true
       }
     }
     "#);
@@ -321,5 +322,45 @@ fn campaign_keeps_unreadable_preferences_separate_from_wins() {
         root.read("options.json").expect("read protected options"),
         broken,
         "the invalid preference file must survive"
+    );
+}
+
+#[test]
+fn existing_profiles_keep_choices_when_music_is_added() {
+    let root = TempDir::new(ambient_authority()).expect("isolated profile directory");
+    root.write(
+        "options.json",
+        concat!(
+            r#"{"version":1,"value":{"dialogue":{"voice":false,"subtitles":true},"#,
+            r#""reduced":true,"flashes":false}}"#
+        ),
+    )
+    .expect("previous four-choice profile");
+    let mut profile = reopen(&root);
+    let prefs = profile.options;
+    assert!(
+        prefs.music,
+        "old saves get the same score as a fresh install"
+    );
+    assert!(
+        !prefs.flashes && prefs.reduced && !prefs.dialogue.voice,
+        "retain every opt-out"
+    );
+    assert_eq!(
+        profile.issues(),
+        SaveIssues::default(),
+        "a supported old profile loads normally"
+    );
+    assert_eq!(
+        profile.configure(Options {
+            music: false,
+            ..prefs
+        }),
+        SaveOutcome::Saved,
+        "write music choice"
+    );
+    assert!(
+        !reopen(&root).options.music,
+        "the player can silence only music"
     );
 }

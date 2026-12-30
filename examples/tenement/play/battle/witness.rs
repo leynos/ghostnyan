@@ -123,7 +123,11 @@ impl Battle {
         if let Some(sight) = before
             && matches!(
                 event,
-                Notice::Use(_) | Notice::Offline | Notice::Pickup | Notice::Rescue
+                Notice::Use(_)
+                    | Notice::Turned(_)
+                    | Notice::Offline
+                    | Notice::Pickup
+                    | Notice::Rescue
             )
         {
             self.publish(sight, Action::Handle(sight.selected, event));

@@ -51,7 +51,8 @@ it. The log reports changes across the acting slot's decision, including
 arbitration. The player sees the transmission if the sender is visible. The
 diagnostic trace includes privileged information such as the recipient.
 
-Read the last [feature scenario](../examples/tenement/play/extraction.feature)
+Read
+[Disarm a shield without breaking the radio](../examples/tenement/play/extraction.feature)
 beside the [step definitions](../examples/tenement/play/battle/tests.rs). The
 Bevy harness starts with a real shot. It checks that only the weapon breaks,
 that the shield still sees the squad and that the loader acquires a previously

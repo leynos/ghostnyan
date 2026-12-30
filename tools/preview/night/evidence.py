@@ -36,10 +36,10 @@ def contact(history, frames, orders):
 
 
 CLIPS = {
-    FIRST: contact(FIRST, 23, 19),
-    SECOND: contact(SECOND, 23, 32),
-    THIRD: contact(THIRD, 36, 46),
-    ALTERNATE: contact(ALTERNATE, 56, 50),
+    FIRST: contact(FIRST, 23, 20),
+    SECOND: contact(SECOND, 23, 33),
+    THIRD: contact(THIRD, 36, 47),
+    ALTERNATE: contact(ALTERNATE, 56, 51),
 }
 
 
@@ -47,6 +47,18 @@ def require(condition, detail):
     """Stop before recording a result which no longer matches the narration."""
     if not condition:
         raise ValueError(f"revise the cut and voice track for {detail}")
+
+
+def shield_scenario(feature):
+    """Extract the filmed case by name, wherever it appears in the feature."""
+    title = "Disarm a shield without breaking the radio"
+    matches = [
+        case.strip()
+        for case in feature.split("Scenario:")[1:]
+        if case.strip().partition("\n")[0] == title
+    ]
+    require(len(matches) == 1, "shield scenario")
+    return matches[0]
 
 
 def checks(work):
@@ -66,8 +78,7 @@ def checks(work):
     with (work / "behaviour.log").open("wb") as report:
         run(cmd, cwd=ROOT, stdout=report, check=True, timeout=900)
     verify_checks((work / "behaviour.log").read_text())
-    last = FEATURE.read_text().rsplit("Scenario:", 1)[-1]
-    (work / "shield.feature").write_text(last)
+    (work / "shield.feature").write_text(shield_scenario(FEATURE.read_text()))
 
 
 def verify_checks(output):
@@ -217,7 +228,11 @@ def _check_shield_record(work):
 
 def _shield_steps(work):
     """Return the checked Bevy scenario steps for the case plate."""
-    lines = (work / "shield.feature").read_text().strip().splitlines()[1:]
+    recorded = (work / "shield.feature").read_text().strip()
+    require(
+        recorded == shield_scenario(FEATURE.read_text()), "recorded shield scenario"
+    )
+    lines = recorded.splitlines()[1:]
     steps = [line.strip().split(" ", 1) for line in lines]
     require([s[0] for s in steps] == ["Given", "When", "Then", "And"], "scenario")
     return steps
