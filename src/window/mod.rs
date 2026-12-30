@@ -322,17 +322,49 @@ pub(crate) fn show(scene: Presentation) -> Result<()> {
     };
     let mut desktop = EventLoop::builder();
     #[cfg(target_os = "linux")]
-    if wayland::wslg_prefers_x11(
+    select_backend(
+        &mut desktop,
         |key| mockable::Env::string(&mockable::DefaultEnv, key),
         wayland::standard_wslg_socket,
-    ) {
-        use winit::platform::x11::EventLoopBuilderExtX11;
-
-        desktop.with_x11();
-    }
+    );
     desktop.build()?.run_app(&mut viewer)?;
     viewer.error.map_or(Ok(()), Err)
 }
 
 #[cfg(test)]
 mod mouse_tests;
+
+/// Apply the socket policy to the builder that will own the window.
+#[cfg(target_os = "linux")]
+fn select_backend(
+    desktop: &mut winit::event_loop::EventLoopBuilder<()>,
+    read: impl Fn(&str) -> Option<String>,
+    is_standard: impl Fn(&std::path::Path) -> bool,
+) {
+    use winit::platform::x11::EventLoopBuilderExtX11;
+
+    if wayland::wslg_prefers_x11(read, is_standard) {
+        desktop.with_x11();
+    }
+}
+
+#[cfg(all(test, target_os = "linux"))]
+#[test]
+#[ignore = "requires the private X server from make test-campaign-window"]
+fn forced_x11_builds_with_an_unreachable_wayland_display() {
+    use winit::platform::x11::{EventLoopBuilderExtX11, EventLoopExtX11};
+
+    let mut desktop = EventLoop::builder();
+    desktop.with_any_thread(true);
+    select_backend(
+        &mut desktop,
+        |key| match key {
+            "DISPLAY" | "WSL_DISTRO_NAME" => Some("fixture".into()),
+            "WAYLAND_DISPLAY" => Some("/nonexistent/wayland-0".into()),
+            _ => None,
+        },
+        |socket| socket == std::path::Path::new("/nonexistent/wayland-0"),
+    );
+    let events = desktop.build().expect("connect to private X server");
+    assert!(events.is_x11(), "the selected backend must actually be X11");
+}

@@ -112,6 +112,9 @@ clean: ## Remove build artefacts
 	rm -f .typos-oxendict-base.json .typos-oxendict-base.toml
 
 test-campaign-window: build ## Exercise persistence across two Linux game windows under Xvfb
+	env -u WAYLAND_SOCKET WAYLAND_DISPLAY=/nonexistent/wayland-0 \
+	    RUSTFLAGS="$(DEV_RUST_FLAGS)" xvfb-run -a $(CARGO) test --offline --lib \
+	    window::forced_x11_builds_with_an_unreachable_wayland_display -- --ignored --exact
 	bash tests/campaign-window.sh
 
 test: check-build-tools

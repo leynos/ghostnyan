@@ -14,6 +14,20 @@ fn clipped(start: i32, span: u32, available: u32) -> (u32, u32, u32) {
     (source, target, (span - target).min(available - source))
 }
 
+/// Copy an interior view by rows. Every byte comes from the scene, including alpha.
+fn interior(base: &RgbaImage, (x, y): (u32, u32), (w, h): (u32, u32)) -> Result<RgbaImage> {
+    let stride = usize::try_from(base.width())? * 4;
+    let left = usize::try_from(x)? * 4;
+    let columns = left..left + usize::try_from(w)? * 4;
+    let rows = usize::try_from(h)?;
+    let mut bytes = Vec::with_capacity(rows * columns.len());
+    let source = base.as_raw().chunks_exact(stride).skip(usize::try_from(y)?);
+    for row in source.take(rows) {
+        bytes.extend_from_slice(row.get(columns.clone()).ok_or("invalid viewport columns")?);
+    }
+    RgbaImage::from_raw(w, h, bytes).ok_or_else(|| "invalid viewport rows".into())
+}
+
 impl Scene {
     /// Synchronize colour and depth, e.g. for several held doors and one moving leaf.
     pub(crate) fn doorway(&mut self, active: impl IntoIterator<Item = crate::district::Opening>) {
@@ -31,14 +45,15 @@ impl Scene {
     ) -> Result<RgbaImage> {
         let (x, left, w) = clipped(offset.0, size.0, self.base.width());
         let (y, top, h) = clipped(offset.1, size.1, self.base.height());
-        let mut out = if (w, h) == size {
-            RgbaImage::new(w, h)
+        let mut out = if (w, h) == size && w > 0 {
+            interior(&self.base, (x, y), size)?
         } else {
-            RgbaImage::from_pixel(size.0, size.1, Rgba([12, 13, 20, 255]))
+            let mut padded = RgbaImage::from_pixel(size.0, size.1, Rgba([12, 13, 20, 255]));
+            if w > 0 && h > 0 {
+                padded.copy_from(&*self.base.view(x, y, w, h), left, top)?;
+            }
+            padded
         };
-        if w > 0 && h > 0 {
-            out.copy_from(&*self.base.view(x, y, w, h), left, top)?;
-        }
         if let Some(motion) = &self.district {
             motion.draw_at(&mut out, ambient, offset);
         }
@@ -58,6 +73,8 @@ mod tests {
 
     #[rstest::rstest]
     #[case((120,29))]
+    #[case((0,0))]
+    #[case((456,290))]
     #[case((-19,-114))]
     #[case((1400,731))]
     #[case((1480,1000))]

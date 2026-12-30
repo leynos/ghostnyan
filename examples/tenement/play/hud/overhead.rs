@@ -118,7 +118,7 @@ fn ray(im: &mut RgbaImage, start: Launch, end: Point, (colour, phase): (Ink, i32
 
 fn target(im: &mut RgbaImage, g: &Game, point: Point) {
     let tick = phase(g);
-    let (x, y) = g.camera.window.project(g.feedback.focus.unwrap_or(point));
+    let (x, y) = g.camera.window.project(point);
     if let Some(actor) = g
         .battle
         .unit(g.battle.selected)
@@ -130,7 +130,7 @@ fn target(im: &mut RgbaImage, g: &Game, point: Point) {
         };
         ray(im, start, (x, y), (RED, tick));
     }
-    let radius = if g.confirm.is_some() { 35 } else { 41 };
+    let radius = if preview_is_pinned(g) { 35 } else { 41 };
     brackets(im, (x, y - 50), radius, RED);
     if tick == 74 {
         bar(im, (x + radius - 10, y - 52 - radius), (15, 2), PAPER);
@@ -219,7 +219,32 @@ fn effect(im: &mut RgbaImage, g: &Game, frame: &Frame) {
 }
 
 /// Give the next input for a previewed order.
-fn confirmation(g: &Game) -> &'static str { g.confirm.map_or("CLICK", |_| "ENTER") }
+fn confirmation(g: &Game) -> &'static str {
+    if preview_is_pinned(g) {
+        "ENTER"
+    } else {
+        "CLICK"
+    }
+}
+
+/// The pointer can preview a different destination without replacing Enter.
+fn preview_is_pinned(g: &Game) -> bool {
+    g.feedback
+        .preview
+        .as_ref()
+        .is_some_and(|(p, _)| g.confirm == Some(*p))
+}
+
+/// Mark the retained keyboard order separately from the live mouse preview.
+fn pin(im: &mut RgbaImage, g: &Game) {
+    let Some(p) = g.confirm.filter(|&p| g.visible(p) && !preview_is_pinned(g)) else {
+        return;
+    };
+    let (x, y) = g.screen(p);
+    diamond(im, (x, y), 18, GOLD);
+    bar(im, (x - 28, y + 10), (56, 22), DARK);
+    g.hud.fonts.text(im, ((x - 22, y + 11), 16, GOLD), "ENTER");
+}
 /// Draw a tracer only when both endpoints belong to currently visible bodies.
 fn fire_effect(
     im: &mut RgbaImage,
@@ -240,6 +265,22 @@ fn fire_effect(
         ray(im, source, project(target), (GOLD, tick));
     }
     impact(im, project(target), tick, hit);
+}
+
+/// Keep the quiet accessibility mark on a confirmed damaging hit.
+fn reduced_impact(im: &mut RgbaImage, g: &Game) {
+    if !g.feedback.reduced || !g.flashes() {
+        return;
+    }
+    let Some((point, then)) = g.feedback.impact else {
+        return;
+    };
+    let elapsed = g.last_tick.unwrap_or_default().saturating_sub(then);
+    if elapsed < 10 {
+        let (x, y) = g.screen(point);
+        let alpha = u8::try_from(255 - elapsed * 25).unwrap_or_default();
+        brackets(im, (x, y - 51), 36, tint(PAPER, alpha));
+    }
 }
 
 fn preview(im: &mut RgbaImage, g: &Game, frame: &Frame) -> String {
@@ -279,22 +320,6 @@ fn preview(im: &mut RgbaImage, g: &Game, frame: &Frame) -> String {
     }
 }
 
-/// Use the impact marker alone during reduced motion.
-fn reduced_impact(im: &mut RgbaImage, g: &Game) {
-    if !g.feedback.reduced || !g.flashes() {
-        return;
-    }
-    let Some((point, then)) = g.feedback.impact else {
-        return;
-    };
-    let elapsed = g.last_tick.unwrap_or_default().saturating_sub(then);
-    if elapsed < 10 {
-        let (x, y) = g.screen(point);
-        let alpha = u8::try_from(255 - elapsed * 25).unwrap_or_default();
-        brackets(im, (x, y - 51), 36, tint(PAPER, alpha));
-    }
-}
-
 impl Hud {
     /// Keep labels legible even through a muzzle flash.
     pub(super) fn overhead(im: &mut RgbaImage, g: &Game, frame: &Frame) -> String {
@@ -305,6 +330,7 @@ impl Hud {
         if g.playback.playing() {
             return Self::description(frame, g);
         }
+        pin(im, g);
         preview(im, g, frame)
     }
 
@@ -346,31 +372,5 @@ fn move_hint(prefix: &str, cost: i32, opening: i32, remaining: i32) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    //! A tracer can be shorter than its weapon when two silhouettes overlap.
-
-    use rstest::rstest;
-
-    use super::{GOLD, Launch, RgbaImage, ray};
-
-    #[rstest]
-    #[case(56, false)]
-    #[case(75, false)]
-    #[case(112, true)]
-    fn a_long_barrel_cannot_shoot_back_through_its_owner(
-        #[case] distance: i32,
-        #[case] visible: bool,
-    ) {
-        let weapon = Launch {
-            centre: (88, 142),
-            muzzle: Some((75, -91)),
-        };
-        let mut ink = RgbaImage::new(240, 190);
-        ray(&mut ink, weapon, (88 + distance, 142), (GOLD, 0));
-        assert_eq!(
-            ink.pixels().any(|p| p.0[3] > 0),
-            visible,
-            "at distance {distance}, the target must clear the muzzle before a tracer appears"
-        );
-    }
-}
+#[path = "tracer_tests.rs"]
+mod tests;

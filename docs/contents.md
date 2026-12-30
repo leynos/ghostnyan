@@ -63,6 +63,8 @@ to test changes.
 
 ## Tactical prototype
 
+- [Pointer response ExecPlan](execplans/pointer-response.md) covers the
+  targeting delay, display measurements and Longshore Lou's scale check.
 - [Operative menu ExecPlan](execplans/operative-menu.md) covers mouse
   controls, first visits to landings and the preview refresh.
 - [Explicit door orders](adrs/adr-0009-explicit-door-orders.md) explains

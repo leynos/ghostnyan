@@ -457,6 +457,13 @@ board owns standing room and cover. The renderer uses the rectangle's midpoint
 and the same depth calculation as furniture. See the
 [workshop](production/field-cast.md#stage-an-operation) for a worked example.
 
+The book's dimensions and the field registration can differ. Check the source
+against `SPANS` before applying the reviewed `FIELD_SPANS` overrides. Longshore
+Lou is the sole exception. In operation 27, `19=1,3,0` occupies columns 1 to 4
+and rows 3 to 5. Change a starting position in `tools/borough/deployment.py`
+and regenerate the sections with Voxel Forge if a new silhouette hides a unit.
+Check both camera views and the pilot records before accepting the change.
+
 `Person::field_form` selects a post's field drawing and its pivot. Use it when
 drawing, qualifying or picking an observed post; the combat model and printed
 portrait still use the persistent identity. Finch occupies a small steel memory
@@ -527,11 +534,10 @@ deployment button, tactical header and turn controls. If those move, check the
 captured page before adjusting the probe. Ordinary Rust tests need none of the
 display tools.
 
-The first launch advertises WSL and the private X11 display, without a Wayland
-socket. The second launch provides only X11. Both runs click the campaign and
-deployment buttons. The socket-identity unit test separately covers a custom
-compositor and a symlink to the WSLg socket. The private window driver never
-connects to the shared WSLg compositor.
+The window target first runs an isolated Linux event loop with an injected WSLg
+socket identity, a deliberately unreachable Wayland display and Xvfb. Only an
+actual X11 event loop passes. Both campaign launches then run on private X11. A
+separate unit test checks socket identity with a real symlink.
 
 Both launches isolate PulseAudio and PipeWire. The first gives ALSA a named
 pipe as its configuration file. The driver releases the sound device only after
@@ -1088,10 +1094,23 @@ It renders into an isolated child directory, then uses `ffprobe` to check both
 MP4 files for complete video, audio and subtitle streams at 56 and 43.2 seconds
 respectively. The output remains in scratch for visual review.
 
-The HUD owns transient feedback. Only the existing animation tick advances
-travel and cursor interpolation. Immediate redraws preserve the current sample.
-An accepted order discards unfinished effects and leaves committed state
-untouched. Changing a presentation option does not erase an active impact.
+The HUD owns transient feedback. A changed destination updates the centre
+square, route, price and firing marks on the next draw, even within a tick.
+Hover takes priority over a pinned order. Leaving the board restores the pinned
+preview. Only the decorative rim can lag, by up to 28 horizontal and 14
+vertical world pixels. It settles on the next tick. Reduced motion places it
+immediately. Repainting an unchanged sample advances neither movement nor route
+fading. An accepted order discards unfinished effects and leaves committed
+state untouched. Changing a presentation option does not erase an active impact.
+
+`hud::MAP_ROWS` is the common vertical extent for map sampling, header and
+footer boundaries, picking and the start of a camera drag. Keep the header and
+footer opaque outside that range. The scaler partitions the visible rows
+between three scoped workers, including the caller. It rounds each axis
+separately. At the 3:2 survey scale, adjacent output pixels share their middle
+source pixel. Compare with the scalar reference in `hud/scale.rs` before
+changing either sampling path. Run `cargo test --lib pointer` to exercise rapid
+changes of destination through the game framebuffer.
 
 ### Export full stages
 
@@ -1285,7 +1304,7 @@ level header `@district exposed` distributes rain across the camera,
 `@district dry` keeps it under shelter and the original `@district` retains the
 street strip on the left.
 
-`play/view.rs` owns the survey and close lenses. Project onto a native canvas
+`play/view/` owns the survey and close lenses. Project onto a native canvas
 first, including the ground markers. The survey lens reduces that canvas to two
 thirds of its width and height before adding the interface. The widest views
 use five ninths to fit both ascent labels under the masthead. Apply the inverse

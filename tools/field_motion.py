@@ -8,6 +8,7 @@
 import argparse
 import json
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 from cast_motion import firing, rungs
@@ -53,16 +54,25 @@ def paint(output, sheet, box, at):
     output.paste(tile, (at[0] - u, at[1] - v), tile)
 
 
-def row(proof, samples, geometry, label):
+@dataclass(frozen=True)
+class ProofRow:
+    """Ground line and column pitch for one inspection strip."""
+
+    width: int
+    height: int
+    label: str
+    below: int = 45
+
+
+def row(proof, index, samples, layout):
     """Mark the ground line and a common vertical so jumps stay visible at 1:1."""
-    index, width, height = geometry
     draw = ImageDraw.Draw(proof)
-    top = index * height
-    level = top + height - 45
+    top = index * layout.height
+    level = top + layout.height - layout.below
     draw.line([(0, level), (proof.width, level)], fill="#69757d")
-    draw.text((6, top + 4), label, fill="#f9cf73")
+    draw.text((6, top + 4), layout.label, fill="#f9cf73")
     for col, layers in enumerate(samples):
-        foot = col * width + width // 2
+        foot = col * layout.width + layout.width // 2
         draw.line([(foot, level - 4), (foot, level + 4)], fill="#53d9c2")
         for sheet, box in layers:
             paint(proof, sheet, box, (foot, level))
@@ -83,8 +93,16 @@ def action_proof(art, output, name):
         count = MOVES.get(clip, 12)
         sequence = action_frames(clip, count)
         samples = [[(sheet, strip[t])] for t in sequence]
-        row(page, samples, (i, 200, 200), f"{name}  /  {clip}")
+        row(page, i, samples, ProofRow(200, 200, f"{name}  /  {clip}"))
     page.save(output / f"{name}.png")
+
+
+def station_grid(boxes):
+    """Keep eight pixels around every registered pose and space above for type."""
+    half = max(196, max(max(u, w - u) + 8 for _, _, w, _, u, _ in boxes))
+    above = max(311, max(v + 22 for *_, v in boxes))
+    below = max(45, max(h - v + 8 for _, _, _, h, _, v in boxes))
+    return 2 * half, above + below, below
 
 
 def station_proof(art, output):
@@ -92,18 +110,15 @@ def station_proof(art, output):
     for book in BOOKS:
         sheet, cells = read(art, book)
         for name, seq in cells.items():
-            page = Image.new("RGB", (392 * 4, 356 * 3), "#4d5660")
+            width, height, below = station_grid([pads[name][0], *seq])
+            page = Image.new("RGB", (width * 4, height * 3), "#4d5660")
             for i in range(3):
                 samples = [
                     [(shadow, pads[name][0]), (sheet, box)]
                     for box in seq[i * 4 : i * 4 + 4]
                 ]
-                row(
-                    page,
-                    samples,
-                    (i, 392, 356),
-                    f"{book} {name}  /  {4 * i}…{4 * i + 3}",
-                )
+                label = f"{book} {name}  /  {4 * i}…{4 * i + 3}"
+                row(page, i, samples, ProofRow(width, height, label, below))
             page.save(output / f"post-{name}.png")
 
 

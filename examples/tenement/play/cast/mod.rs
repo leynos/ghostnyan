@@ -57,6 +57,14 @@ pub(super) struct Person {
 }
 
 impl Person {
+    /// Lou's extended berth is the only four-column site on the current boards.
+    fn fits_berth(&self) -> bool {
+        match self.id {
+            Id(19) => self.span == [4, 3],
+            _ => self.span.iter().all(|n| (1..=3).contains(n)),
+        }
+    }
+
     /// Cut the real playing piece, e.g. Bandstand retains the full aerial and all four legs.
     pub fn figure(&self) -> Result<SubImage<&'static RgbaImage>> {
         let [x, y, w, h] = self.frame;
@@ -130,7 +138,7 @@ impl Roster {
         if actor.id.0 != offset + 1 {
             return Err(invalid().into());
         }
-        if actor.span.iter().any(|n| !(1..=3).contains(n)) {
+        if !actor.fits_berth() {
             return Err(invalid().into());
         }
         if self.appearances(actor.id).next().is_none() {

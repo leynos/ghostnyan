@@ -336,7 +336,7 @@ impl Game {
             .sample()
             .unwrap_or_else(|| motion::Frame::rest(&self.battle.sight()));
         let target = (!self.playback.playing())
-            .then(|| self.confirm.or(self.hover))
+            .then(|| self.hover.or(self.confirm))
             .flatten();
         self.paint_doors(frame.opening);
         self.feedback.update(&self.battle, &frame, (target, tick));

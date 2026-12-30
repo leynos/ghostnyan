@@ -1,5 +1,6 @@
 //! Independently check the presentation path against accepted edges and observations.
 
+use image::GenericImageView;
 use rstest::rstest;
 
 use super::*;
@@ -13,6 +14,29 @@ use crate::{
 };
 
 fn opening() -> Result<Sight> { Ok(Battle::new(District::generate(1, 0)?)?.sight()) }
+
+#[rstest]
+fn lou_contact_lookup_centres_the_four_supports() {
+    let game = Game::city(27, 0, false).expect("Longshore operation");
+    let actor = crate::play::cast::roster()
+        .expect("registered cast")
+        .person(crate::play::cast::Id(19))
+        .expect("Longshore Lou");
+    let (shadow, (pivot_x, pivot_y)) = game.contact_art(actor).expect("contact crop");
+    let [source_x, source_y] = actor.pivot;
+    for (x, y) in [(38, 336), (145, 303), (207, 410), (303, 363)] {
+        let col = u32::try_from(pivot_x + x - source_x).expect("support in crop");
+        let row = u32::try_from(pivot_y + y - source_y).expect("support in crop");
+        assert!(
+            col < shadow.width() && row < shadow.height(),
+            "support {x},{y} is inside the contact crop"
+        );
+        assert!(
+            shadow.get_pixel(col, row).0[3] > 150,
+            "support {x},{y} retains its ground shadow"
+        );
+    }
+}
 
 #[rstest]
 #[case((1,-1),0)]

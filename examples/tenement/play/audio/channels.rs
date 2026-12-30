@@ -23,12 +23,16 @@ const RATE: NonZeroU32 = NonZeroU32::MIN.saturating_add(47_999);
 type Recording = Box<dyn Source + Send>;
 
 struct Heartbeat {
+    #[cfg(test)]
+    mixer_time: std::sync::OnceLock<Instant>,
     polled: Mutex<Instant>,
 }
 
 impl Heartbeat {
     const fn new(now: Instant) -> Self {
         Self {
+            #[cfg(test)]
+            mixer_time: std::sync::OnceLock::new(),
             polled: Mutex::new(now),
         }
     }
@@ -229,7 +233,18 @@ impl SlotSource {
 impl Iterator for SlotSource {
     type Item = f32;
 
-    fn next(&mut self) -> Option<Self::Item> { Some(self.next_at(Instant::now())) }
+    fn next(&mut self) -> Option<Self::Item> {
+        #[cfg(test)]
+        let now = self
+            .heartbeat
+            .mixer_time
+            .get()
+            .copied()
+            .unwrap_or_else(Instant::now);
+        #[cfg(not(test))]
+        let now = Instant::now();
+        Some(self.next_at(now))
+    }
 }
 
 impl Source for SlotSource {
@@ -303,11 +318,13 @@ impl Channels {
 
     pub(super) fn responsive(&self, now: Instant) -> bool { self.heartbeat.responsive(now) }
 
-    /// Exercise one mixer input at an injected time without waiting for hardware.
+    /// Freeze the registered sources at a later instant without polling them.
     #[cfg(test)]
-    pub(super) fn poll_at_for_test(&self, now: Instant) {
-        let mut source = SlotSource::new(Arc::clone(&self.effect), Arc::clone(&self.heartbeat));
-        let _sample = source.next_at(now);
+    pub(super) fn freeze_mixer_time(&self, now: Instant) {
+        self.heartbeat
+            .mixer_time
+            .set(now)
+            .expect("set the mixer clock once");
     }
 
     pub(super) fn clear(&self, now: Instant) {
