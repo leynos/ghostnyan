@@ -93,7 +93,7 @@ impl Battle {
         } else {
             Cells::new()
         };
-        Ok(Self {
+        let mut battle = Self {
             contacts: [None; 7],
             seen: Cells::new(),
             budget: 9,
@@ -116,7 +116,9 @@ impl Battle {
             notice: Notice::Ready,
             cue: "ready",
             tape: None,
-        })
+        };
+        battle.refresh_candidates()?;
+        Ok(battle)
     }
 
     /// Read a squad slot. Dead units remain in the roster.
@@ -244,7 +246,6 @@ impl Battle {
                 self.refresh_candidates()?;
             }
         }
-        self.refresh_candidates()?;
         self.checkpoint(command);
         Ok(None)
     }

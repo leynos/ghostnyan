@@ -6,6 +6,10 @@ use super::*;
 /// Check that match totals include offers generated outside planner calls.
 fn assert_consequence_generation(summary: &Summary, battle: &Battle) -> Result<()> {
     let tape = battle.tape.as_ref().ok_or("missing tape")?;
+    assert_eq!(
+        summary.generated, battle.work.generated,
+        "report every generated offer exactly once"
+    );
     let decision_generated = tape
         .evaluations
         .iter()

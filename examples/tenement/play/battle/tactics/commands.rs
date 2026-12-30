@@ -32,7 +32,9 @@ proptest! {
             battle.select(slot);
             let prior_generated = battle.work.generated;
             battle.utility(Utility::Guard).expect("legal reserve order");
-            prop_assert!(battle.work.generated > prior_generated);
+            let expected=super::expected_facts(&battle).expect("independent offers").offers.len();
+            prop_assert!(expected>1, "guard must exercise multiple offers");
+            prop_assert_eq!(battle.work.generated - prior_generated, expected);
             assert_replayed_relation(&battle).expect("reserve command relation");
         }
 
@@ -57,4 +59,29 @@ proptest! {
         battle.utility(Utility::Smoke).expect("legal smoke order");
         assert_replayed_relation(&battle).expect("smoke command relation");
     }
+}
+
+/// Neither selection nor rejection changes a defender input.
+#[test]
+fn uncommitted_targets_generate_no_offers() -> super::Result<()> {
+    let mut battle = Battle::new(District::generate(2, 0)?)?;
+    let before = battle.work.generated;
+    assert!(before > 1, "this board must expose several offers");
+    let ally = battle.unit(1).ok_or("missing ally")?.pos;
+    assert!(
+        matches!(battle.preview(ally), Order::Select(1)),
+        "select a friendly unit"
+    );
+    battle.act(ally)?;
+    let outside = super::Pos(99, 99, 0);
+    assert!(
+        matches!(battle.preview(outside), Order::Denied(_)),
+        "outside the board"
+    );
+    battle.act(outside)?;
+    assert_eq!(
+        battle.work.generated, before,
+        "unchanged inputs must not rebuild the relation"
+    );
+    Ok(())
 }
