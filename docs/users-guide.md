@@ -612,6 +612,55 @@ cannot change the winning value. A budget cut can. Regret adds up the missed
 utility across the searches in that match. A zero value still allows a
 different tied choice when the budget runs out.
 
+### Take over a self-play game
+
+Try the third round of the expanded tenement. Run the first command once, then
+choose a fresh start or the point where Indigo has just two health left.
+
+```sh
+cargo build --release --locked --example tenement
+game=target/release/examples/tenement
+"$game" trial-play 1 0 heavy-v1
+"$game" trial-resume 1 0 heavy-v1 rush,blackout 4
+```
+
+The first two numbers choose the stage and seed. The patrol sets enemy shot
+power. Use `live-v1` for 24, `line-v1` for 32 or `heavy-v1` for 45. The display
+marks experimental power and keeps it when restarting or changing locations.
+Launch `city` to return to the ordinary patrol.
+
+The second example runs Rush, then Blackout, and centres the camera on squad
+key 4. The player can now give orders to disable the shield's rifle and use
+Indigo's medical kit. To inspect the position without a display, append a
+scratch image path and a tick such as `"$out/choice.png" 5`. See the
+[self-play guide](self-play.md) for the recorded alternatives and the film.
+
+### Inspect trial evidence without a window
+
+The release example accepts the following read-only commands. A stage is 1
+through 29; a seed selects a repeatable deployment. The patrol is `live-v1`,
+`line-v1` or `heavy-v1`. A plan is `rush`, `cover` or `blackout`; a history
+joins plans with commas. Write output to a scratch task before comparing runs.
+
+| Command                                      | Result                                                                              |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `trial-set STAGE SEED`                       | Nine paired policy and patrol outcomes as JSON lines.                               |
+| `trial-log STAGE SEED PACK PLAN`             | Orders and the final digest for one run.                                            |
+| `trial-opener STAGE SEED PACK PLAN`          | One opening followed by Cover.                                                      |
+| `trial-prefix STAGE SEED PACK HISTORY`       | The result after the listed phases.                                                 |
+| `trial-tree STAGE SEED PACK PHASES`          | A bounded Stateright visit log, up to five phases.                                  |
+| `trial-contact STAGE SEED PACK HISTORY SLOT` | A selected operative's visible exchange; slots 1–4 are friendly.                    |
+| `trial-series SPLIT`                         | Complete `pilot`, `holdout` or `openings` batch.                                    |
+| `city-explain STAGE SEED`                    | A privileged defender decision trace; scripted orders enter through standard input. |
+
+*Table 1. Headless evidence commands in the tenement example.*
+
+The [self-play guide](self-play.md) gives executable examples, the paired seed
+sets and the limits of what those comparisons establish. The complete series
+takes several minutes; `trial-set` provides a quick single-board check. Existing
+`city` and `city-check` commands continue to run missions as before; use the
+new `trial-*` commands when you need a comparable replay or score.
+
 ### Read the movement and attack overlays
 
 Gold light follows an affordable route. The white rim and centre square slide
@@ -662,10 +711,10 @@ positions in isometric image pixels.
 Run `cargo run --release --example tenement -- city 1 0` for No Hot Water.
 Replace 1 with a stage number through 29. For a headless view, append an output
 PNG path. The original `play` command still opens the compact encounters used
-in the films. The new layouts retain the ten-round prototype rules and the same
-squad and defenders. The team and opposing patrol start in different formations
-to suit the local cover and approaches. They have not been tuned for campaign
-difficulty.
+in the first films. The new layouts retain the ten-round prototype rules and
+the same squad and defenders. The team and opposing patrol start in different
+formations to suit the local cover and approaches. They have not been tuned for
+campaign difficulty.
 
 Existing launch commands require no migration. Select `city` when you want the
 larger three-storey maps; keep `play` for compact encounters and the earlier
@@ -701,5 +750,16 @@ On the [operations atlas](https://ghost-nyan-atlas.leynos.chatgpt.site/),
 choose an expanded isometric view. **Grid** overlays the selected floor.
 **Scale** adds a standing operative and a computer desk. Click or tap the image
 to move them or use the arrow keys while the map has focus. The pair snaps to
-the projected grid, even over a gap. Switch to the plan to check which cells
-support movement.
+the projected grid, even over a gap. The label beside the coordinates shows
+whether the selected cell is floor, a stair or ladder landing, blocked or
+empty. It describes the board before anyone moves.
+
+Open the
+[bell pavilion](https://ghost-nyan-atlas.leynos.chatgpt.site/#map-09-iso-1?at=6,-2&grid=1&zoom=3&marks=0).
+The bell occupies the first tile. Press Down once on the focused map to put
+the reference figure on the walkable floor beside it. Switch floors with
+**Scale** active to compare the same spot at the same zoom. **Copy tile link**
+saves the floor, coordinates, zoom, grid and marker settings in a link. **Save
+comparison** downloads a PNG with an overview, the selected tile and a close-up
+with both scale references. The file always includes the grid. Use **Map** for
+the plain artwork.

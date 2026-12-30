@@ -123,7 +123,11 @@ test-atlas: ## Build the atlas producer before exercising the export protocol
 	PYTHONDONTWRITEBYTECODE=1 $(UV) run --script tools/test_atlas.py target/debug/examples/tenement
 	PYTHONDONTWRITEBYTECODE=1 $(UV) run --script tools/test_city_atlas.py target/debug/examples/tenement
 
-test-preview: test-atlas ## Check the concept and gameplay reel compositors
+test-preview: test-atlas ## Check the preview, trial and explanatory-film contracts
+	PATH="$(BUILD_TOOLS_PATH)" RUSTFLAGS="$(RELEASE_RUST_FLAGS)" $(RELEASE_CARGO) build --locked --release --example tenement $(BUILD_JOBS)
+	PYTHONDONTWRITEBYTECODE=1 $(UV) run --script tools/preview/test_scorebook.py --producer target/release/examples/tenement
+	PYTHONDONTWRITEBYTECODE=1 $(UV) run --script tools/test_trial_atlas.py
+	PYTHONDONTWRITEBYTECODE=1 $(UV) run --script tools/preview/test_logic.py
 	PYTHONDONTWRITEBYTECODE=1 $(UV) run --script tools/preview/test_film.py
 
 # Compile-time contract tests build nested Cargo projects, so the lane runs

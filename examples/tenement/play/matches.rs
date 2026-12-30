@@ -11,20 +11,10 @@ pub(crate) const DEFAULT_DECISION_CAP: usize = 4096;
 
 /// Route towards an objective and take the longest currently affordable prefix.
 fn advance(b: &mut Battle, slot: usize, goal: Pos, cap: usize) -> Result<bool> {
-    let Some(actor) = b.unit(slot).filter(|u| u.hp > 0) else {
-        return Ok(true);
-    };
-    let occupied = b.known(slot);
     let prior = b.selected;
-    b.select(slot);
-    if let Some(path) = b.map.board.sample_route(actor.pos, goal, &occupied) {
-        let destination = path
-            .steps
-            .iter()
-            .rev()
-            .find(|p| matches!(b.preview(**p), super::Order::Walk(_)))
-            .copied();
-        if let Some(p) = destination {
+    if b.unit(slot).is_some_and(|u| u.hp > 0) {
+        b.select(slot);
+        if let Some(p) = waypoint(b, goal) {
             if !has_room(b, cap, 1) {
                 b.select(prior);
                 return Ok(false);
@@ -35,6 +25,30 @@ fn advance(b: &mut Battle, slot: usize, goal: Pos, cap: usize) -> Result<bool> {
     }
     b.select(prior);
     Ok(true)
+}
+
+/// Reassess the next three cells on a large board. For example, a runner at a
+/// corner must first take the visible approach before trying the far side.
+pub(super) fn waypoint(b: &Battle, goal: Pos) -> Option<Pos> {
+    let slot = b.selected;
+    let here = b.unit(slot)?.pos;
+    let path = b.map.board.sample_route(here, goal, &b.known(slot))?;
+    let onwards = path.steps.iter().skip(1);
+    let limit = if b.map.expanded {
+        onwards
+            .clone()
+            .take(3)
+            .take_while(|p| p.2 == here.2 && b.sees(here, **p))
+            .count()
+            .max(1)
+    } else {
+        onwards.len()
+    };
+    onwards
+        .take(limit)
+        .rev()
+        .copied()
+        .find(|p| matches!(b.preview(*p), super::Order::Walk(_)))
 }
 
 /// The fixed plan changes reserve use without changing the shared order rules.

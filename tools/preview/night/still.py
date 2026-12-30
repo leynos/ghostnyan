@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from film import GOLD, INK, MINT, PAPER, TypeStyle, label, ramp
 from PIL import Image, ImageDraw, ImageOps
 
-from .edit import ACTION, END, REEL, validate
+from .edit import ACTION, END, REEL, retimed, validate
 from .printwork import (
     BANDS,
     CREW,
@@ -24,7 +24,7 @@ from .printwork import (
     stripe,
 )
 from .sound import Soundtrack, cast, field_radio, mix
-from .stock import MEDIA, ROOT, SIZE, encode, samples
+from .stock import MEDIA, ROOT, SIZE, encode
 
 # Editorial captions describe the command. Stats and outcomes stay in the HUD.
 CARDS = {
@@ -217,50 +217,30 @@ def exposed(cut, i, frame):
     raise ValueError(cut.kind)
 
 
-def take_frames(cut, movie):
-    """Hold repeated frames without seeking backwards."""
-    local = 0
-    for tick, frame in enumerate(
-        samples(movie, cut.first, cut.last - cut.first), cut.first
-    ):
-        while local < cut.duration and cut.tick(local) == tick:
-            image = exposed(cut, local, frame)
-            if cut.kind in (
-                "floors",
-                "rifle",
-                "climb",
-                "ladder",
-                "pickup",
-                "escape",
-            ):
-                stripe(image, local)
-            yield image
-            local += 1
-    if local != cut.duration:
-        raise EOFError(f"missing end of {cut.kind}")
-
-
 def frames(rushes, prints):
     """Read each camera interval just once and hold the right source on slow beats."""
     for cut in REEL:
         if not cut.take:
-            for i in range(cut.duration):
-                yield art(cut, i, prints)
+            yield from (art(cut, i, prints) for i in range(cut.duration))
             continue
-        movie, _ = rushes.capture(cut.take)
-        yield from take_frames(cut, movie)
+        yield from _action_frames(rushes, cut)
+
+
+def _action_frames(rushes, cut):
+    """Apply the exposure and optional stripe to one captured gameplay cut."""
+    for local, frame in retimed(rushes, cut):
+        image = exposed(cut, local, frame)
+        if cut.kind in ("floors", "rifle", "climb", "ladder", "pickup", "escape"):
+            stripe(image, local)
+        yield image
 
 
 def render(out, rushes):
     """Deliver the trailer, subtitle sidecar and still, e.g. still-here.mp4."""
     validate(REEL, END)
     _, log = rushes.capture(ACTION)
-    wave, subs = mix(
-        out,
-        "still-here",
-        END,
-        Soundtrack(MEDIA / "score.opus", cast(), field_radio(log), 0.55),
-    )
+    track = Soundtrack(MEDIA / "score.opus", cast(), field_radio(log), 0.55)
+    wave, subs = mix(out, "still-here", END, track)
     prints = list(contact_prints(rushes.game, out))
     master = out / "still-here.mp4"
     encode(master, (wave, subs), frames(rushes, prints), END)

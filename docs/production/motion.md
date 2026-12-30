@@ -11,7 +11,9 @@ uses those snapshots during the stride, so a newly observed guard appears at
 the crossing and a guard lost behind cover disappears there. A translucent
 glass pane retains its ink and depth during the architectural bake: actors
 behind the pane are tinted by it, while actors in front cover it. Check both
-sides when adding a transparent foreground material.
+sides when adding a transparent foreground material. See
+[The Missing Shot](../self-play.md#rebuild-the-missing-shot) for an edit that
+aligns the same attack on two different branches.
 
 ## Choose a pose before animating
 

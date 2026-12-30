@@ -192,7 +192,7 @@ impl Battle {
         self.interrupt(i, unit.pos)?;
         if self.eligible(i, target) {
             let chance = if unit.sensor == 0 { 30 } else { 65 };
-            self.fire((i, target), (24, 10, chance), Aim::Snap)?;
+            self.fire((i, target), (self.patrol.power(), 10, chance), Aim::Snap)?;
         }
         Ok(())
     }
@@ -222,7 +222,7 @@ impl Battle {
         if self.status == Status::Live && self.defender.is_none() {
             self.begin()?;
             for i in 4..7 {
-                let intent = self.coordinated(i)?;
+                let intent = self.decide(i)?;
                 self.resolve(i, intent)?;
             }
         }

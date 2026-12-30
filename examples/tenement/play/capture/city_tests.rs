@@ -46,6 +46,66 @@ fn invalid_sequence(#[case] line: &str, #[case] tick: usize) -> Result<()> {
 }
 
 #[test]
+fn printed_decisions_match_the_shield_orders() -> Result<()> {
+    let script = include_bytes!("../../../../tools/preview/night/shield.inputs");
+    let mut bytes = Vec::new();
+    explain(1, 0, script.as_slice(), &mut bytes)?;
+    let report: Vec<serde_json::Value> = serde_json::from_slice(&bytes)?;
+    let shield = report
+        .iter()
+        .filter(|d| d.get("slot").and_then(serde_json::Value::as_u64) == Some(5))
+        .collect::<Vec<_>>();
+    let [first, second] = shield.as_slice() else {
+        return Err("expected both shield decisions".into());
+    };
+    assert_eq!(
+        first.pointer("/admitted/shoot"),
+        Some(&serde_json::json!(4)),
+        "positive control needs four shots"
+    );
+    assert_eq!(
+        second.pointer("/chosen/Report"),
+        Some(&serde_json::json!(6)),
+        "the loader must receive the report"
+    );
+    insta::assert_snapshot!(serde_json::to_string_pretty(&second)?, @r#"
+    {
+      "added": {
+        "report": 0,
+        "shoot": 0,
+        "step": 1,
+        "wait": 0
+      },
+      "admitted": {
+        "report": 1,
+        "shoot": 0,
+        "step": 8,
+        "wait": 1
+      },
+      "chosen": {
+        "Report": 6
+      },
+      "gun": false,
+      "proposed": {
+        "report": 1,
+        "shoot": 4,
+        "step": 8,
+        "wait": 1
+      },
+      "removed": {
+        "report": 0,
+        "shoot": 4,
+        "step": 1,
+        "wait": 0
+      },
+      "slot": 5,
+      "turn": 2
+    }
+    "#);
+    Ok(())
+}
+
+#[test]
 fn oversized_input_is_rejected_before_rendering() {
     let mut out = Vec::new();
     let bytes = vec![b' '; 16_385];

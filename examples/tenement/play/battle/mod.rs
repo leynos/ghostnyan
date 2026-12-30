@@ -3,9 +3,12 @@
 mod attack;
 #[cfg(test)]
 mod cursor;
+
+mod patrol;
 mod phase;
 pub(super) use attack::Weapon;
 use bevy_ecs::prelude::{Component, Entity, World};
+pub(super) use patrol::Patrol;
 
 use super::{
     board::{Cells, Pos, Route},
@@ -24,7 +27,7 @@ mod witness;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Side, Status, Unit, Utility};
 use record::Command;
 pub(in crate::play) use record::{CapBlock, PolicyIdentity, Terminal};
-pub(super) use record::{Decision, Tape};
+pub(super) use record::{Decision, Tape, survey::Events};
 pub(super) use witness::{Action, Event, Exchange, Sight};
 
 #[derive(Component)]
@@ -36,6 +39,7 @@ pub(super) const NAMES: [&str; 7] = [
 
 pub(super) struct Battle {
     pub map: District,
+    pub patrol: Patrol,
     world: World,
     ids: Vec<Entity>,
     circuit: Ballistics,
@@ -70,10 +74,15 @@ impl Battle {
         }
     }
     /// Spawn four operatives and three defenders for a campaign location.
-    pub fn new(map: District) -> Result<Self> { Self::with_tactics(map, tactics::Tactics::new()?) }
+    pub fn new(map: District) -> Result<Self> { Self::with_patrol(map, Patrol::Live) }
+
+    /// Deploy with explicit hostile power, e.g. the line patrol in a review.
+    pub fn with_patrol(map: District, patrol: Patrol) -> Result<Self> {
+        Self::with_tactics(map, patrol, tactics::Tactics::new()?)
+    }
 
     /// Select a relation evaluator before deployment builds its first facts.
-    fn with_tactics(map: District, tactics: tactics::Tactics) -> Result<Self> {
+    fn with_tactics(map: District, patrol: Patrol, tactics: tactics::Tactics) -> Result<Self> {
         let mut world = World::new();
         let ids = map
             .crew
@@ -120,6 +129,7 @@ impl Battle {
             circuit: Ballistics::new()?,
             tactics,
             map,
+            patrol,
             turn: 1,
             selected: 0,
             aim: Aim::Snap,
@@ -161,7 +171,8 @@ impl Battle {
             .collect()
     }
 
-    fn sees(&self, a: Pos, b: Pos) -> bool {
+    /// Sight between known tiles, e.g. stop a route before a blind corner.
+    pub(super) fn sees(&self, a: Pos, b: Pos) -> bool {
         let range = if self.map.id == 18 { 3 } else { 9 };
         a.planar(b) <= range
             && self.map.board.sight(a, b)
@@ -385,3 +396,6 @@ mod knowledge;
 
 #[cfg(test)]
 mod baton_tests;
+
+#[cfg(test)]
+mod radio_tests;
