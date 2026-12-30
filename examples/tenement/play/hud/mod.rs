@@ -63,7 +63,8 @@ pub(super) fn bar(
     }
 }
 
-fn diamond(im: &mut RgbaImage, (x, y): (i32, i32), r: i32, c: Ink) {
+/// Outline a projected tile, e.g. radius 56 covers a 112 by 56 playing diamond.
+pub(super) fn diamond(im: &mut RgbaImage, (x, y): (i32, i32), r: i32, c: Ink) {
     for dx in -r..=r {
         let dy = (r - dx.abs()).div_euclid(2);
         dot(im, x + dx, y + dy, c);

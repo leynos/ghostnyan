@@ -8,6 +8,9 @@ inspection steps without a PixelLab account.
 
 ![Six reconstructed locations at the same animation tick](districts.jpg)
 
+The [field cast workshop](field-cast.md) takes a complete illustrated plate
+through isolation and scale checks to the in-game guide.
+
 ## From one sprite to a scene
 
 1. [Direct a sprite and a prop](sprites.md). Compare the prompt with the

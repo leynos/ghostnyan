@@ -79,6 +79,10 @@ to test changes.
   [portable action evaluation](adrs/adr-0006-portable-action-evaluation.md).
 - [Local campaign progress](adrs/adr-0005-local-campaign-progress.md) defines
   how wins unlock operations and what the two local files store.
+- [Field cast](adrs/adr-0011-field-cast.md) separates identity from battle
+  state. The [cast plan](execplans/field-cast.md) tracks its implementation.
+- [Register a cast plate](production/field-cast.md) covers cutouts, ground
+  contact and footprint inspection.
 - [Campaign ExecPlan](execplans/campaign.md) covers the title, settings,
   mission selection and persistence.
 - [DBSP behaviour proposal](rfcs/rfc-0001-dbsp-behaviour.md) covers

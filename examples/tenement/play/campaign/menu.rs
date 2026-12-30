@@ -1,7 +1,10 @@
 //! Shared hit boxes, labels and ordered commands for the printed menu rows.
 
 use super::{Field, Screen, Status};
-use crate::profile::{Options, Progress, STAGES};
+use crate::{
+    play::cast::{self, Person},
+    profile::{Options, Progress, STAGES},
+};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Action {
@@ -9,6 +12,8 @@ pub(super) enum Action {
     Disable,
     Start,
     Archive,
+    Index,
+    Cast,
     Options,
     Quit,
     Voice,
@@ -64,6 +69,8 @@ impl Action {
             Self::Start if progress.next().is_some() => "CONTINUE",
             Self::Start => "REPLAY CAMPAIGN",
             Self::Archive => "MISSION SELECT",
+            Self::Index => "FIELD GUIDE",
+            Self::Cast => "MISSION CAST",
             Self::Options => "OPTIONS",
             Self::Quit => "QUIT",
             Self::Voice => "VOICE",
@@ -97,28 +104,75 @@ pub(super) const fn first(focus: usize) -> usize { focus.div_euclid(ROWS) * ROWS
 
 /// Keep the same row on the neighbouring page, clamping only on a short final sheet.
 /// For example, the next page from mission six starts on mission twelve.
-pub(super) const fn adjacent(focus: usize, later: bool) -> Option<usize> {
+pub(super) const fn adjacent(focus: usize, later: bool, count: usize) -> Option<usize> {
     if !later {
         return focus.checked_sub(ROWS);
     }
-    if first(focus) + ROWS >= STAGES {
+    if first(focus) + ROWS >= count {
         return None;
     }
     let candidate = focus + ROWS;
-    Some(if candidate >= STAGES {
-        STAGES - 1
+    Some(if candidate >= count {
+        count - 1
     } else {
         candidate
     })
 }
 
+/// The printed list is fixed while it is open. Selection is the same row as in the archive.
+pub(super) struct Guide {
+    pub operation: Option<usize>,
+    pub entries: Vec<&'static Person>,
+}
+
+impl Guide {
+    /// Show the full cast or the people on one operation, e.g. the four in No Hot Water.
+    pub(super) fn open(operation: Option<usize>) -> crate::Result<Self> {
+        let book = cast::roster()?;
+        let entries = match operation {
+            None => book.people.iter().collect(),
+            Some(id) => book
+                .stage(id)?
+                .iter()
+                .map(|&key| book.person(key))
+                .collect::<crate::Result<_>>()?,
+        };
+        Ok(Self { operation, entries })
+    }
+}
+
 impl Screen {
+    /// Indexed pages share keyboard navigation, e.g. Page Down preserves the current row.
+    pub(super) const fn indexed(&self) -> bool {
+        matches!(
+            self,
+            Self::Archive | Self::Guide(_) | Self::Sortie(_, Field::Guide(..))
+        )
+    }
+
+    /// The guide has narrower gutters than mission select, e.g. the first page has six portraits.
+    pub(super) const fn tabs(&self) -> [Bounds; 2] {
+        if matches!(self, Self::Archive) {
+            [PREV, NEXT]
+        } else {
+            [Bounds(298, 821, 78, 61), Bounds(390, 821, 78, 61)]
+        }
+    }
+
+    /// Resolve the active guide, e.g. a briefing returns a mission-specific list.
+    pub(super) const fn guide(&self) -> Option<&Guide> {
+        match self {
+            Self::Guide(index) | Self::Sortie(_, Field::Guide(index, _)) => Some(index),
+            _ => None,
+        }
+    }
+
     /// Shared navigation order, e.g. the negative choice first when abandoning a sortie.
     pub(super) fn actions(&self) -> &'static [Action] {
         use Action as A;
         match self {
             Self::Warning => &[A::Continue, A::Disable],
-            Self::Title => &[A::Start, A::Archive, A::Options, A::Quit],
+            Self::Title => &[A::Start, A::Archive, A::Options, A::Index, A::Quit],
             Self::Options | Self::Sortie(_, Field::Options) => &[
                 A::Voice,
                 A::Subtitles,
@@ -127,8 +181,10 @@ impl Screen {
                 A::Music,
                 A::Back,
             ],
-            Self::Archive | Self::Sortie(_, Field::Live | Field::Finishing) => &[],
-            Self::Sortie(_, Field::Briefing(_)) => &[A::Deploy, A::Controls, A::Back],
+            Self::Archive
+            | Self::Guide(_)
+            | Self::Sortie(_, Field::Live | Field::Finishing | Field::Guide(..)) => &[],
+            Self::Sortie(_, Field::Briefing(_)) => &[A::Deploy, A::Controls, A::Cast, A::Back],
             Self::Sortie(_, Field::Paused) => {
                 &[A::Resume, A::Controls, A::Options, A::Restart, A::Title]
             }
@@ -149,10 +205,14 @@ impl Screen {
         let i = i32::try_from(row).unwrap_or_default();
         match self {
             Self::Warning => Bounds(105, 635 + i * 91, 617, 78),
-            Self::Title => Bounds(77, 536 + i * 86, 541, 73),
+            Self::Title => Bounds(77, 536 + i * 71, 541, 61),
+            Self::Guide(_) | Self::Sortie(_, Field::Guide(..)) => {
+                Bounds(50, 185 + 104 * i, 418, 92)
+            }
             Self::Archive => Bounds(63, 219 + 98 * i, 669, 86),
             Self::Options | Self::Sortie(_, Field::Options) => Bounds(87, 263 + 86 * i, 680, 74),
-            Self::Sortie(_, Field::Briefing(_)) => Bounds(72, 658 + 77 * i, 457, 66),
+            Self::Sortie(_, Field::Briefing(_)) if row == 2 => Bounds(924, 773, 419, 74),
+            Self::Sortie(_, Field::Briefing(_)) => Bounds(72, 658 + 77 * i.min(2), 457, 66),
             Self::Sortie(_, Field::Paused) => Bounds(86, 378 + 91 * i, 595, 77),
             Self::Sortie(_, Field::Controls(_)) => Bounds(67, 812, 320, 68),
             Self::Sortie(_, Field::Confirm(_)) => Bounds(85, 573 + 97 * i, 546, 78),

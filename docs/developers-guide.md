@@ -428,6 +428,24 @@ A successful comparison prints nothing. Use the default build to measure the
 in-memory operators described in [ADR 0008](adrs/adr-0008-in-memory-dbsp.md).
 Timings for the earlier Feldera runtime apply only to that implementation.
 
+### Register and inspect a cast member
+
+The [field cast decision](adrs/adr-0011-field-cast.md) puts identity and
+support data in `examples/tenement/play/cast/`. Use `cast::roster` for the
+validated index. `person` resolves the one-based guide number and `stage`
+returns the operation's ordered list. The campaign and the field renderer share
+those records. Keep knowledge of artwork out of the combat evaluator.
+
+The existing scenery proof tool supplies the grid and scale figures for
+`tools/field_cast.py`. The [cast workshop](production/field-cast.md) describes
+its inputs and review steps. Only a production import needs the original plates
+and guide export. A normal checkout supports the checks below.
+
+```sh
+uv run tools/test_field_cast.py
+cargo test --locked --lib -- play::cast play::campaign::tests::guide
+```
+
 ### Test the campaign window on Linux
 
 Use a task directory created with `git scratch create` for the evidence. Set
