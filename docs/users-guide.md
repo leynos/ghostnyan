@@ -25,6 +25,25 @@ Water*. Read the briefing, check **Controls** if needed and choose **Deploy**.
 
 ![Mission 1 briefing with the registry and both rescues](production/briefing.jpg)
 
+### Running on Windows Subsystem for Linux
+
+On a standard WSLg desktop the game uses X11 through XWayland. This avoids a
+[display service crash](https://github.com/microsoft/wslg/issues/1386) that can
+close the game and other windows with a broken pipe error. No changes to the
+desktop settings or saved campaign are needed.
+
+If your own compositor also calls its socket `wayland-0`, set `XDG_RUNTIME_DIR`
+to its directory. The game keeps native Wayland when that socket differs from
+WSLg's. You can also run `GHOSTNYAN_NATIVE_WAYLAND=1 cargo run` to disable the
+workaround for that launch. Avoid it on the affected WSLg desktop.
+
+For the original 28 December preview, select X11 for just one launch. Run this
+command in a checkout, or replace `cargo run` with the Linux executable.
+
+```sh
+env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET cargo run
+```
+
 ### Get the registry out
 
 1. Press **1** to select Onyx. Click the centre of a **SAVE** diamond on

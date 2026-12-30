@@ -1,5 +1,7 @@
 //! Shared pixels window for the campaign, tactical viewer and scene workshop.
 
+#[cfg(target_os = "linux")]
+use std::path::{Path, PathBuf};
 use std::{
     error::Error,
     sync::Arc,
@@ -325,6 +327,72 @@ pub(crate) fn show(scene: Presentation) -> Result<()> {
         next: Instant::now(),
         paused: false,
     };
-    EventLoop::new()?.run_app(&mut viewer)?;
+    let mut desktop = EventLoop::builder();
+    #[cfg(target_os = "linux")]
+    if wslg_prefers_x11(
+        |key| mockable::Env::string(&mockable::DefaultEnv, key),
+        standard_wslg_socket,
+    ) {
+        use winit::platform::x11::EventLoopBuilderExtX11;
+
+        desktop.with_x11();
+    }
+    desktop.build()?.run_app(&mut viewer)?;
     viewer.error.map_or(Ok(()), Err)
 }
+
+/// `XWayland` avoids a reported Weston crash with native windows on `WSLg` (#28).
+#[cfg(target_os = "linux")]
+fn wslg_prefers_x11(
+    read: impl Fn(&str) -> Option<String>,
+    is_standard_socket: impl Fn(&Path) -> bool,
+) -> bool {
+    if read("GHOSTNYAN_NATIVE_WAYLAND").as_deref() == Some("1") {
+        return false;
+    }
+    if !has_wslg_x11(&read) {
+        return false;
+    }
+    selected_wayland_socket(&read).is_some_and(|socket| is_standard_socket(&socket))
+}
+
+/// Require both `WSLg` and an X server without a deliberately inherited socket.
+#[cfg(target_os = "linux")]
+fn has_wslg_x11(read: &impl Fn(&str) -> Option<String>) -> bool {
+    let present = |key| read(key).is_some_and(|value| !value.is_empty());
+    let under_wsl = present("WSL_DISTRO_NAME") || present("WSL_INTEROP");
+    if !under_wsl {
+        return false;
+    }
+    if !present("DISPLAY") {
+        return false;
+    }
+    !present("WAYLAND_SOCKET")
+}
+
+/// Resolve the selected compositor against the configured runtime directory.
+#[cfg(target_os = "linux")]
+fn selected_wayland_socket(read: &impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
+    let display = read("WAYLAND_DISPLAY").filter(|name| !name.is_empty())?;
+    if Path::new(&display).is_absolute() {
+        return Some(display.into());
+    }
+    read("XDG_RUNTIME_DIR")
+        .filter(|runtime| !runtime.is_empty())
+        .map(|runtime| Path::new(&runtime).join(display))
+}
+
+#[cfg(target_os = "linux")]
+fn standard_wslg_socket(socket: &Path) -> bool {
+    same_socket(socket, Path::new("/mnt/wslg/runtime-dir/wayland-0"))
+}
+
+#[cfg(target_os = "linux")]
+fn same_socket(socket: &Path, standard: &Path) -> bool {
+    let Ok(canonical) = std::fs::canonicalize(standard) else {
+        return false;
+    };
+    std::fs::canonicalize(socket).is_ok_and(|candidate| candidate == canonical)
+}
+#[cfg(all(test, target_os = "linux"))]
+mod tests;
