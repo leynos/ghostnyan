@@ -23,8 +23,9 @@ trades decision quality for time.
 4. Preserve invalidation. When a door changes, refresh every sight line that
    depends on it. For a key change, retract the old key too. Check a no-op step
    and the first subsequent change. Ghost Nyan retains other slots while
-   selecting one actor. After a world change, `refresh_candidates` rebuilds
-   candidate rows for all actors.
+   selecting one actor. After a world change, `refresh_candidates` rebuilds the
+   capability and offer relations for online defenders in slots 4–6. A defender
+   must be alive, and slot 6 also needs its controller online.
 5. Collapse alternatives only if successor options, evidence, costs, and
    tie behaviour are equivalent. Keep the best immediate score among equivalent
    first steps. Include a path-dependent hazard or orientation counterexample
