@@ -1,5 +1,6 @@
 """Perspective-correct markings for pools, roads, tram beds and playing fields."""
 
+from itertools import product
 from math import cos, pi, sin
 from random import Random
 
@@ -185,13 +186,18 @@ def bowl(source, output):
             )
     v, u = np.indices((168, 336))
     mask = abs(u - 167.5) / 168 + abs(v - 83.5) / 84 < 1
-    for col in range(3):
-        for row in range(3):
-            u = 336 + (col - row) * 168
-            v = 168 + (col + row - 2) * 84
-            tile = np.array(rain.crop((u, v, u + 336, v + 168)))
-            tile[~mask] = 0
-            Image.fromarray(tile).save(output / f"d.bowl{col}{row}.png")
+    for col, row in product(range(3), repeat=2):
+        _bowl_tile(rain, mask, output, (col, row))
+
+
+def _bowl_tile(rain, mask, output, position):
+    """Mask and save one registered square of the skate bowl."""
+    col, row = position
+    u = 336 + (col - row) * 168
+    v = 168 + (col + row - 2) * 84
+    tile = np.array(rain.crop((u, v, u + 336, v + 168)))
+    tile[~mask] = 0
+    Image.fromarray(tile).save(output / f"d.bowl{col}{row}.png")
 
 
 def whitecaps(output):

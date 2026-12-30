@@ -21,17 +21,27 @@ def turnout():
 
     for i in range(1, 36):
         t = i / 36
-        for colour, width in [("#181622", 10), ("#664d3d", 6), ("#936b50", 1)]:
-            art.line(colour, width, position(t, -0.95), position(t, 0.95))
+        _turnout_sleeper(art, position, t)
     for offset in (-0.63, 0.63):
-        for k, c, w in [
-            (0, "#141722", 9),
-            (0.01, "#826e58", 6),
-            (0.035, "#a09480", 4),
-            (0.05, "#deecf2", 1),
-        ]:
-            art.line(c, w, *[position(i / 128, offset + k) for i in range(129)])
+        _turnout_rail(art, position, offset)
     return art.image
+
+
+def _turnout_sleeper(art, position, t):
+    """Draw one sleeper across the turnout centerline."""
+    for colour, width in [("#181622", 10), ("#664d3d", 6), ("#936b50", 1)]:
+        art.line(colour, width, position(t, -0.95), position(t, 0.95))
+
+
+def _turnout_rail(art, position, offset):
+    """Trace the layered rail line along one turnout side."""
+    for k, colour, width in [
+        (0, "#141722", 9),
+        (0.01, "#826e58", 6),
+        (0.035, "#a09480", 4),
+        (0.05, "#deecf2", 1),
+    ]:
+        art.line(colour, width, *[position(i / 128, offset + k) for i in range(129)])
 
 
 def net(side):
@@ -56,18 +66,28 @@ def net(side):
     for height in range(0, 138, 8):
         v = 1.28 - height * 0.0049
         line((-2.25, v, height), (2.25, v, height), twine)
-        for end in (-2.25, 2.25):
-            line((end, 0, height), (end, v, height), twine)
+        _net_crossbar(line, height, v, twine)
     for end in (-2.25, 2.25):
-        for step in range(1, 9):
-            line((end, step * 0.16, 0), (end, step * 0.077, 134), twine)
-        for colour, width in [("#1e2530", 9), ("#b7b19c", 6), ("#fffad9", 2)]:
-            line((end, 0, 137), (end, 0, 0), colour, width)
-            line((end, 0, 0), (end, 1.28, 0), colour, width)
-            line((end, 0, 137), (end, 0.62, 134), colour, width)
+        _net_terminal(line, end, twine)
     for colour, width in [("#151e28", 10), ("#cbc0ac", 7), ("#fffae8", 3)]:
         line((-2.25, 0, 137), (2.25, 0, 137), colour, width)
     return result
+
+
+def _net_crossbar(line, height, v, twine):
+    """Tie the horizontal net line to both upright edges."""
+    for end in (-2.25, 2.25):
+        line((end, 0, height), (end, v, height), twine)
+
+
+def _net_terminal(line, end, twine):
+    """Weave and frame one end of the stadium net."""
+    for step in range(1, 9):
+        line((end, step * 0.16, 0), (end, step * 0.077, 134), twine)
+    for colour, width in [("#1e2530", 9), ("#b7b19c", 6), ("#fffad9", 2)]:
+        line((end, 0, 137), (end, 0, 0), colour, width)
+        line((end, 0, 0), (end, 1.28, 0), colour, width)
+        line((end, 0, 137), (end, 0.62, 134), colour, width)
 
 
 def suspension():

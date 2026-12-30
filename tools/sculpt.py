@@ -63,18 +63,28 @@ def _read_board(rows):
     """Decode walkable cells, shaft reservations and reciprocal links."""
     grid = Grid()
     for row, line in enumerate(rows):
-        z, y = divmod(row, 21)
-        for x, symbol in enumerate(line):
-            p = x - 14, y - 10, z
-            if symbol in "123456":
-                _record_deployment(grid, p, symbol)
-            if symbol in ".SH123456":
-                grid.floor.add(p)
-            if symbol == "^":
-                grid.actual.add(p)
-            if symbol in "SH":
-                _record_climb(rows, p, symbol, grid)
+        _read_row(rows, grid, row, line)
     return grid
+
+
+def _read_row(rows, grid, row, line):
+    """Register board symbols at one level and y coordinate."""
+    z, y = divmod(row, 21)
+    for x, symbol in enumerate(line):
+        point = x - 14, y - 10, z
+        _record_symbol(rows, grid, point, symbol)
+
+
+def _record_symbol(rows, grid, point, symbol):
+    """Classify a walkable cell, reservation or climb endpoint."""
+    if symbol in "123456":
+        _record_deployment(grid, point, symbol)
+    if symbol in ".SH123456":
+        grid.floor.add(point)
+    if symbol == "^":
+        grid.actual.add(point)
+    if symbol in "SH":
+        _record_climb(rows, point, symbol, grid)
 
 
 def _record_deployment(grid, p, symbol):
@@ -109,17 +119,32 @@ def _record_climb(rows, p, symbol, grid):
 
 def _validate_board(grid):
     """Check reservations, posts and the four vertical connections."""
+    _validate_reservations(grid)
+    _validate_deployment(grid)
+    _validate_links(grid)
+
+
+def _validate_reservations(grid):
+    """Reject missing shaft cells and unsupported vertical links."""
     if grid.expected != grid.actual:
         raise ValueError(
             f"incorrect shaft reservation at {sorted(grid.expected ^ grid.actual)}"
         )
-    if sorted(grid.deployment) != list("123456"):
-        raise ValueError("expected six unique ground posts")
+
+
+def _validate_links(grid):
+    """Require four paired climbs and supported mission cells."""
     if len(grid.links) != 8:
         raise ValueError(f"expected four pairs of landings, got {grid.links}")
     missing = (RESERVED | set(grid.links)) - grid.floor
     if missing:
         raise ValueError(f"unsupported mission cells: {missing}")
+
+
+def _validate_deployment(grid):
+    """Require six uniquely numbered ground posts."""
+    if sorted(grid.deployment) != list("123456"):
+        raise ValueError("expected six unique ground posts")
 
 
 def _check_reachability(grid):

@@ -27,7 +27,10 @@ def curve(pair):
         yield x, y, vy / length, -vx / length
 
 
-def band(pen, path, width, h, colour, pixels):
+def band(pen, path, section, ink):
+    """Paint one projected strip with a material colour and width."""
+    width, h = section
+    colour, pixels = ink
     pen.line(
         [project(x + u * width, y + v * width, h) for x, y, u, v in path],
         colour,
@@ -51,14 +54,14 @@ def pipe(path):
             (9, 5, "#bd8662"),
             (11, 2, "#bdd5db"),
         ]:
-            band(p, path, 0, level + light, c, width)
+            band(p, path, (0, level + light), (c, width))
         for light, c, width in [
             (0, "#1e1d29", 41),
             (4, "#62565a", 34),
             (9, "#bea67c", 22),
             (11, "#f1c298", 4),
         ]:
-            band(p, path[13:16], 0, level + light, c, width)
+            band(p, path[13:16], (0, level + light), (c, width))
     return image
 
 
@@ -74,28 +77,45 @@ def conveyor(path):
         p.line((a + 1, b - 23, a + 1, b - 34), "#946834", 4)
         p.line((a - 6, b, a + 6, b), "#101017", 4)
 
-    def roller(point, h):
-        x, y, u, v = point
-        return [project(x + u * d, y + v * d, h) for d in (-0.46, 0.46)]
+    _conveyor_bed(p, path)
+    _conveyor_rollers(p, path)
+    _conveyor_guards(p, path)
+    return image
 
+
+def _roller(point, h):
+    """Project one transverse roller across the belt."""
+    x, y, u, v = point
+    return [project(x + u * d, y + v * d, h) for d in (-0.46, 0.46)]
+
+
+def _conveyor_bed(p, path):
+    """Draw the stacked belt and its side rails."""
     for h in range(42, 63):
-        band(p, path, 0, h, "#161923", 4)
+        band(p, path, (0, h), ("#161923", 4))
         for d in (-0.46, 0.46):
             c = "#414454" if h > 45 else "#13131b"
-            band(p, path, d, h, c, 3)
+            band(p, path, (d, h), (c, 3))
+
+
+def _conveyor_rollers(p, path):
+    """Place regularly highlighted transverse rollers."""
     for i, point in enumerate(path):
-        p.line(roller(point, 61), "#23242e", 5)
+        p.line(_roller(point, 61), "#23242e", 5)
         if i % 3 == 0:
-            p.line(roller(point, 62), "#676771", 3)
-            p.line(roller(point, 63), "#9a9da7", 1)
+            p.line(_roller(point, 62), "#676771", 3)
+            p.line(_roller(point, 63), "#9a9da7", 1)
+
+
+def _conveyor_guards(p, path):
+    """Cap both edges with guard strips and running lights."""
     for d in (-0.46, 0.46):
         for h, width, c in [(62, 6, "#121621"), (65, 3, "#727787"), (67, 1, "#b6c1d4")]:
-            band(p, path, d, h, c, width)
+            band(p, path, (d, h), (c, width))
         x, y, u, v = path[14]
         a, b = project(x + u * d, y + v * d, 59)
         p.ellipse((a - 4, b - 3, a + 4, b + 3), "#81202b")
         p.line((a - 2, b, a + 2, b), "#ff9e87", 3)
-    return image
 
 
 def lantern():

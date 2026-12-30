@@ -154,22 +154,31 @@ impl<'map> Builder<'map> {
         Ok(())
     }
 
+    /// Night lighting applies to the whole scene.
+    fn set_night(&mut self, rect: [i32; 5]) -> Result<()> {
+        if self.count != 0 || rect != [0, 0, 0, 1, 1] {
+            return Err("place venue lighting before the scene".into());
+        }
+        self.night = true;
+        Ok(())
+    }
+
+    /// Texture coordinates must be fixed before the first piece.
+    fn set_origin(&mut self, [x, y, z, width, height]: [i32; 5]) -> Result<()> {
+        if self.count != 0 || (z, width, height) != (0, 1, 1) {
+            return Err("place texture origin first".into());
+        }
+        self.origin = (x, y);
+        Ok(())
+    }
+
     /// Traverse each rectangle in map order.
     fn expand(&mut self, line: &'map str) -> Result<()> {
         let (name, [x, y, z, width, height]) = rectangle(line)?;
-        if name == "@night" {
-            if self.count != 0 || (x, y, z, width, height) != (0, 0, 0, 1, 1) {
-                return Err("place venue lighting before the scene".into());
-            }
-            self.night = true;
-            return Ok(());
-        }
-        if name == "@origin" {
-            if self.count != 0 || (z, width, height) != (0, 1, 1) {
-                return Err("place texture origin first".into());
-            }
-            self.origin = (x, y);
-            return Ok(());
+        match name {
+            "@night" => return self.set_night([x, y, z, width, height]),
+            "@origin" => return self.set_origin([x, y, z, width, height]),
+            _ => {}
         }
         for col in x..x + width {
             for row in y..y + height {

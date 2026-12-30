@@ -97,6 +97,14 @@ def lane(art, street, course):
     inner = [spiral(197, t, course) for t in angles]
     outer = [spiral(RADIUS, t, course) for t in angles]
     p = ImageDraw.Draw(art)
+    _lane_rim(p, inner)
+    art.paste(street, (0, 0), _lane_mask(art.size, inner, outer, course))
+    _lane_marks(p, art, angles, course)
+    rail(p, inner[:182])
+
+
+def _lane_rim(p, inner):
+    """Layer the inner concrete wall beneath the running surface."""
     for lift, colour, width in [
         (-41, "#13161f", 6),
         (-25, "#282a32", 29),
@@ -105,14 +113,22 @@ def lane(art, street, course):
         p.line([(x, y - lift) for x, y in inner], colour, width)
     for x, y in inner[::6]:
         p.line((x, y + 2, x, y + 36), "#1b1c27", 1)
-    mask = Image.new("L", art.size)
+
+
+def _lane_mask(size, inner, outer, course):
+    """Keep street paint within the curved lane bounds."""
+    mask = Image.new("L", size)
     pen = ImageDraw.Draw(mask)
     for i in range(360):
         pen.polygon(
             (outer[i], outer[i + 1], inner[i + 1], inner[i]),
             245 if course == 0 else 108,
         )
-    art.paste(street, (0, 0), mask)
+    return mask
+
+
+def _lane_marks(p, art, angles, course):
+    """Stripe the ramp and light three outer-rail warning beacons."""
     for r, colour, width in [
         (205, "#9b7840", 5),
         (216, "#604d36", 2),
@@ -122,15 +138,18 @@ def lane(art, street, course):
     for j in range(0, 360, 8):
         p.line([spiral(280, t, course) for t in angles[j : j + 4]], "#afa386", 3)
     for j in (49, 139, 258):
-        angle = angles[j]
-        x, y = spiral(302, angle, course)
-        glow(art, (x, y), (185, 207, 238), 72)
-        for r in (244, 318):
-            a, b = spiral(r, angle, course, 9)
-            glow(art, (a, b), (255, 50, 39), 38)
-            p.rectangle((a - 6, b - 3, a + 5, b + 2), "#ff6f48")
-            p.line((a - 4, b, a + 4, b), "#ffdac3", 2)
-    rail(p, inner[:182])
+        _lane_beacon(p, art, angles[j], course)
+
+
+def _lane_beacon(p, art, angle, course):
+    """Place the cool core and paired red edge lamps at one station."""
+    x, y = spiral(302, angle, course)
+    glow(art, (x, y), (185, 207, 238), 72)
+    for r in (244, 318):
+        a, b = spiral(r, angle, course, 9)
+        glow(art, (a, b), (255, 50, 39), 38)
+        p.rectangle((a - 6, b - 3, a + 5, b + 2), "#ff6f48")
+        p.line((a - 4, b, a + 4, b), "#ffdac3", 2)
 
 
 def entrance(image, street):

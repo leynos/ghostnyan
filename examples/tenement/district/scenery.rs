@@ -72,17 +72,12 @@ pub(super) fn anchor(key: &str, w: i64, h: i64) -> Option<(i64, i64)> {
         "p.alabaster" | "p.iron" | "p.concrete" | "p.tile" => 12,
         _ => w.div_euclid(6).min(h.div_euclid(4)),
     };
-    if name == "p.cauldron" {
-        return Some((-59, -h - 41));
-    }
-    if name == "p.beam" {
-        return Some((0, -215));
-    }
-    if name == "p.cables" {
-        return Some((-half, -371));
-    }
-    if name == "t.ladder" {
-        return Some((28 - half, -237));
+    match name {
+        "p.cauldron" => return Some((-59, -h - 41)),
+        "p.beam" => return Some((0, -215)),
+        "p.cables" => return Some((-half, -371)),
+        "t.ladder" => return Some((28 - half, -237)),
+        _ => {}
     }
     let (category, kind) = name.split_once('.')?;
     Some(match category {

@@ -2,15 +2,14 @@
 
 import sys
 import unittest
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import sculpt
-from pathlib import Path
-
 from borough import civic
 from borough.services import chain
-from borough.site import Site, encode
+from borough.site import FenceRun, PropStyle, Site, encode
 from sculpt import VENUES, build, verify
 
 
@@ -24,7 +23,13 @@ class Districts(unittest.TestCase):
         ):
             sculpt.main()
             out = Path(directory)
-            self.assertEqual((out / "sections").read_bytes(), (Path(__file__).resolve().parents[1] / "examples/tenement/play/sections").read_bytes())
+            self.assertEqual(
+                (out / "sections").read_bytes(),
+                (
+                    Path(__file__).resolve().parents[1]
+                    / "examples/tenement/play/sections"
+                ).read_bytes(),
+            )
             self.assertEqual(
                 sorted(path.name for path in out.glob("*.vox")),
                 [f"{stage:02}.vox" for stage in range(1, 30)],
@@ -36,7 +41,6 @@ class Districts(unittest.TestCase):
                 ),
                 "every stage must contain a VOX model",
             )
-
 
     def test_reproduce_embedded_sections(self):
         root = Path(__file__).resolve().parents[1]
@@ -156,11 +160,11 @@ class Districts(unittest.TestCase):
 
     def test_double_booked_machine(self):
         site = Site(1, "asphalt")
-        site.prop("riot", -7, 5, size=(3, 6))
+        site.prop("riot", (-7, 5, 0), PropStyle(size=(3, 6)))
         with self.assertRaisesRegex(ValueError, "overlapping"):
-            site.fence(0, -11, 6, 4)
+            site.fence((-11, 6, 0), FenceRun(count=4))
         with self.assertRaisesRegex(ValueError, "mission cell"):
-            site.prop("case", -3, 5)
+            site.prop("case", (-3, 5, 0))
 
     def test_landing_in_air(self):
         site = Site(1, "slab")
@@ -170,9 +174,9 @@ class Districts(unittest.TestCase):
     def test_shaft_clearance(self):
         site = civic.baths()
         with self.assertRaisesRegex(ValueError, "overlapping"):
-            site.prop("case", 7, 4)
+            site.prop("case", (7, 4, 0))
         with self.assertRaisesRegex(ValueError, "landing"):
-            site.prop("case", 7, 0, 1)
+            site.prop("case", (7, 0, 1))
 
     def test_disconnected_island(self):
         site = civic.baths()

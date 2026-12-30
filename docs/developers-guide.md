@@ -779,9 +779,29 @@ Use `Site` in a recipe to author decks, links and solid props. Use
 `borough.services.chain` for a connected belt or pipeline. Both writers reserve
 space before emitting paint. Use `Site.mark` for surface details or components
 already covered by a reservation. The
-[section decision](adrs/adr-0003-district-sections.md) defines ownership. The
-runtime district adapter supplies a board for orders and a slice for both the
-camera and `deck 1 2` exports. The compositor retains depth between dimmed
+[section decision](adrs/adr-0003-district-sections.md) defines ownership.
+`Site` authoring methods take a point `(x, y, storey)`. `mark` also accepts an
+optional `(width, height)` extent. `prop`, `wall` and `fence` group their
+optional settings into `PropStyle`, `WallRun` and `FenceRun` respectively:
+
+```python
+from borough.site import FenceRun, PropStyle, Site, WallRun
+
+site = Site(1, "asphalt")
+site.mark("d.warm", (2, 1, 0), (2, 1))
+site.prop("boiler", (3, 2, 0), PropStyle(size=(2, 2), height=3, light="warm"))
+site.wall("arch", (-9, -10, 0), WallRun(count=6))
+site.fence((8, 3, 0), FenceRun(count=4, side=True, style="mesh"))
+```
+
+These value types belong to the Python stage-authoring boundary. Compose them
+with `Site` in `tools/borough` recipes and geometry tests; the game renderer
+consumes the exported sections rather than these authoring objects. Their tuple
+fields make origin, footprint and directional run settings explicit without
+changing the paint order or voxel reservations.
+
+The runtime district adapter supplies a board for orders and a slice for both
+the camera and `deck 1 2` exports. The compositor retains depth between dimmed
 storeys. The `@origin` stamp fixes texture phase in world coordinates through a
 pan. The `@night` stamp opts into local lighting. It accumulates light from
 each floor's fixtures at quarter resolution on both axes before painting the

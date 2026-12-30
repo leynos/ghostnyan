@@ -166,6 +166,18 @@ mod tests {
     use super::*;
     use crate::play::{board::Cells, district::EXIT};
 
+    /// Report access labels clipped by the HUD on the opening floor.
+    fn clipped_links(g: &Game, id: usize, covered: &mut Vec<(usize, Pos, usize, i32)>) {
+        for &p in g.battle.map.board.links.keys().filter(|p| p.2 == 0) {
+            let (x, y) = g.screen(p);
+            let (width, end) = g.lens.canvas((1440, 748));
+            let (_, top) = g.lens.canvas((0, 76));
+            if !(50..width - 50).contains(&x) || !(top + 30..end - 41).contains(&y) {
+                covered.push((id, p, 0, y));
+            }
+        }
+    }
+
     #[rstest]
     #[case(1..=7)]
     #[case(8..=14)]
@@ -176,14 +188,7 @@ mod tests {
         for id in stages {
             let g = Game::city(id, 0, false)?;
             let geometry = g.scene.district.as_ref().ok_or("district missing")?;
-            for &p in g.battle.map.board.links.keys().filter(|p| p.2 == 0) {
-                let (x, y) = g.screen(p);
-                let (width, end) = g.lens.canvas((1440, 748));
-                let (_, top) = g.lens.canvas((0, 76));
-                if !(50..width - 50).contains(&x) || !(top + 30..end - 41).contains(&y) {
-                    covered.push((id, p, 0, y));
-                }
-            }
+            clipped_links(&g, id, &mut covered);
             let people = g.battle.map.crew.into_iter().chain(g.battle.map.hostiles());
             for p in people.filter(|p| p.2 == 0) {
                 let samples = geometry.clearance(g.local(p));

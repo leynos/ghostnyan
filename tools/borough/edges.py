@@ -1,5 +1,6 @@
 """Continuous lips, rails, structural supports and lighting at isometric seams."""
 
+from itertools import product
 from math import sin
 from random import Random
 
@@ -25,31 +26,45 @@ def parapet(style):
         style, "#eed897"
     )
     if style == "mesh":
-        for x in range(-130, 196, 7):
-            for side in (-1, 1):
-                end = x + side * height
-                pen.line((x, 0, end, height), "#151720de", 2)
-                pen.line((x, 1, end, height + 1), "#878697b2")
-        for y in (7, 16):
-            pen.line((0, y, 56, y - 2), "#9899a5")
+        _mesh_face(pen, height)
     if style == "stone":
-        pen.rectangle((0, 4, 56, 56), "#454047")
-        for i in range(3):
-            pen.rectangle(
-                (i + 6, 12 + i, 50 - i, 46 - i),
-                outline=("#292934", "#877d70", "#302f38")[i],
-            )
-        pen.polygon([(28, 18), (45, 29), (28, 40), (11, 29)], "#716964", "#b09c7c")
-        pen.line((0, 6, 56, 6), "#958678", 2)
+        _stone_face(pen)
     if style == "glass":
-        pen.rectangle((0, 3, 55, height - 4), "#77abc142")
-        pen.polygon([(30, 4), (42, 4), (12, 55), (0, 55)], "#bee8ff34")
+        _glass_face(pen, height)
     for y in [2, height - 4] if style in ("stone", "glass", "mesh") else [2, 26, 47]:
         pen.line((0, y, 56, y), "#0d1018", 6 if y == 2 else 4)
         pen.line((0, y - 1, 56, y - 1), metal, 2 if y == 2 else 1)
     pen.line((3, 2, 3, height), "#17181d", 6)
     pen.line((1, 0, 1, height), metal, 1)
     return shear(flat)
+
+
+def _mesh_face(pen, height):
+    """Draw the crossed chain mesh and its horizontal ties."""
+    for x, side in product(range(-130, 196, 7), (-1, 1)):
+        end = x + side * height
+        pen.line((x, 0, end, height), "#151720de", 2)
+        pen.line((x, 1, end, height + 1), "#878697b2")
+    for y in (7, 16):
+        pen.line((0, y, 56, y - 2), "#9899a5")
+
+
+def _stone_face(pen):
+    """Relieve the masonry rail with nested stone panels."""
+    pen.rectangle((0, 4, 56, 56), "#454047")
+    for i in range(3):
+        pen.rectangle(
+            (i + 6, 12 + i, 50 - i, 46 - i),
+            outline=("#292934", "#877d70", "#302f38")[i],
+        )
+    pen.polygon([(28, 18), (45, 29), (28, 40), (11, 29)], "#716964", "#b09c7c")
+    pen.line((0, 6, 56, 6), "#958678", 2)
+
+
+def _glass_face(pen, height):
+    """Overlay faint blue reflections on a transparent panel."""
+    pen.rectangle((0, 3, 55, height - 4), "#77abc142")
+    pen.polygon([(30, 4), (42, 4), (12, 55), (0, 55)], "#bee8ff34")
 
 
 def lip(style):
@@ -87,28 +102,64 @@ def pillar(kind):
         "concrete": ["#454555", "#81818b", "#555764", "#343440"],
         "alabaster": ["#92877d", "#efe9cc", "#c1b5aa", "#857b75"],
     }[kind]
+    _pillar_body(p, (width, tall), tones, kind)
+    return _shade_pillar(image, kind, width, tall)
+
+
+def _pillar_body(p, size, tones, kind):
+    """Build the coloured shaft and its collars before shading."""
+    width, tall = size
     p.rectangle((6, 10, width + 6, tall + 10), tones[0], "#171622")
     for x, colour in [(11, tones[1]), (16, tones[2]), (width * 2 // 3, tones[3])]:
         p.rectangle((x, 10, width + 5, tall + 10), colour)
     if kind in ("tile", "concrete"):
-        for y in range(12, tall, 13 if kind == "tile" else 58):
-            p.line((6, y, width + 6, y), "#212737a5")
+        _pillar_mortar(p, size, kind)
     for y in (8, 28, tall - 12, tall + 8):
         stone = "#8d8479" if kind == "concrete" else "#cd9045"
         p.rectangle((2, y - 7, width + 10, y + 6), "#28262d", "#181824")
         p.line((3, y - 5, width + 9, y - 5), stone, 3)
         p.line((4, y + 2, width + 8, y + 2), "#695f55", 2)
-    # Give stone columns fluting, flanges and a lit centre. A small seeded
-    # value field ties repeated supports to the grain of the painted walls.
+    _pillar_fluting(p, size, kind)
+
+
+def _pillar_mortar(p, size, kind):
+    """Space horizontal joints to match the support material."""
+    width, tall = size
+    for y in range(12, tall, 13 if kind == "tile" else 58):
+        p.line((6, y, width + 6, y), "#212737a5")
+
+
+def _pillar_fluting(p, size, kind):
+    """Add alabaster flutes or riveted iron edges."""
+    width, tall = size
     if kind == "alabaster":
-        for x in range(13, width, 7):
-            p.line((x, 38, x, tall - 22), "#776954", 1)
-            p.line((x + 1, 38, x + 1, tall - 22), "#e5d9b8", 2)
+        _stone_flutes(p, width, tall)
     elif kind == "iron":
-        for x in (8, width):
-            p.line((x, 36, x, tall - 21), "#687385", 3)
-            for y in range(40, tall - 21, 21):
-                p.ellipse((x - 2, y - 1, x + 2, y + 3), "#101423", "#95928b")
+        _iron_flutes(p, width, tall)
+
+
+def _stone_flutes(p, width, tall):
+    """Cut regularly spaced ribs into alabaster."""
+    for x in range(13, width, 7):
+        p.line((x, 38, x, tall - 22), "#776954", 1)
+        p.line((x + 1, 38, x + 1, tall - 22), "#e5d9b8", 2)
+
+
+def _iron_flutes(p, width, tall):
+    """Rivet both visible edges of an iron support."""
+    for x in (8, width):
+        _iron_flute(p, x, tall)
+
+
+def _iron_flute(p, x, tall):
+    """Rivet one edge of the cast iron column."""
+    p.line((x, 36, x, tall - 21), "#687385", 3)
+    for y in range(40, tall - 21, 21):
+        p.ellipse((x - 2, y - 1, x + 2, y + 3), "#101423", "#95928b")
+
+
+def _shade_pillar(image, kind, width, tall):
+    """Apply the seeded value field after all support details are drawn."""
     ink = np.array(image)
     v, u = np.indices(ink.shape[:2])
     rng = np.random.default_rng(width)

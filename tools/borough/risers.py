@@ -32,26 +32,39 @@ def steps(key: str) -> Image.Image:
         )
         p.line((x, y - 12, x + 56, y + 16), rim, 2)
         p.line((x, y - 9, x + 56, y + 19), "#292737")
-        for _ in range(64):
-            dx, dy = rng.randrange(56), rng.randrange(17) - 17
-            shade = rng.choice(["#5d5a58", rise, rim, tread])
-            p.point((x + dx + 5, y + dy + dx // 2), shade)
+        _step_grain(p, rng, (x, y), (rise, rim, tread))
         if key in ("signal", "iron"):
-            for dx in range(2, 54, 7):
-                p.line(
-                    (x + dx, y - 11 + dx // 2, x + dx + 12, y - 17 + dx // 2),
-                    "#292b39",
-                    1,
-                )
+            _step_seams(p, x, y)
         if i % 4 == 0:
-            for dx in (2, 43):
-                p.line(
-                    (x + dx, y - 6 + dx // 2, x + dx + 9, y - 2 + dx // 2), "#c87739", 6
-                )
-                p.line(
-                    (x + dx, y - 6 + dx // 2, x + dx + 9, y - 2 + dx // 2), "#ffdf94", 2
-                )
+            _step_glints(p, x, y)
     return image
+
+
+def _step_grain(p, rng, position, palette):
+    """Weather the tread surface in a repeatable order."""
+    x, y = position
+    rise, rim, tread = palette
+    for _ in range(64):
+        dx, dy = rng.randrange(56), rng.randrange(17) - 17
+        shade = rng.choice(["#5d5a58", rise, rim, tread])
+        p.point((x + dx + 5, y + dy + dx // 2), shade)
+
+
+def _step_seams(p, x, y):
+    """Mark the narrow seams of an iron flight."""
+    for dx in range(2, 54, 7):
+        p.line(
+            (x + dx, y - 11 + dx // 2, x + dx + 12, y - 17 + dx // 2),
+            "#292b39",
+            1,
+        )
+
+
+def _step_glints(p, x, y):
+    """Set paired warm highlights at every fourth tread."""
+    for dx in (2, 43):
+        p.line((x + dx, y - 6 + dx // 2, x + dx + 9, y - 2 + dx // 2), "#c87739", 6)
+        p.line((x + dx, y - 6 + dx // 2, x + dx + 9, y - 2 + dx // 2), "#ffdf94", 2)
 
 
 def handrail(style: str) -> Image.Image:

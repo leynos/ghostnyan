@@ -194,7 +194,8 @@ impl District {
             let ceiling = Pos(x, row, z + 1);
             let blocked =
                 self.board.floor.contains(&ceiling) || self.board.cover.contains(&ceiling);
-            if blocked || (row != y && !shafts.remove(&Pos(x, row, z))) {
+            let open_run = row == y || shafts.remove(&Pos(x, row, z));
+            if blocked || !open_run {
                 return Err(format!("obstructed shaft above {p:?}").into());
             }
         }

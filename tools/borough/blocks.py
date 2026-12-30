@@ -1,7 +1,9 @@
 """The opening city's flats, public services and inner courtyards."""
 
+from itertools import product
+
 from .services import chain
-from .site import Site
+from .site import FenceRun, PropStyle, Site, WallRun
 
 
 def tenement():
@@ -16,75 +18,60 @@ def tenement():
     s.deck(2, "grating", (-12, -6, -9, 4))
     s.flights(((-8, 2), (11, -2)), ((9, -2), (-10, -6)))
     for z in range(3):
-        s.wall(z, "amberbay", -13, -10, 2)
-        s.wall(z, "fire", -7, -10)
-        s.wall(z, "apartment", -4, -10, 2)
-        s.wall(z, "plasterwork", 2, -10, 4)
-        s.wall(z, "apartment", -14, -9, 2, side=True)
+        s.wall("amberbay", (-13, -10, z), WallRun(count=2))
+        s.wall("fire", (-7, -10, z))
+        s.wall("apartment", (-4, -10, z), WallRun(count=2))
+        s.wall("plasterwork", (2, -10, z), WallRun(count=4))
+        s.wall("apartment", (-14, -9, z), WallRun(count=2, side=True))
     for z in (0, 1):
-        s.wall(z, "apartment", 2, -9, 3, side=True)
-        s.wall(z, "plasterwork", 8, 1, 3, side=True)
+        s.wall("apartment", (2, -9, z), WallRun(count=3, side=True))
+        s.wall("plasterwork", (8, 1, z), WallRun(count=3, side=True))
         s.solid(z, (2, -9, 2, -1), 3)
         s.solid(z, (8, 1, 8, 4), 3)
         s.solid(z, (8, 6, 8, 9), 3)
         for x, y in [(3, -4), (8, 5), (7, 0)]:
-            s.mark("d.warm", x, y, z)
-        s.prop("iron", 6, 0, z)
-        s.prop("iron", 4, 0, z)
-        s.prop("service", 13, 5, z)
-    s.prop("riot", -5, -3, size=(3, 6), height=3, light="cinder")
-    s.prop("riot", -10, 6, size=(3, 6), height=3, light="cinder")
-    s.fence(0, -13, 1, 5)
-    s.fence(0, -5, 1, 3)
-    s.fence(0, -8, 4, 7, side=True)
+            s.mark("d.warm", (x, y, z))
+        s.prop("iron", (6, 0, z))
+        s.prop("iron", (4, 0, z))
+        s.prop("service", (13, 5, z))
+    _tenement_furniture(s)
+    return s
+
+
+def _tenement_furniture(s):
+    """Place the secondary details after the venue geometry is established."""
+    s.prop("riot", (-5, -3, 0), PropStyle(size=(3, 6), height=3, light="cinder"))
+    s.prop("riot", (-10, 6, 0), PropStyle(size=(3, 6), height=3, light="cinder"))
+    s.fence((-13, 1, 0), FenceRun(count=5))
+    s.fence((-5, 1, 0), FenceRun(count=3))
+    s.fence((-8, 4, 0), FenceRun(count=7, side=True))
     for x, y in [(-7, 0), (-2, 1), (-7, 7), (6, 9)]:
-        s.prop("b.street", x, y, light="warm")
-    s.prop("trash", -4, 2)
-    s.prop("trash", 5, 9)
-    s.prop("dumpster", -11, -2, size=(2, 2))
-    s.prop("hydrant", -2, 8)
-    s.prop("outerstair", 1, -5, size=(1, 3), height=3)
-    s.prop("welder", 11, 3, size=(3, 2))
-    s.prop("gearbox", 5, -4)
-    s.prop("pipeelbow", 5, -3)
+        s.prop("b.street", (x, y, 0), PropStyle(light="warm"))
+    s.prop("trash", (-4, 2, 0))
+    s.prop("trash", (5, 9, 0))
+    s.prop("dumpster", (-11, -2, 0), PropStyle(size=(2, 2)))
+    s.prop("hydrant", (-2, 8, 0))
+    s.prop("outerstair", (1, -5, 0), PropStyle(size=(1, 3), height=3))
+    s.prop("welder", (11, 3, 0), PropStyle(size=(3, 2)))
+    s.prop("gearbox", (5, -4, 0))
+    s.prop("pipeelbow", (5, -3, 0))
     chain(s, "pipe", 0, [(5, -5), (5, -7), (11, -7), (11, -5)])
     chain(s, "pipe", 0, [(9, 8), (13, 8), (13, 6)])
     for z in (1, 2):
-        s.prop("sofa" if z == 1 else "tenementbed", 11, -5, z, (2, 2), light="warm")
-        s.prop("service", 6, -8, z)
-        s.prop("pantry" if z == 1 else "armoire", 12, 2, z, (3, 1))
-    s.prop("laundry", 4, 8, 1, (3, 1))
-    s.prop("trash", 7, 5, 2)
-    s.wall(0, "power", 14, -7, 2, side=True)
-    s.wall(0, "power", 14, 2, 2, side=True)
+        s.prop(
+            "sofa" if z == 1 else "tenementbed",
+            (11, -5, z),
+            PropStyle(size=(2, 2), light="warm"),
+        )
+        s.prop("service", (6, -8, z))
+        s.prop("pantry" if z == 1 else "armoire", (12, 2, z), PropStyle(size=(3, 1)))
+    s.prop("laundry", (4, 8, 1), PropStyle(size=(3, 1)))
+    s.prop("trash", (7, 5, 2))
+    s.wall("power", (14, -7, 0), WallRun(count=2, side=True))
+    s.wall("power", (14, 2, 0), WallRun(count=2, side=True))
     s.solid(0, (14, -7, 14, -2), 3)
-    s.wall(1, "plasterwork", 8, -9, 2, side=True)
-    s.solid(1, (8, -9, 8, -4), 3)
-    s.prop("tableware", 5, -5, 1, (2, 2), light="warm")
-    s.prop("tenementbed", 5, 3, 1, (2, 2))
-    s.prop("armoire", 4, -2, 1)
-    s.prop("pantry", 6, 0, 2, (3, 2))
-    s.prop("tableware", 11, 6, 2, (2, 2), light="warm")
-    s.prop("caskets", -7, 5)
-    s.prop("cases", -11, 2, size=(2, 1))
-    s.shelf(1, (2, -10, 14, -2), (-14, -10, -9, -4))
-    s.shelf(2, (4, -10, 14, -7))
-    s.piers(0, "iron", (7, -4), (13, -4), (13, -2))
-    s.mark("d.ice", -7, -1)
-    s.mark("d.warm", 5, -1)
-    s.mark("d.cinder", -10, 9)
-    s.solid(0, (14, 2, 14, 7), 3)
-    s.prop("kitchenette", 12, -8, 1, (3, 1), light="warm")
-    s.prop("beatup", 5, -8, 1, (2, 1))
-    s.prop("extractor", 13, -9, 2, (2, 2))
-    s.mark("smoke", 13, -9, 2)
-    s.prop("wattle", 0, -4, 1, (3, 1))
-    s.prop("workbench", 11, 1, size=(3, 1), light="warm")
-    s.prop("brownstone", -12, -8, 2, (3, 3), light="ice")
-    s.prop("aerialroom", 8, -9, 2, (2, 1), light="warm")
-    for x, y, z in [(-6, -8, 2), (-3, -8, 2), (6, 7, 1)]:
-        s.prop("vegbox", x, y, z, (2, 1))
-    return s
+    s.wall("plasterwork", (8, -9, 1), WallRun(count=2, side=True))
+    _tenement_upper_rooms(s)
 
 
 def washday():
@@ -100,53 +87,30 @@ def washday():
     s.deck(2, "grating", (-10, 6, 9, 7))
     s.flights(((6, 5), (-10, 4)), ((-12, -2), (12, -6)))
     for z in range(3):
-        s.wall(z, "concrete", -14, -10, 9)
-        s.wall(z, "concrete", -14, -10, 6, side=True)
-    for x in (-10, 5):
-        for y in (-8, 0, 7):
-            s.prop("concrete", x, y, height=3, light="warm")
-    s.prop("slideunit", -6, -3, size=(4, 3))
-    s.prop("swings", -3, -4, size=(2, 4))
-    s.prop("geodesic", -7, 0, size=(2, 2))
-    s.fence(0, -9, 1, 5)
-    s.fence(0, -9, -4, 5, side=True)
-    s.fence(0, -8, -7, 5)
-    s.prop("b.street", -4, 1, light="warm")
+        s.wall("concrete", (-14, -10, z), WallRun(count=9))
+        s.wall("concrete", (-14, -10, z), WallRun(count=6, side=True))
+    for x, y in product((-10, 5), (-8, 0, 7)):
+        s.prop("concrete", (x, y, 0), PropStyle(height=3, light="warm"))
+    s.prop("slideunit", (-6, -3, 0), PropStyle(size=(4, 3)))
+    s.prop("swings", (-3, -4, 0), PropStyle(size=(2, 4)))
+    s.prop("geodesic", (-7, 0, 0), PropStyle(size=(2, 2)))
+    s.fence((-9, 1, 0), FenceRun(count=5))
+    s.fence((-9, -4, 0), FenceRun(count=5, side=True))
+    s.fence((-8, -7, 0), FenceRun(count=5))
+    s.prop("b.street", (-4, 1, 0), PropStyle(light="warm"))
     for x, y in [(-13, 4), (-12, -5), (-5, 9), (7, 9), (11, 6)]:
-        s.prop("elm", x, y, size=(2, 2))
+        s.prop("elm", (x, y, 0), PropStyle(size=(2, 2)))
     for x, y, z in [(-13, -4, 1), (-13, 2, 2), (-13, 7, 1)]:
-        s.prop("lookout", x, y, z, (1, 3), height=3, light="warm")
-    s.prop("laundryshop", 6, -3, size=(5, 1), light="warm")
+        s.prop("lookout", (x, y, z), PropStyle(size=(1, 3), height=3, light="warm"))
+    s.prop("laundryshop", (6, -3, 0), PropStyle(size=(5, 1), light="warm"))
     for z in (1, 2):
-        s.prop("washers", 11, -9, z, (5, 1), light="warm")
-        for u, v in [(-12, 5), (11, 6)]:
-            s.prop("laundry", u, v, z, (3, 1))
-        s.prop("service", -11, -8, z)
-    s.prop("laundry", -6, -2, 1, (4, 1))
-    s.prop("canopytree", 12, 2, 1)
+        s.prop("washers", (11, -9, z), PropStyle(size=(5, 1), light="warm"))
+        _washday_laundry(s, z)
+        s.prop("service", (-11, -8, z))
+    s.prop("laundry", (-6, -2, 1), PropStyle(size=(4, 1)))
+    s.prop("canopytree", (12, 2, 1))
     s.shelf(1, (-10, -3, 6, -2), (6, -10, 14, 1), (-14, -10, -10, 5))
-    s.shelf(2, (-14, -10, -10, -3))
-    s.wall(0, "concrete", 5, -6, 2, side=True)
-    s.solid(0, (5, -6, 5, -4), 3)
-    s.solid(0, (5, -2, 5, -1), 3)
-    s.prop("handcart", 8, -3, 1)
-    s.prop("handcart", 8, -1)
-    s.prop("flowerpot", -10, 2, 1, (1, 2), light="warm")
-    s.prop("flowerpot", 4, -2, 1)
-    s.prop("b.street", 2, -2, light="warm")
-    s.prop("washbank", 11, 1, size=(4, 1), light="warm")
-    s.prop("hedge", -12, 1, size=(2, 2))
-    s.prop("hedge", -3, 9)
-    s.mark("d.ice", -5, 3)
-    s.prop("washbank", 9, -4, 1, (4, 1), light="warm")
-    s.prop("washbank", -4, -9, 2, (3, 1), light="warm")
-    s.prop("wattle", 0, 7, 2, (4, 1))
-    s.shelf(1, (7, -2, 12, 3))
-    s.prop("washroof", -7, -8, 2, (3, 3), light="warm")
-    for x, y, z in [(9, 2, 2), (13, 0, 2), (-11, 1, 1)]:
-        s.prop("bedlinen", x, y, z, (1, 4))
-    for x, y, z in [(13, 8, 2), (10, 8, 2), (-10, -3, 1)]:
-        s.prop("tankbank", x, y, z, (2, 2), light="ice")
+    _washday_roof(s)
     return s
 
 
@@ -163,47 +127,118 @@ def mall():
     s.cut(1, (-5, -3, -3, 1))
     s.flights(((-4, 1), (11, 6)), ((11, -2), (-12, -6)))
     for z in range(3):
-        s.wall(z, "retail", -14, -10, 9)
-        s.wall(z, "screen", -14, -9, 5, side=True)
+        s.wall("retail", (-14, -10, z), WallRun(count=9))
+        s.wall("screen", (-14, -9, z), WallRun(count=5, side=True))
     for x, y in [(-9, -4), (-9, 3), (9, -4), (9, 4)]:
-        s.prop("alabaster", x, y, height=3, light="warm")
-    s.mark("d.mosaic", 5, -2)
-    s.prop("longfountain", 5, -2, size=(4, 4), height=3, light="ice")
+        s.prop("alabaster", (x, y, 0), PropStyle(height=3, light="warm"))
+    s.mark("d.mosaic", (5, -2, 0))
+    s.prop("longfountain", (5, -2, 0), PropStyle(size=(4, 4), height=3, light="ice"))
     for x in (-5, -3):
         s.solid(0, (x, -3, x, 0), 3)
         s.openings.add((x, -4, 1))
     s.shelf(1, (-5, -5, -3, -4))
-    s.mark("d.ice", -4, 1)
+    s.mark("d.ice", (-4, 1, 0))
     for x, y in [(-8, 2), (2, -1), (10, 1), (7, 2)]:
-        s.prop("palm", x, y, light="warm")
-    s.prop("kiosk", -5, 7)
-    s.prop("kiosk", 3, 8)
+        s.prop("palm", (x, y, 0), PropStyle(light="warm"))
+    s.prop("kiosk", (-5, 7, 0))
+    s.prop("kiosk", (3, 8, 0))
     for z in (0, 1, 2):
-        s.prop("dummy", -9, -8, z, (2, 1))
-        s.prop("gala", 12, 0, z, (2, 1))
-        s.prop("service", 10, -8, z)
+        s.prop("dummy", (-9, -8, z), PropStyle(size=(2, 1)))
+        s.prop("gala", (12, 0, z), PropStyle(size=(2, 1)))
+        s.prop("service", (10, -8, z))
     s.shelf(1, (-14, -10, 14, -5), (-10, -5, -4, -2))
+    _mall_upper(s)
+    return s
+
+
+def _washday_roof(s):
+    """Furnish the roof and laundry access."""
+    s.shelf(2, (-14, -10, -10, -3))
+    s.wall("concrete", (5, -6, 0), WallRun(count=2, side=True))
+    s.solid(0, (5, -6, 5, -4), 3)
+    s.solid(0, (5, -2, 5, -1), 3)
+    s.prop("handcart", (8, -3, 1))
+    s.prop("handcart", (8, -1, 0))
+    s.prop("flowerpot", (-10, 2, 1), PropStyle(size=(1, 2), light="warm"))
+    s.prop("flowerpot", (4, -2, 1))
+    s.prop("b.street", (2, -2, 0), PropStyle(light="warm"))
+    s.prop("washbank", (11, 1, 0), PropStyle(size=(4, 1), light="warm"))
+    s.prop("hedge", (-12, 1, 0), PropStyle(size=(2, 2)))
+    s.prop("hedge", (-3, 9, 0))
+    s.mark("d.ice", (-5, 3, 0))
+    s.prop("washbank", (9, -4, 1), PropStyle(size=(4, 1), light="warm"))
+    s.prop("washbank", (-4, -9, 2), PropStyle(size=(3, 1), light="warm"))
+    s.prop("wattle", (0, 7, 2), PropStyle(size=(4, 1)))
+    s.shelf(1, (7, -2, 12, 3))
+    s.prop("washroof", (-7, -8, 2), PropStyle(size=(3, 3), light="warm"))
+    for x, y, z in [(9, 2, 2), (13, 0, 2), (-11, 1, 1)]:
+        s.prop("bedlinen", (x, y, z), PropStyle(size=(1, 4)))
+    for x, y, z in [(13, 8, 2), (10, 8, 2), (-10, -3, 1)]:
+        s.prop("tankbank", (x, y, z), PropStyle(size=(2, 2), light="ice"))
+
+
+def _mall_upper(s):
+    """Furnish the upper mall walkways and stalls."""
     s.shelf(2, (9, -10, 14, -4))
     s.piers(0, "alabaster", (-5, -5), (6, -5))
-    s.prop("coinop", 9, 7)
-    s.prop("planters", -5, 6, size=(2, 1))
-    s.prop("planters", 8, 4, 1, (1, 2))
-    s.prop("dummy", 3, -7, 1, (2, 1), light="warm")
-    s.prop("gala", 8, -7, 1, (2, 1), light="warm")
+    s.prop("coinop", (9, 7, 0))
+    s.prop("planters", (-5, 6, 0), PropStyle(size=(2, 1)))
+    s.prop("planters", (8, 4, 1), PropStyle(size=(1, 2)))
+    s.prop("dummy", (3, -7, 1), PropStyle(size=(2, 1), light="warm"))
+    s.prop("gala", (8, -7, 1), PropStyle(size=(2, 1), light="warm"))
     for x in (-8, 2, 7):
-        s.mark("d.ice", x, -6)
-        s.mark("d.warm", x, -4)
+        s.mark("d.ice", (x, -6, 0))
+        s.mark("d.warm", (x, -4, 0))
+    _mall_galleries(s)
+
+
+def _washday_laundry(s, z):
+    """Hang the paired laundry runs on one level."""
+    for u, v in [(-12, 5), (11, 6)]:
+        s.prop("laundry", (u, v, z), PropStyle(size=(3, 1)))
+
+
+def _tenement_upper_rooms(s):
+    """Furnish the tenement apartments and upper service bays."""
+    s.solid(1, (8, -9, 8, -4), 3)
+    s.prop("tableware", (5, -5, 1), PropStyle(size=(2, 2), light="warm"))
+    s.prop("tenementbed", (5, 3, 1), PropStyle(size=(2, 2)))
+    s.prop("armoire", (4, -2, 1))
+    s.prop("pantry", (6, 0, 2), PropStyle(size=(3, 2)))
+    s.prop("tableware", (11, 6, 2), PropStyle(size=(2, 2), light="warm"))
+    s.prop("caskets", (-7, 5, 0))
+    s.prop("cases", (-11, 2, 0), PropStyle(size=(2, 1)))
+    s.shelf(1, (2, -10, 14, -2), (-14, -10, -9, -4))
+    s.shelf(2, (4, -10, 14, -7))
+    s.piers(0, "iron", (7, -4), (13, -4), (13, -2))
+    s.mark("d.ice", (-7, -1, 0))
+    s.mark("d.warm", (5, -1, 0))
+    s.mark("d.cinder", (-10, 9, 0))
+    s.solid(0, (14, 2, 14, 7), 3)
+    s.prop("kitchenette", (12, -8, 1), PropStyle(size=(3, 1), light="warm"))
+    s.prop("beatup", (5, -8, 1), PropStyle(size=(2, 1)))
+    s.prop("extractor", (13, -9, 2), PropStyle(size=(2, 2)))
+    s.mark("smoke", (13, -9, 2))
+    s.prop("wattle", (0, -4, 1), PropStyle(size=(3, 1)))
+    s.prop("workbench", (11, 1, 0), PropStyle(size=(3, 1), light="warm"))
+    s.prop("brownstone", (-12, -8, 2), PropStyle(size=(3, 3), light="ice"))
+    s.prop("aerialroom", (8, -9, 2), PropStyle(size=(2, 1), light="warm"))
+    for x, y, z in [(-6, -8, 2), (-3, -8, 2), (6, 7, 1)]:
+        s.prop("vegbox", (x, y, z), PropStyle(size=(2, 1)))
+
+
+def _mall_galleries(s):
+    """Furnish the mall galleries and their upper stalls."""
     for z in (1, 2):
-        s.prop("manikins", 1, -9, z, (3, 1), light="warm")
-        s.prop("perfume", -12, -3, z, (3, 2), light="neon")
-        s.prop("treeplanter", 12, 4, z, (3, 1))
-    s.prop("treeplanter", 4, -8, size=(3, 1))
-    s.prop("perfume", -11, 5, size=(3, 2), light="warm")
+        s.prop("manikins", (1, -9, z), PropStyle(size=(3, 1), light="warm"))
+        s.prop("perfume", (-12, -3, z), PropStyle(size=(3, 2), light="neon"))
+        s.prop("treeplanter", (12, 4, z), PropStyle(size=(3, 1)))
+    s.prop("treeplanter", (4, -8, 0), PropStyle(size=(3, 1)))
+    s.prop("perfume", (-11, 5, 0), PropStyle(size=(3, 2), light="warm"))
     s.shelf(1, (11, -5, 14, 5))
     for x, y in [(-13, -1), (-13, 2), (-13, 5)]:
-        s.prop("shutters", x, y, 2, (1, 3), light="warm")
+        s.prop("shutters", (x, y, 2), PropStyle(size=(1, 3), light="warm"))
     for x, y, z in [(9, -7, 2), (12, -8, 1), (-7, -8, 1)]:
-        s.prop("shoehut", x, y, z, (2, 2), light="ice")
+        s.prop("shoehut", (x, y, z), PropStyle(size=(2, 2), light="ice"))
     for x, y, z in [(12, 2, 2), (12, 3, 2), (-10, 3, 1)]:
-        s.prop("kiddycar", x, y, z, (2, 1))
-    return s
+        s.prop("kiddycar", (x, y, z), PropStyle(size=(2, 1)))

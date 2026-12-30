@@ -6,6 +6,7 @@ from itertools import product
 from voxel_forge.model import VoxelScene
 
 from .deployment import ENTRIES
+from .site_types import FenceRun, PropStyle, WallRun
 
 # Ground pigmentation is independent of obstruction above the ground.
 MATERIAL = {
@@ -41,6 +42,10 @@ SYMBOL = {SOLID: "#", STAIR: "S", LADDER: "H", SHAFT: "^"}
 LIMITS = (-14, -10, 14, 10)
 MISSION = {(-3, 5), (0, 1), (-5, 2), (-2, -2)}
 RESERVED = {(x, y, 0) for x, y in MISSION} | {(3, -7, 2), (4, -7, 2)}
+
+
+DEFAULT_PROP_STYLE = PropStyle()
+DEFAULT_WALL_RUN = WallRun()
 
 
 def area(rect):
@@ -88,7 +93,7 @@ class Site:
         self.cut(0, bounds)
         x, y, u, v = bounds
         self.scene.fill_box(x, u, -4, -4, y, v, MATERIAL["harbour"], 0)
-        self.mark("g.harbour", x, y, -1, u - x + 1, v - y + 1)
+        self.mark("g.harbour", (x, y, -1), (u - x + 1, v - y + 1))
 
     def cut(self, z, *rects):
         """Cut air ducts or voids out of raw terrain, before adding props."""
@@ -107,16 +112,26 @@ class Site:
         if height not in range(1, 4):
             raise ValueError(f"height {height} would leave the occupied storey")
         for x, y in area(rect):
-            if (
-                (x, y, z) in RESERVED
-                or (x, y, z) in self.exits
-                or (z == 0 and (x, y) in self.deployment)
-            ):
-                raise ValueError(f"buried landing or mission cell: {x, y, z}")
-            if self.block(x, y, z, 1) or not self.block(x, y, z):
-                raise ValueError(f"overlapping or unsupported volume: {x, y, z}")
+            self._validate_solid_cell(x, y, z)
         x, y, u, v = rect
         self.scene.fill_box(x, u, z * 4 + 1, z * 4 + height, y, v, SOLID, z)
+
+    def _validate_solid_cell(self, x, y, z):
+        """Keep mission cells and unsupported volumes clear."""
+        point = x, y, z
+        if self._reserved_solid(point):
+            raise ValueError(f"buried landing or mission cell: {point}")
+        if self.block(x, y, z, 1) or not self.block(x, y, z):
+            raise ValueError(f"overlapping or unsupported volume: {point}")
+
+    def _reserved_solid(self, point):
+        """Identify the cells reserved for objectives and route landings."""
+        if point in RESERVED:
+            return True
+        if point in self.exits:
+            return True
+        x, y, z = point
+        return z == 0 and (x, y) in self.deployment
 
     def terrace(self, key, bounds, *wall):
         """Support an exposed first storey with an unbroken, faced solid below."""
@@ -127,42 +142,50 @@ class Site:
         if (u - x + 1) % 3 or (v - y + 1) % 3:
             raise ValueError("build terraces in three-cell bays")
         for index, left in enumerate(range(x, u + 1, 3)):
-            self.wall(0, wall[index % len(wall)], left, v + 1)
+            self.wall(wall[index % len(wall)], (left, v + 1, 0))
         for index, back in enumerate(range(y, v + 1, 3)):
-            self.wall(0, wall[(-index - 1) % len(wall)], u + 1, back, side=True)
+            self.wall(
+                wall[(-index - 1) % len(wall)], (u + 1, back, 0), WallRun(side=True)
+            )
 
-    def mark(self, key, x, y, z=0, w=1, h=1):
-        """Add a non-colliding finish such as mark('d.warm', 0, 1)."""
+    def mark(self, key, point, extent=(1, 1)):
+        """Add a finish, e.g. mark('d.warm', (0, 1, 0), (2, 1))."""
+        x, y, z = point
+        w, h = extent
         self.pieces.append((key, x, y, z, w, h))
 
-    def prop(self, name, x, y, z=0, size=(1, 1), *, height=2, light=None):
-        """Register a solid and its contact shadow, e.g. prop('elm', 8, 0)."""
+    def prop(self, name, point, style=DEFAULT_PROP_STYLE):
+        """Register a solid and shadow, e.g. prop('elm', (8, 0, 0))."""
+        x, y, z = point
+        size, height, light = style
         try:
             self.solid(z, shoulder(x, y, size), height)
         except ValueError as error:
             raise ValueError(f"{name} at {x, y, z}: {error}") from error
         shade = min(5, (sum(size) + 1) // 2)
-        self.mark(f"d.shadow{shade}", x, y, z)
-        self.mark(name if "." in name or name == "service" else "p." + name, x, y, z)
+        self.mark(f"d.shadow{shade}", (x, y, z))
+        self.mark(name if "." in name or name == "service" else "p." + name, (x, y, z))
         if light:
-            self.mark("d." + light, x + 1, y + 1, z)
+            self.mark("d." + light, (x + 1, y + 1, z))
 
-    def wall(self, z, name, x, y, count=1, *, side=False):
-        """Run three-cell high bays on a rear boundary, e.g. wall(0,'arch',-9,-10,6)."""
+    def wall(self, name, point, run=DEFAULT_WALL_RUN):
+        """Mark bays, e.g. wall('arch', (-9, -10, 0), WallRun(6))."""
+        x, y, z = point
+        count, side = run
         for i in range(count):
             self.mark(
                 ("-" if side else "") + "w." + name,
-                x if side else x + i * 3,
-                y + i * 3 if side else y,
-                z,
+                (x if side else x + i * 3, y + i * 3 if side else y, z),
             )
 
-    def fence(self, z, x, y, count, *, side=False, style="mesh"):
-        """Occupy a blocked fence line. Leave a gap explicitly for a gate."""
+    def fence(self, point, run: FenceRun):
+        """Occupy a blocked fence line, e.g. fence((0, 0, 0), FenceRun(4))."""
+        x, y, z = point
+        count, side, style = run
         for i in range(count):
             a, b = (x, y + i) if side else (x + i, y)
             self.solid(z, (a, b, a, b))
-            self.mark(("-" if side else "") + "r." + style, a, b, z)
+            self.mark(("-" if side else "") + "r." + style, (a, b, z))
 
     def shelf(self, z, *rects):
         """Reveal a deck edge when looking up, e.g. the skybridge over the court."""
@@ -174,7 +197,7 @@ class Site:
         for x, y in points:
             if not self.block(x, y, z + 1):
                 raise ValueError(f"pier missing roof: {x, y, z}")
-            self.prop(name, x, y, z, height=3)
+            self.prop(name, (x, y, z), PropStyle(height=3))
 
     def flights(self, *pairs):
         """Use the foot of each stair and ladder, e.g. ((-8,2),(11,-2))."""
@@ -186,13 +209,7 @@ class Site:
 
     def _rise(self, z, x, y, run):
         for p in ((x, y, z), (x, y - run, z + 1)):
-            if (
-                not self.block(*p)
-                or self.block(*p) == MATERIAL["harbour"]
-                or p in self.exits
-            ):
-                raise ValueError(f"missing or double landing: {p}")
-            self.exits.add(p)
+            self._reserve_landing(p)
         self.cut(z + 1, (x, y - run + 1, x, y))
         # The camera looks along the positive diagonal. Cut back the near
         # edge on screen without removing viable floor from the upper board.
@@ -204,6 +221,21 @@ class Site:
         self.shelf(
             z + 1, (max(x - 1, -14), max(y - run - 1, -10), min(x + 1, 14), y - run)
         )
+        self._place_shaft(z, x, y, run)
+
+    def _reserve_landing(self, point):
+        """Require each end of a climb to be supported and unused."""
+        surface = self.block(*point)
+        if not surface:
+            raise ValueError(f"missing or double landing: {point}")
+        if surface == MATERIAL["harbour"]:
+            raise ValueError(f"missing or double landing: {point}")
+        if point in self.exits:
+            raise ValueError(f"missing or double landing: {point}")
+        self.exits.add(point)
+
+    def _place_shaft(self, z, x, y, run):
+        """Draw the climb without allowing an obstacle inside its shaft."""
         for step in range(run):
             if self.block(x, y - step, z, 1):
                 raise ValueError(f"obstruction in shaft: {x, y - step, z}")
@@ -251,7 +283,7 @@ class Site:
         """Leave the curved road well open at street level."""
         u, v, z = neighbour
         if not self.block(*neighbour) and (u, v) not in self.curves:
-            self.mark(sign + "e." + self.lip, u, v, z)
+            self.mark(sign + "e." + self.lip, (u, v, z))
 
     def _finish_upper_edge(self, cell, neighbour, sign):
         """Close a gallery face only when its support is visible."""
@@ -260,13 +292,18 @@ class Site:
         prefix = "+" if cell in self.ledges else ""
         if self.block(*neighbour):
             if prefix and neighbour not in self.ledges:
-                self.mark(":" + sign + "e." + self.lip, u, v, z)
+                self.mark(":" + sign + "e." + self.lip, (u, v, z))
             return
         landing = cell in self.exits
         if not landing:
-            self.mark(prefix + sign + "e." + self.lip, u, v, z)
-        if not (landing or cell in self.openings or self.block(x, y, z, 1)):
-            self.mark(prefix + sign + "r." + self.rail, u, v, z)
+            self.mark(prefix + sign + "e." + self.lip, (u, v, z))
+        if landing:
+            return
+        if cell in self.openings:
+            return
+        if self.block(x, y, z, 1):
+            return
+        self.mark(prefix + sign + "r." + self.rail, (u, v, z))
 
 
 def rows(site):
@@ -279,9 +316,8 @@ def rows(site):
             terrain[z, y][x] = SURFACE[colour]
         elif offset == 1:
             solids[x, y, z] = SYMBOL[colour]
-    for z in range(3):
-        for y in range(-10, 11):
-            yield terrain[z, y], solids, y, z
+    for z, y in product(range(3), range(-10, 11)):
+        yield terrain[z, y], solids, y, z
 
 
 def _symbol(material, obstacle):
@@ -299,29 +335,47 @@ def encode(site):
     if len(posts) != 6 or set(posts) & MISSION:
         raise ValueError("overlapping deployment or objective")
     for row, solids, y, z in rows(site):
-        symbols = []
-        for x in range(-14, 15):
-            symbol = _symbol(row.get(x), solids.get((x, y, z)))
-            if z == 0 and (x, y) in posts:
-                if symbol != ".":
-                    raise ValueError(f"deployment requires an open tile at {x, y}")
-                symbol = posts[x, y]
-            symbols.append(symbol)
-        lines.append("".join(symbols))
-        x = -14
-        while x <= 14:
-            end = x + 1
-            exposed = (x, y, z) in site.ledges
-            while (
-                end <= 14
-                and row.get(end) == row.get(x)
-                and ((end, y, z) in site.ledges) == exposed
-            ):
-                end += 1
-            if x in row:
-                stamps.append(
-                    (("+g." if exposed else "g.") + row[x], x, y, z, end - x, 1)
-                )
-            x = end
+        lines.append(_encoded_row(row, solids, (y, z), posts))
+        stamps.extend(_paint_runs(site, row, y, z))
     lines.extend(" ".join(map(str, piece)) for piece in stamps + site.pieces)
     return "\n".join(lines)
+
+
+def _encoded_row(row, solids, location, posts):
+    """Write walkability while validating each deployment post."""
+    y, z = location
+    symbols = []
+    for x in range(-14, 15):
+        symbol = _symbol(row.get(x), solids.get((x, y, z)))
+        if z == 0 and (x, y) in posts:
+            if symbol != ".":
+                raise ValueError(f"deployment requires an open tile at {x, y}")
+            symbol = posts[x, y]
+        symbols.append(symbol)
+    return "".join(symbols)
+
+
+def _paint_runs(site, row, y, z):
+    """Combine adjacent surface cells with matching exposure into one stamp."""
+    stamps = []
+    x = -14
+    while x <= 14:
+        end = x + 1
+        exposed = (x, y, z) in site.ledges
+        while _same_paint_run((site, y, z), row, (x, end), exposed):
+            end += 1
+        if x in row:
+            stamps.append((("+g." if exposed else "g.") + row[x], x, y, z, end - x, 1))
+        x = end
+    return stamps
+
+
+def _same_paint_run(level, row, span, exposed):
+    """Stop a paint run at a material or cutaway boundary."""
+    site, y, z = level
+    x, end = span
+    if end > 14:
+        return False
+    if row.get(end) != row.get(x):
+        return False
+    return ((end, y, z) in site.ledges) == exposed

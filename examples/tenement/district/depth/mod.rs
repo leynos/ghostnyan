@@ -50,7 +50,7 @@ impl Surface {
             key if key.starts_with("w.") => Self::Wall,
             "i.helix" => Self::Decal,
             key if key.starts_with("d.") => Self::Decal,
-            key if key.starts_with("r.") || key.starts_with("e.") => Self::Railing,
+            key if matches!(key.split_once('.'), Some(("r" | "e", _))) => Self::Railing,
             "asphalt" => Self::Street,
             "deck" | "tiles" | "basin" | "iron" | "plank" => Self::Floor,
             "litter" | "helipad" | "ripples" | "slick" | "shine" | "pool" | "shade" => Self::Decal,
@@ -183,8 +183,26 @@ impl<'map> Piece<'map> {
         if let Some(lamps) = light {
             lamps.finish.reflect(self, art, (base, depth));
         }
+        self.paint_visible((art, light), (base, depth), (left, top, dy));
+    }
+
+    /// Local depth is measured in the unmirrored sprite.
+    fn source_column(self, column: u32, art: &RgbaImage) -> u32 {
+        if self.name.starts_with('-') {
+            art.width() - 1 - column
+        } else {
+            column
+        }
+    }
+
+    /// Blend the clipped sprite after its reflection, retaining opaque depths.
+    fn paint_visible(
+        self,
+        (art, light): (&RgbaImage, Option<&Light>),
+        (base, depth): (&mut RgbaImage, &mut Depth),
+        (left, top, dy): (i64, i64, i64),
+    ) {
         let lighting_face = self.lighting_face();
-        let mirrored = self.name.starts_with('-');
         let soft = matches!(self.surface, Surface::Glow | Surface::Decal);
         for (u, v, pixel) in art.enumerate_pixels() {
             let [_, _, _, alpha] = pixel.0;
@@ -200,7 +218,7 @@ impl<'map> Piece<'map> {
             let Some(slot) = depth.get_pixel_mut_checked(col, row) else {
                 continue;
             };
-            let along = if mirrored { art.width() - 1 - u } else { u };
+            let along = self.source_column(u, art);
             let distance = self.cell.distance() + self.local_depth(along, v, dy);
             let Luma([previous]) = *slot;
             if self.hidden(previous, distance) {
