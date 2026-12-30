@@ -233,3 +233,42 @@ fn reduced_mode_keeps_the_final_facing() -> Result<()> {
     assert!(!playback.playing(), "low motion must not queue frames");
     Ok(())
 }
+
+#[rstest]
+#[case(false)]
+#[case(true)]
+fn first_step_out_of_sight_preserves_deployment_contact(#[case] watching: bool) {
+    let mut battle =
+        Battle::new(District::tower(7, 0).expect("stage seven")).expect("deploy squad");
+    let start = Pos(-2, 2, 0);
+    let end = Pos(-2, 3, 0);
+    battle.select(3);
+    assert_eq!(
+        battle.unit(3).expect("Indigo").pos,
+        start,
+        "Indigo starts in sight"
+    );
+    let guard = battle.unit(4).expect("rifle patrol").pos;
+    assert!(
+        battle.sees(guard, start),
+        "patrol must see the starting tile"
+    );
+    assert!(!battle.sees(guard, end), "the first step must break sight");
+    if watching {
+        battle.watch();
+    }
+    battle
+        .act(end)
+        .expect("walk out of sight")
+        .expect("accepted route");
+    assert_eq!(
+        battle.goal(4),
+        Some(start),
+        "the patrol must remember the last visible tile"
+    );
+    assert_eq!(
+        battle.choose(4).expect("patrol decision"),
+        Intent::Step(Pos(2, 1, 0)),
+        "investigate the last sighting"
+    );
+}

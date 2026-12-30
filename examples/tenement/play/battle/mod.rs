@@ -267,6 +267,7 @@ impl Battle {
     /// Advance a validated route while retaining observations only for watchers.
     fn cross_route(&mut self, slot: usize, path: &[Pos]) -> Result<Option<Vec<Sight>>> {
         let mut sights = self.observing().map(|sight| vec![sight]);
+        self.observe();
         self.remember();
         for &step in path.iter().skip(1) {
             self.edit(slot, |unit| unit.pos = step);
