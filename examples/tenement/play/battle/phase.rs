@@ -59,10 +59,12 @@ impl Battle {
             Utility::Guard => self.guard(i, u),
         };
         self.emit(event);
-        if matches!(event, Notice::Use(Utility::Smoke)) {
-            self.observe();
+        if let Notice::Use(applied) = event {
+            if applied == Utility::Smoke {
+                self.observe();
+            }
+            self.refresh_candidates()?;
         }
-        self.refresh_candidates()?;
         self.checkpoint(Command::Use(i, key));
         Ok(())
     }

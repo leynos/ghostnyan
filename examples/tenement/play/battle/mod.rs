@@ -58,7 +58,10 @@ pub(super) struct Battle {
 
 impl Battle {
     /// Spawn four operatives and three defenders for a campaign location.
-    pub fn new(map: District) -> Result<Self> {
+    pub fn new(map: District) -> Result<Self> { Self::with_tactics(map, tactics::Tactics::new()?) }
+
+    /// Select a relation evaluator before deployment builds its first facts.
+    fn with_tactics(map: District, tactics: tactics::Tactics) -> Result<Self> {
         let mut world = World::new();
         let ids = CREW
             .into_iter()
@@ -102,7 +105,7 @@ impl Battle {
             world,
             ids,
             circuit: Ballistics::new()?,
-            tactics: tactics::Tactics::new()?,
+            tactics,
             map,
             turn: 1,
             selected: 0,

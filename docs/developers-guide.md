@@ -603,21 +603,24 @@ the simulation. `matches::DEFAULT_DECISION_CAP` supplies the same headless cap
 to the audit and review commands; interactive battle rules do not read it. A
 planner call includes changes to its input sets, generated offers and eligible
 candidates. Each committed movement edge, utility, phase transition and
-defender order refreshes the complete join. The match-level `generated` count
-includes offers rebuilt during these refreshes as well as planner evaluations;
-an individual evaluation reports its own generation only. Count speculative
-bids and fallbacks independently. The `routes` field counts defender planning
-attempts. Match code calls `Board::sample_route` to count a request before
-delegating to the pure `Board::route` query used by map validation. The appended
-`match_routes` column counts every call to the board's A* router from the
-start of play through termination, including squad previews, failed requests
-and consequence processing. The match opts its own board into a fresh counter
-after deployment. Replay uses a separate board and interactive play leaves
-sampling disabled. The peak is the largest eligible set in one search. Mean
-regret uses thousandths of a utility point. A missed decisive choice means
-strictly positive local regret. It need not change the mission outcome. The
-Bevy scenarios in `examples/tenement/play/battle/knowledge.feature` check both
-a broken sight line and a report surviving a power cut.
+defender order refreshes the complete join when the order changes state. A
+rejected utility still records its denial without generating defender offers.
+The match-level `generated` count includes offers rebuilt during these
+refreshes as well as planner evaluations; an individual evaluation reports its
+own generation only. Count speculative bids and fallbacks independently. The
+`routes` field counts defender route attempts during both decisions and
+consequence refreshes. Match code calls `Board::sample_route` to count a
+request before delegating to the pure `Board::route` query used by map
+validation. The appended `match_routes` column counts every call to the board's
+A* router from the start of play through termination, including squad previews,
+failed requests and consequence processing. The match opts its own board into a
+fresh counter after deployment. Replay uses a separate board and interactive
+play leaves sampling disabled. The peak is the largest eligible set in one
+search. Mean regret uses thousandths of a utility point. A missed decisive
+choice means strictly positive local regret. It need not change the mission
+outcome. The Bevy scenarios in
+`examples/tenement/play/battle/knowledge.feature` check both a broken sight
+line and a report surviving a power cut.
 
 Playback verifies state without running the planner. Timings in microseconds
 separate deployment, recorded play with the oracle and replay. They exclude
@@ -631,14 +634,16 @@ cargo test --release --locked --example tenement paired_latency -- --ignored --n
 ```
 
 The test compares incremental updates and a test-only full scan of enabled
-offers. It checks identical decisions over the two extraction schedules with
-and without recording. Each trial prints mission, seed, hold, recording flag,
-scan flag, setup nanoseconds, route and candidate counts, then decision times
-in nanoseconds. Exclude the first decision of each match for warm statistics.
-The timer includes bids and arbitration but excludes action resolution and
-rendering. Keep the raw rows in scratch. Compare median, p95 and p99 by phase,
-alongside the number of decisions and terminal outcomes. After building the
-example, run
+offers. It selects the evaluator before initializing the first relation and
+checks identical decisions over the two extraction schedules with and without
+recording. Each trial prints mission, seed, hold, recording flag, evaluator,
+setup nanoseconds, complete play nanoseconds, route and candidate counts, then
+decision times in nanoseconds. Exclude the first decision of each match for
+warm statistics. Decision timing includes bids and arbitration; complete play
+also includes player commands, defender resolution and relation refreshes. Both
+exclude rendering, and playback verification runs after complete play. Keep the
+raw rows in scratch. Compare median, p95 and p99 by phase, alongside the number
+of decisions and terminal outcomes. After building the example, run
 `bash tools/preview/check_search_cli.sh target/debug/examples/tenement <scratch>`
 with an existing scratch directory. The bounded check exercises full audit
 output, decision rendering, self-play and invalid replay prefixes without

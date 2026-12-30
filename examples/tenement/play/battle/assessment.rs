@@ -151,6 +151,13 @@ enum Comparison {
 impl Comparison {
     const fn scan(self) -> bool { matches!(self, Self::FullScan) }
     const fn full_generation(self) -> bool { matches!(self, Self::FullGeneration) }
+
+    fn tactics(self) -> Result<super::tactics::Tactics> {
+        let mut tactics = super::tactics::Tactics::new()?;
+        tactics.scan = self.scan();
+        tactics.full_generation = self.full_generation();
+        Ok(tactics)
+    }
 }
 
 #[rstest]
@@ -195,7 +202,7 @@ fn paired_latency() -> Result<()> {
     Ok(())
 }
 
-/// Exclude deployment, player commands and resolution from decision timings.
+/// Time deployment, complete play and defender decisions as separate spans.
 fn trial(
     (id, seed): (usize, u32),
     hold: i32,
@@ -204,13 +211,13 @@ fn trial(
 ) -> Result<Vec<Intent>> {
     use std::time::Instant;
     let start = Instant::now();
-    let mut b = Battle::new(District::generate(id, seed)?)?;
-    b.tactics.scan = variant.scan();
-    b.tactics.full_generation = variant.full_generation();
+    let tactics = variant.tactics()?;
+    let mut b = Battle::with_tactics(District::generate(id, seed)?, tactics)?;
     if recording {
         b.record();
     }
     let setup = start.elapsed().as_nanos();
+    let play_start = Instant::now();
     let mut log = Vec::new();
     let mut durations = Vec::new();
     for _ in 0..10 {
@@ -232,11 +239,12 @@ fn trial(
             log.push(choice);
         }
     }
+    let play = play_start.elapsed().as_nanos();
     if let Some(tape) = &b.tape {
         tape.replay()?;
     }
     println!(
-        "trial,{id},{seed},{hold},{recording},{variant:?},{setup},{},{},{durations:?}",
+        "trial,{id},{seed},{hold},{recording},{variant:?},{setup},{play},{},{},{durations:?}",
         b.work.routes, b.work.candidates
     );
     Ok(log)

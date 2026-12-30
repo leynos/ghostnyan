@@ -124,17 +124,20 @@ impl Battle {
         let mut enabled = BTreeSet::new();
         let mut offers = BTreeSet::new();
         let mut generated = 0;
+        let mut routes = 0;
         for actor in (4..7).filter(|&i| self.online(i)) {
             let unit = self.unit(actor).ok_or("missing defender")?;
             enabled.extend(self.capabilities(actor, unit));
-            let (rows, ..) = self.opportunities(actor, unit)?;
+            let (rows, _, attempts) = self.opportunities(actor, unit)?;
             generated += rows.len();
+            routes += attempts;
             offers.extend(rows);
         }
         let changed = self.tactics.input_changes(&enabled, &offers);
         self.tactics.update(enabled, offers)?;
         self.work.input_changes += changed;
         self.work.generated += generated;
+        self.work.routes += routes;
         Ok(())
     }
 

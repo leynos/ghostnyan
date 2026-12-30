@@ -1,9 +1,10 @@
 //! Check generated legal histories before another defender choice can repair the relation.
 
 use proptest::prelude::*;
+use rstest::rstest;
 
 use super::{Aim, Battle, District, Order, SWITCH, Weapon, assert_replayed_relation};
-use crate::play::battle::Utility;
+use crate::play::battle::{Notice, Rejection, Utility};
 
 #[test]
 fn every_defender_phase_transition_publishes_and_replays_current_facts() -> super::Result<()> {
@@ -16,6 +17,60 @@ fn every_defender_phase_transition_publishes_and_replays_current_facts() -> supe
         battle.resolve(actor, intent)?;
         assert_replayed_relation(&battle)?;
     }
+    Ok(())
+}
+
+#[rstest]
+#[case::no_heat(Utility::Vent)]
+#[case::full_health(Utility::Heal)]
+#[case::full_magazine(Utility::Reload)]
+fn rejected_utility_records_notice_without_regenerating_offers(
+    #[case] utility: Utility,
+) -> crate::Result<()> {
+    let mut battle = Battle::new(District::generate(2, 0)?)?;
+    battle.record();
+    let before = battle.work;
+    let enabled = battle.tactics.facts.enabled.clone();
+    let offers = battle.tactics.facts.offers.clone();
+    let active = battle.tactics.active.clone();
+    battle.utility(utility)?;
+    assert_eq!(
+        battle.notice,
+        Notice::Denied(Rejection::Unavailable),
+        "the initial {utility:?} order must be rejected"
+    );
+    assert_eq!(battle.work, before, "rejection must spend no planning work");
+    assert_eq!(battle.tactics.facts.enabled, enabled, "keep capabilities");
+    assert_eq!(battle.tactics.facts.offers, offers, "keep offers");
+    assert_eq!(battle.tactics.active, active, "keep eligible actions");
+    assert_eq!(
+        battle.tape.as_ref().ok_or("missing tape")?.len(),
+        1,
+        "record the denial"
+    );
+    assert_replayed_relation(&battle)
+}
+
+#[test]
+fn utility_refresh_counts_defender_routes_outside_decision_calls() -> super::Result<()> {
+    let mut battle = super::exposed_guard(21, 24)?;
+    battle.edit(4, |guard| guard.gun = 0);
+    let mut expected = 0;
+    for actor in (4..7).filter(|&slot| battle.online(slot)) {
+        let unit = battle.unit(actor).ok_or("missing defender")?;
+        expected += battle.opportunities(actor, unit)?.2;
+    }
+    assert!(
+        expected > 0,
+        "fixture must request at least one defender route"
+    );
+    let before = battle.work.routes;
+    battle.utility(Utility::Guard)?;
+    assert_eq!(
+        battle.work.routes - before,
+        expected,
+        "count routes requested by consequence refresh"
+    );
     Ok(())
 }
 
