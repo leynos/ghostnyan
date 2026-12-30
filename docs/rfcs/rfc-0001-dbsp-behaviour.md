@@ -215,6 +215,8 @@ harness. Each scenario begins with a positive control.
 | A legal extraction      | The same commands replay     | Each digest and the result agree      |
 | A small exhaustive case | Exact pruning runs           | The value and stable winner agree     |
 
+_Table 1. Observable outcomes for defender decisions and replay._
+
 Use a finite choice driver inspired by Loom's replay discipline. Explore orders
 and choices directly. Thread scheduling tools apply only to actual concurrency.
 A future Stateright model can hash canonical snapshots after state sufficiency
