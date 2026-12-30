@@ -37,7 +37,7 @@ impl Tactics {
         Ok(())
     }
 
-    fn candidates(&self, i: usize) -> impl Iterator<Item = (i32, Intent)> + '_ {
+    pub(super) fn candidates(&self, i: usize) -> impl Iterator<Item = (i32, Intent)> + '_ {
         self.active
             .iter()
             .filter(move |r| r.0 == i)
@@ -65,6 +65,42 @@ const fn movement_score(hp: i32, delta: i32, follows_route: bool) -> i32 {
 }
 
 impl Battle {
+    /// Yield shield steps that close the gap to a guard needing protection.
+    fn support_steps<'a>(
+        &'a self,
+        i: usize,
+        u: Unit,
+        known: &'a Cells,
+    ) -> impl Iterator<Item = (Pos, i32)> + 'a {
+        self.protect(i).into_iter().flat_map(move |ally| {
+            self.map
+                .board
+                .edges(u.pos, known)
+                .filter(move |(p, _)| p.planar(ally) < u.pos.planar(ally))
+                .map(move |(p, _)| (p, 130 - p.planar(ally)))
+        })
+    }
+
+    /// Rank pursuit and retreat steps against the nearest visible opponent.
+    fn response_steps<'a>(
+        &'a self,
+        u: Unit,
+        visible: &[(usize, Unit)],
+        known: &'a Cells,
+    ) -> impl Iterator<Item = (Pos, i32)> + 'a {
+        let nearest_target = visible
+            .iter()
+            .min_by_key(|(_, actor)| u.pos.planar(actor.pos))
+            .map(|(_, actor)| actor.pos);
+        nearest_target.into_iter().flat_map(move |target| {
+            let pursuit = self.pursuit(u, target, known);
+            self.map.board.edges(u.pos, known).map(move |(step, _)| {
+                let delta = target.planar(step) - target.planar(u.pos);
+                (step, movement_score(u.hp, delta, pursuit == Some(step)))
+            })
+        })
+    }
+
     /// Rank legal responses by score, breaking ties in deployment and tile order.
     pub(super) fn choose(&mut self, i: usize) -> Result<Intent> {
         let u = self.unit(i).ok_or("unknown defender")?;
@@ -126,6 +162,10 @@ impl Battle {
         let mut rows = BTreeSet::from([(i, 0, (0, 0, 0), 0)]);
         let visible = self.sightings(u.pos);
         let known = self.obstacles(i, &visible);
+        rows.extend(
+            self.support_steps(i, u, &known)
+                .map(|(p, score)| (i, 2, (p.0, p.1, p.2), score)),
+        );
         if let Some(n) = self.recipient(i) {
             rows.insert((i, 3, (i32::try_from(n)?, 0, 0), 90));
         }
@@ -137,14 +177,10 @@ impl Battle {
         for &(id, a) in &visible {
             rows.insert((i, 1, (i32::try_from(id)?, 0, 0), 100 - u.pos.planar(a.pos)));
         }
-        if let Some((_, target)) = visible.iter().min_by_key(|(_, a)| u.pos.planar(a.pos)) {
-            let pursuit = self.pursuit(u, target.pos, &known);
-            for (step, _) in self.map.board.edges(u.pos, &known) {
-                let delta = target.pos.planar(step) - target.pos.planar(u.pos);
-                let score = movement_score(u.hp, delta, pursuit == Some(step));
-                rows.insert((i, 2, (step.0, step.1, step.2), score));
-            }
-        }
+        rows.extend(
+            self.response_steps(u, &visible, &known)
+                .map(|(p, score)| (i, 2, (p.0, p.1, p.2), score)),
+        );
         Ok(rows)
     }
 }

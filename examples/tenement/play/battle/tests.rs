@@ -1,4 +1,5 @@
 //! Check resource accounting and compartment damage across phase boundaries.
+//! Bevy scenarios also verify that live phase orders use the coordination rules.
 use rstest::rstest;
 
 use super::{Aim, Battle, District, Notice, Order, Pos, Result as TestResult, Weapon};
@@ -288,3 +289,75 @@ fn unseen_guard_is_absent_from_picker_and_render() -> TestResult<()> {
     );
     Ok(())
 }
+
+#[given("a guard and a shield sharing one approach")]
+fn contested(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    let mut b = Battle::new(District::generate(1, 0).expect("map")).expect("match");
+    b.map.board.floor = (0..4).map(|x| Pos(x, 0, 0)).collect();
+    b.map.board.cover.clear();
+    for i in [1, 2, 3, 6] {
+        b.edit(i, |u| u.hp = 0);
+    }
+    b.edit(0, |u| u.pos = Pos(0, 0, 0));
+    b.edit(4, |u| {
+        u.pos = Pos(1, 0, 0);
+        u.hp = 15;
+    });
+    b.edit(5, |u| u.pos = Pos(3, 0, 0));
+    b.begin();
+    scenario.with_world(|w| w.insert_non_send(b));
+}
+
+#[when("the shield loses its drive before commitment")]
+fn immobilise(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    scenario.with_world(|w| {
+        let mut b = w.non_send_mut::<Battle>();
+        let tile = super::Intent::Step(Pos(2, 0, 0));
+        assert_eq!(b.choose(4).expect("guard"), tile, "guard wants to withdraw");
+        assert_eq!(b.choose(5).expect("shield"), tile, "shield wants to cover");
+        assert_ne!(b.coordinated(4).expect("grant"), tile, "yield to shield");
+        b.edit(5, |u| u.drive = 0);
+        let action = b.coordinated(4).expect("replan");
+        b.resolve(4, action).expect("commit");
+    });
+}
+
+#[then("the guard can withdraw into the released tile")]
+fn released(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    scenario.with_world(|w| {
+        let b = w.non_send::<Battle>();
+        assert_eq!(
+            b.unit(4).map(|u| u.pos),
+            Some(Pos(2, 0, 0)),
+            "new grant should allow retreat"
+        );
+    });
+}
+
+#[scenario(path="examples/tenement/play/extraction.feature",index=2,harness=BevyHarness,attributes=BevyAttributePolicy)]
+fn coordination() {}
+
+#[when("the defenders complete the contested phase")]
+fn finish_contested_phase(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    scenario.with_world(|w| w.non_send_mut::<Battle>().end().expect("resolve phase"));
+}
+
+#[then("the shield keeps the contested tile")]
+fn shield_wins(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    scenario.with_world(|w| {
+        let b = w.non_send::<Battle>();
+        assert_eq!(
+            b.unit(4).map(|u| u.pos),
+            Some(Pos(1, 0, 0)),
+            "the guard must yield its retreat to the supporting shield"
+        );
+        assert_eq!(
+            b.unit(5).map(|u| u.pos),
+            Some(Pos(2, 0, 0)),
+            "the shield must occupy the claimed tile in the live phase"
+        );
+    });
+}
+
+#[scenario(path="examples/tenement/play/extraction.feature",index=3,harness=BevyHarness,attributes=BevyAttributePolicy)]
+fn coordinated_phase() {}
