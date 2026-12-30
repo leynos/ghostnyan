@@ -1,6 +1,8 @@
 //! Validated orders and phase resolution over Bevy components.
 
 mod attack;
+#[cfg(test)]
+mod cursor;
 mod phase;
 use attack::Weapon;
 use bevy_ecs::prelude::{Component, Entity, World};
@@ -14,10 +16,12 @@ use crate::Result;
 
 mod intel;
 mod model;
+mod planner;
 mod record;
 mod tactics;
 mod team;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility};
+pub(in crate::play) use record::{CapBlock, PolicyIdentity, Terminal};
 use record::{Command, Tape};
 
 #[derive(Component)]
@@ -38,6 +42,7 @@ pub(super) struct Battle {
     pub aim: Aim,
     pub output: Weapon,
     pub rescues: Cells,
+    pub defender: Option<usize>,
     pub status: Status,
     pub smoke: Option<Pos>,
     pub offline: bool,
@@ -46,12 +51,17 @@ pub(super) struct Battle {
     pub tape: Option<Tape>,
     contacts: [Option<intel::Contact>; 7],
     seen: Cells,
+    pub budget: usize,
+    pub work: planner::Work,
     random: u32,
 }
 
 impl Battle {
     /// Spawn four operatives and three defenders for a campaign location.
-    pub fn new(map: District) -> Result<Self> {
+    pub fn new(map: District) -> Result<Self> { Self::with_tactics(map, tactics::Tactics::new()?) }
+
+    /// Select a relation evaluator before deployment builds its first facts.
+    fn with_tactics(map: District, tactics: tactics::Tactics) -> Result<Self> {
         let mut world = World::new();
         let ids = CREW
             .into_iter()
@@ -86,27 +96,32 @@ impl Battle {
         } else {
             Cells::new()
         };
-        Ok(Self {
+        let mut battle = Self {
             contacts: [None; 7],
             seen: Cells::new(),
+            budget: 9,
+            work: planner::Work::default(),
             random: map.seed,
             world,
             ids,
             circuit: Ballistics::new()?,
-            tactics: tactics::Tactics::new()?,
+            tactics,
             map,
             turn: 1,
             selected: 0,
             aim: Aim::Snap,
             output: Weapon::Standard,
             rescues,
+            defender: None,
             status: Status::Live,
             smoke: None,
             offline: false,
             notice: Notice::Ready,
             cue: "ready",
             tape: None,
-        })
+        };
+        battle.refresh_candidates()?;
+        Ok(battle)
     }
 
     /// Read a squad slot. Dead units remain in the roster.
@@ -143,7 +158,7 @@ impl Battle {
 
     /// Preview without spending AP. Committing always revalidates the same order.
     pub fn preview(&self, p: Pos) -> Order {
-        if self.status != Status::Live {
+        if self.status != Status::Live || self.defender.is_some() {
             return Order::Denied(Rejection::Ended);
         }
         let Some(actor) = self.unit(self.selected) else {
@@ -164,7 +179,7 @@ impl Battle {
         match self
             .map
             .board
-            .route(actor.pos, p, &self.known(self.selected))
+            .sample_route(actor.pos, p, &self.known(self.selected))
             .map(|mut route| {
                 if p == SWITCH && !self.offline {
                     route.ap += 40;
@@ -192,12 +207,16 @@ impl Battle {
             }
             Order::Walk(route) => {
                 self.remember();
-                self.edit(i, |u| {
-                    u.pos = p;
-                    u.ap -= route.ap;
-                });
+                for &step in &route.steps {
+                    self.edit(i, |u| u.pos = step);
+                    self.remember();
+                    self.observe();
+                    self.refresh_candidates()?;
+                }
+                self.edit(i, |u| u.ap -= route.ap);
                 self.emit(Notice::Moved(route.ap));
                 self.arrive(p);
+                self.refresh_candidates()?;
                 self.checkpoint(command);
                 return Ok(Some(route));
             }
@@ -227,6 +246,7 @@ impl Battle {
                     u.locked |= u.heat == 100;
                     u.rounds -= i32::from(weapon != Weapon::Baton);
                 });
+                self.refresh_candidates()?;
             }
         }
         self.checkpoint(command);
@@ -250,6 +270,7 @@ impl Battle {
         if p == SWITCH && !self.offline {
             self.offline = true;
             self.emit(Notice::Offline);
+            self.observe();
         }
         if self.is_extracted() {
             self.status = Status::Won;
@@ -298,6 +319,8 @@ impl Battle {
             self.emit(Notice::Drop);
             self.edit(target, |v| v.cargo = false);
         }
+        self.observe();
+        self.refresh_candidates()?;
         Ok(())
     }
 
@@ -311,3 +334,9 @@ impl Battle {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod assessment;
+
+#[cfg(test)]
+mod knowledge;

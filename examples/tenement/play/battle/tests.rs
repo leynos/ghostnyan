@@ -29,7 +29,7 @@ fn lock_and_contact() -> TestResult<()> {
     b.edit(4, |u| u.pos = target);
     b.edit(0, |u| u.heat = 82);
     b.act(target)?;
-    b.utility(crate::play::Utility::Vent);
+    b.utility(crate::play::Utility::Vent)?;
     assert!(
         matches!(b.preview(target), Order::Denied(_)),
         "vent cannot bypass a lock"
@@ -58,7 +58,7 @@ fn reserved_points_cannot_cool() -> TestResult<()> {
         b.edit(i, |u| u.hp = 0);
     }
     b.edit(0, |u| u.heat = 80);
-    b.utility(crate::play::Utility::Guard);
+    b.utility(crate::play::Utility::Guard)?;
     b.end()?;
     assert_eq!(
         b.unit(0).ok_or("scout")?.heat,
@@ -172,7 +172,8 @@ fn ambush(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
     for i in 5..7 {
         b.edit(i, |u| u.hp = 0);
     }
-    b.utility(super::Utility::Guard);
+    b.utility(super::Utility::Guard)
+        .expect("reserve reaction AP");
     assert_eq!(
         b.choose(4).expect("decision"),
         super::Intent::Shoot(0),
@@ -304,7 +305,6 @@ fn contested(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
         u.hp = 15;
     });
     b.edit(5, |u| u.pos = Pos(3, 0, 0));
-    b.begin();
     scenario.with_world(|w| w.insert_non_send(b));
 }
 
@@ -312,6 +312,7 @@ fn contested(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 fn immobilise(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
     scenario.with_world(|w| {
         let mut b = w.non_send_mut::<Battle>();
+        b.begin().expect("start opposing phase");
         let tile = super::Intent::Step(Pos(2, 0, 0));
         assert_eq!(b.choose(4).expect("guard"), tile, "guard wants to withdraw");
         assert_eq!(b.choose(5).expect("shield"), tile, "shield wants to cover");

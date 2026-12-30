@@ -42,7 +42,8 @@ impl Battle {
             .collect()
     }
 
-    fn online(&self, i: usize) -> bool {
+    /// A living defender can act and report unless its controller is offline.
+    pub(super) fn online(&self, i: usize) -> bool {
         !(i == 6 && self.offline) && self.unit(i).is_some_and(|u| u.hp > 0)
     }
 
@@ -126,22 +127,43 @@ impl Battle {
         }
     }
 
-    /// Route to the closest accessible point in a remembered region.
-    pub(super) fn investigate(&self, i: usize, from: Pos, known: &Cells) -> Option<Pos> {
-        let contact = self.contacts.get(i)?.as_ref()?;
-        let goal = self
+    /// Only a remembered goal may guide future movement.
+    pub(super) fn goal(&self, i: usize) -> Option<Pos> { self.contacts.get(i)?.map(|c| c.pos) }
+
+    /// Return a remembered route's first step and whether search was attempted.
+    pub(super) fn investigate(&self, i: usize, from: Pos, known: &Cells) -> (Option<Pos>, bool) {
+        let Some(contact) = self.contacts.get(i).and_then(Option::as_ref) else {
+            return (None, false);
+        };
+        self.approach(from, contact.pos, known)
+    }
+
+    /// Search only the observer's connected component, e.g. approach a blocked report.
+    pub(super) fn approach(&self, from: Pos, target: Pos, known: &Cells) -> (Option<Pos>, bool) {
+        let mut pending = vec![from];
+        let mut reached = Cells::from([from]);
+        while let Some(p) = pending.pop() {
+            pending.extend(
+                self.map
+                    .board
+                    .edges(p, known)
+                    .map(|(next, _)| next)
+                    .filter(|next| reached.insert(*next)),
+            );
+        }
+        let destination = reached
+            .iter()
+            .filter(|p| p.2 == target.2)
+            .min_by_key(|p| p.planar(target));
+        let Some(goal) = destination else {
+            return (None, false);
+        };
+        let step = self
             .map
             .board
-            .floor
-            .iter()
-            .filter(|p| p.2 == contact.pos.2 && !known.contains(p))
-            .min_by_key(|p| p.planar(contact.pos))?;
-        self.map
-            .board
-            .route(from, *goal, known)?
-            .steps
-            .get(1)
-            .copied()
+            .sample_route(from, *goal, known)
+            .and_then(|route| route.steps.get(1).copied());
+        (step, true)
     }
 }
 
@@ -159,6 +181,7 @@ mod tests {
         b.edit(5, |u| u.pos = Pos(-1, -2, 0));
         b.observe();
         assert_eq!(b.recipient(4), Some(5), "shield should lack a contact");
+        b.begin()?;
         b.resolve(4, super::super::Intent::Report(5))?;
         let delivered = b.contacts[5].ok_or("no report")?;
         assert_eq!(delivered.source, Source::Radio(4), "retain provenance");
@@ -184,7 +207,7 @@ mod tests {
         let mut battle = Battle::new(District::generate(18, 0)?)?;
         battle.edit(4, |unit| unit.pos = Pos(-2, 3, 0));
         battle.edit(5, |unit| unit.pos = Pos(-1, -2, 0));
-        battle.observe();
+        battle.begin()?;
         assert_eq!(
             battle.recipient(4),
             Some(5),
@@ -206,6 +229,111 @@ mod tests {
             battle.contacts[5].ok_or("missing report")?.source,
             Source::Radio(4),
             "chosen report must reach the recipient"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn investigating_a_contact_does_not_change_work_counters() -> Result<()> {
+        let mut battle = Battle::new(District::generate(18, 0)?)?;
+        battle.edit(4, |unit| unit.pos = Pos(-1, -2, 0));
+        battle.noise(Pos(0, 4, 0));
+        let before = battle.work;
+        let known = battle.obstacles(4, &[]);
+        let (step, attempted) = battle.investigate(4, Pos(-1, -2, 0), &known);
+        assert!(
+            attempted && step.is_some(),
+            "the remembered region should need a route"
+        );
+        assert_eq!(
+            battle.work, before,
+            "a route query must not record command work"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn clearing_smoke_refreshes_the_defender_before_redeployment() -> Result<()> {
+        let mut battle = Battle::new(District::generate(1, 0)?)?;
+        battle.map.board.cover.clear();
+        for slot in [1, 2, 3, 5, 6] {
+            battle.edit(slot, |unit| unit.hp = 0);
+        }
+        battle.edit(0, |unit| unit.pos = Pos(0, 0, 0));
+        battle.edit(4, |unit| unit.pos = Pos(2, 0, 0));
+        battle.smoke = Some(Pos(1, 0, 0));
+        battle.begin()?;
+        assert_eq!(battle.contacts[4], None, "smoke initially blocks sight");
+        for slot in 4..7 {
+            battle.resolve(slot, super::super::Intent::Wait)?;
+        }
+        assert_eq!(battle.smoke, None, "smoke clears at phase end");
+        assert_eq!(
+            battle.contacts[4].map(|contact| contact.source),
+            Some(Source::Eyes),
+            "the defender sees the exposed operative before another order"
+        );
+        battle.utility(super::super::Utility::Smoke)?;
+        assert_eq!(
+            battle.goal(4),
+            Some(Pos(0, 0, 0)),
+            "fresh smoke cannot erase the intervening sighting"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn reaction_fire_creates_an_unseen_listener_contact() -> Result<()> {
+        let mut battle = Battle::new(District::generate(1, 0)?)?;
+        battle.map.board.cover.clear();
+        battle.map.board.cover.insert(Pos(0, 1, 0));
+        for slot in [1, 2, 3, 6] {
+            battle.edit(slot, |unit| unit.hp = 0);
+        }
+        battle.edit(0, |unit| {
+            unit.pos = Pos(0, 0, 0);
+            unit.reserve = 20;
+        });
+        battle.edit(4, |unit| unit.pos = Pos(2, 0, 0));
+        battle.edit(5, |unit| unit.pos = Pos(0, 3, 0));
+        battle.begin()?;
+        assert_eq!(battle.contacts[5], None, "cover hides the shooter");
+        battle.resolve(4, super::super::Intent::Shoot(0))?;
+        assert_eq!(
+            battle.unit(0).ok_or("shooter")?.reserve,
+            0,
+            "reaction fired"
+        );
+        assert_eq!(
+            battle.contacts[5].map(|contact| contact.source),
+            Some(Source::Noise),
+            "the listener hears the reaction without gaining sight"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_route_remembers_guards_seen_between_endpoints() -> Result<()> {
+        let mut battle = Battle::new(District::generate(18, 0)?)?;
+        battle.map.board.floor = (-4..=4)
+            .map(|x| Pos(x, 0, 0))
+            .chain([Pos(0, 2, 0)])
+            .collect();
+        battle.map.board.cover.clear();
+        battle.map.board.links.clear();
+        for slot in [1, 2, 3, 5, 6] {
+            battle.edit(slot, |unit| unit.hp = 0);
+        }
+        battle.edit(0, |unit| unit.pos = Pos(-4, 0, 0));
+        battle.edit(4, |unit| unit.pos = Pos(0, 2, 0));
+        battle.act(Pos(4, 0, 0))?.ok_or("crossing route")?;
+        assert!(
+            !battle.observed().any(|(slot, _)| slot == 4),
+            "the guard is unseen at the route end"
+        );
+        assert!(
+            battle.known(0).contains(&Pos(0, 2, 0)),
+            "the next preview retains the crossing sighting"
         );
         Ok(())
     }

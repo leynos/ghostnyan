@@ -555,7 +555,57 @@ a disabled gun can choose to report instead. When offers have equal scores, the
 current order is shot, movement, report, then wait; lower target numbers or
 tile coordinates break ties within each action type.
 
-An online shield moves to protect a living rifle guard at 20 HP or less when
-the shield is mobile and more than one tile away. If both want the same tile,
-the shield takes priority. Disabling its drive can free the approach for the
-guard to retreat.
+An online shield approaches a living rifle guard at 20 HP or less when the
+shield is mobile and more than one tile away. If both want the same tile, the
+shield takes priority. Disabling its drive can free the approach for the guard
+to retreat. This is movement priority. It does not absorb shots aimed at the
+guard. A guard remembers the last step it saw, including when a runner crosses
+its field of view without stopping.
+
+### Inspect a self-play decision
+
+Run these commands from the checkout. Replace `decision.png` with a path in
+your scratch directory.
+
+```sh
+cargo run --locked --example tenement -- self-play 2 0
+cargo run --locked --example tenement -- review 2 0 8 decision.png
+cargo run --locked --example tenement -- audit 9
+```
+
+The first command plays the housing estate. The second recreates the game
+screen after eight recorded commands, including the second defender’s response.
+Decision zero shows deployment. The viewer rejects a decision beyond the end of
+the recording. Both commands work without a display. To inspect a particular
+audit row, append its hold and budget after the image path. For example,
+`review 2 0 8 delayed.png 6 0` shows the eighth decision with a six-round hold
+and zero movement search budget. Append the audited squad policy and decision
+cap when they differ from the defaults. For example,
+`review 2 0 0 courier.png 0 1 courier-v1 0` renders a capped courier trace at
+deployment. The defaults are zero, nine, `cover-v1` and 4096. The viewer prints
+expansion, omission and regret totals for the whole match, even when the
+changed decision is outside the camera view.
+
+For a paired comparison, run `audit-policy cover-v1 4096 9` and
+`audit-policy courier-v1 4096 9` with the same example executable. The first
+squad sets aside spare points for reactions. The second pursues the same
+objectives without reserving fire. The numbers set the command cap and search
+budget. Ending a turn needs space for the end command and all three defender
+orders. A capped run stays in the results with its own terminal reason. The
+review command prints the policy, decision cap and recorded terminal reason for
+non-default policy or cap inputs. For a defender order it also prints the
+selected search result and work counters. The `routes` counter counts defender
+route attempts in those searches. It does not count the squad policy's travel
+to objectives or mouse hover previews. The audit CSV appends a `match_routes`
+column that includes squad travel, previews made by the squad policy, defender
+routing and failed requests. For example, a squad that reaches the exit before
+any defender moves can have positive `match_routes` and zero `routes`. Read
+columns by name if importing an earlier CSV.
+
+The audit prints comma-separated rows for 29 locations and seeds zero to two.
+Each case runs once immediately and once after holding for six rounds. Try a
+budget of one per planner search, or zero to omit movement continuations from
+each search. Compare the same location and seed across runs. A proven prune
+cannot change the winning value. A budget cut can. Regret adds up the missed
+utility across the searches in that match. A zero value still allows a
+different tied choice when the budget runs out.

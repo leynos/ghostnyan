@@ -40,16 +40,15 @@ impl Care {
         }
     }
 }
-
 impl Battle {
     /// Use a utility only when it can change the selected unit's state.
-    pub fn utility(&mut self, key: Utility) {
-        if self.status != Status::Live {
-            return;
+    pub fn utility(&mut self, key: Utility) -> Result<()> {
+        if self.status != Status::Live || self.defender.is_some() {
+            return Ok(());
         }
         let i = self.selected;
         let Some(u) = self.unit(i) else {
-            return;
+            return Ok(());
         };
 
         let event = match key {
@@ -60,7 +59,14 @@ impl Battle {
             Utility::Guard => self.guard(i, u),
         };
         self.emit(event);
+        if let Notice::Use(applied) = event {
+            if applied == Utility::Smoke {
+                self.observe();
+            }
+            self.refresh_candidates()?;
+        }
         self.checkpoint(Command::Use(i, key));
+        Ok(())
     }
 
     /// Use a self-care kit only when it can change the operative.
@@ -125,8 +131,8 @@ impl Battle {
                     && u.rounds > 0
                     && self.sees(u.pos, pos)
             })
-            .map(|(i, _)| i);
-        if let Some(i) = shooter {
+            .map(|(i, unit)| (i, unit.pos));
+        if let Some((i, shooter_pos)) = shooter {
             self.fire((i, enemy), (32, Aim::Snap.armour(enemy), 70), Aim::Snap)?;
             self.edit(i, |u| {
                 u.reserve = 0;
@@ -134,6 +140,8 @@ impl Battle {
                 u.locked = u.heat == 100;
                 u.rounds -= 1;
             });
+            self.noise(shooter_pos);
+            self.refresh_candidates()?;
         }
         Ok(())
     }
@@ -148,17 +156,23 @@ impl Battle {
         })
     }
     pub(super) fn resolve(&mut self, i: usize, intent: Intent) -> Result<()> {
+        if self.defender != Some(i) {
+            return Err("out-of-order defender".into());
+        }
         let u = self.unit(i).ok_or("missing actor")?;
         match intent {
+            _ if !self.defender_active(i, u) => {}
             Intent::Shoot(target) => self.resolve_shot(i, target, u)?,
-            Intent::Step(step) => self.resolve_step(i, step, u)?,
             Intent::Report(n) => self.report_to(i, n),
+            Intent::Step(step) => self.resolve_step(i, step, u)?,
             Intent::Wait => {}
         }
         self.observe();
+        self.defender = (i < 6).then_some(i + 1);
         if i == 6 {
             self.finish();
         }
+        self.refresh_candidates()?;
         self.checkpoint(Command::Defender(i, intent));
         Ok(())
     }
@@ -170,7 +184,7 @@ impl Battle {
 
     /// Interrupt a shot before rechecking whether its target is still legal.
     fn resolve_shot(&mut self, i: usize, target: usize, unit: Unit) -> Result<()> {
-        if !self.defender_active(i, unit) || !self.eligible(i, target) {
+        if !self.eligible(i, target) {
             return Ok(());
         }
         self.interrupt(i, unit.pos)?;
@@ -183,24 +197,26 @@ impl Battle {
 
     /// Move one legal edge, then allow the prepared squad reaction.
     fn resolve_step(&mut self, i: usize, step: Pos, unit: Unit) -> Result<()> {
-        let legal = unit.drive > 0 && self.map.board.can_step(unit.pos, step, &self.occupied(i));
-        if !self.defender_active(i, unit) || !legal {
+        if unit.drive <= 0 || !self.map.board.can_step(unit.pos, step, &self.occupied(i)) {
             return Ok(());
         }
         self.edit(i, |enemy| enemy.pos = step);
         self.interrupt(i, step)
     }
-    pub(super) fn begin(&mut self) {
+    pub(super) fn begin(&mut self) -> Result<()> {
+        self.defender = Some(4);
         self.prepare();
         self.seen.clear();
         self.observe();
+        self.refresh_candidates()?;
         self.emit(Notice::Quiet);
         self.checkpoint(Command::End(self.selected));
+        Ok(())
     }
     /// Resolve one choice at a time so a recording can supply each order.
     pub fn end(&mut self) -> Result<()> {
-        if self.status == Status::Live {
-            self.begin();
+        if self.status == Status::Live && self.defender.is_none() {
+            self.begin()?;
             for i in 4..7 {
                 let intent = self.coordinated(i)?;
                 self.resolve(i, intent)?;
@@ -211,6 +227,7 @@ impl Battle {
     fn finish(&mut self) {
         self.smoke = None;
         self.turn += 1;
+        self.observe();
         for i in 0..4 {
             self.edit(i, |u| {
                 u.reserve = 0;

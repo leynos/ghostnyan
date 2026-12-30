@@ -3,13 +3,14 @@
 mod catalogue;
 mod district;
 mod play;
+mod reports;
 mod scene;
 mod stream;
 mod tour;
 
 use std::{
     error::Error,
-    io::Read,
+    io::{Read, Write},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -273,17 +274,60 @@ fn layout(name: &str) -> Result<Scene> {
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let mode = args.next();
-    dispatch(mode.as_deref(), args)
+    dispatch(&mut args, &mut std::io::stdout().lock())
 }
 
-/// Route a requested example mode without opening a display for replay checks.
-fn dispatch(mode: Option<&str>, mut args: impl ExactSizeIterator<Item = String>) -> Result<()> {
-    match mode {
+/// Keep command output and clock measurements at the process boundary.
+fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Write) -> Result<()> {
+    let mode = args.next();
+    match mode.as_deref() {
+        Some("audit") => reports::audit(args.next().map_or(Ok(9), |v| v.parse())?, out),
+        Some("audit-policy") => {
+            let policy = args.next().ok_or("missing squad policy")?.parse()?;
+            let cap = args.next().ok_or("missing decision cap")?.parse()?;
+            let limit = args.next().map_or(Ok(9), |value| value.parse())?;
+            if args.next().is_some() {
+                return Err("extra audit-policy argument".into());
+            }
+            reports::audit_with(limit, policy, cap, out)
+        }
+        Some("review") => {
+            let id = args.next().ok_or("missing mission")?.parse()?;
+            let seed = args.next().ok_or("missing seed")?.parse()?;
+            let decision = args.next().ok_or("missing decision")?.parse()?;
+            let path = args.next().ok_or("missing output path")?;
+            let hold = args.next().map_or(Ok(0), |value| value.parse())?;
+            let budget = args.next().map_or(Ok(9), |value| value.parse())?;
+            let policy = args
+                .next()
+                .map_or(Ok(play::matches::SquadPolicy::Cover), |value| value.parse())?;
+            let decision_cap = args
+                .next()
+                .map_or(Ok(play::matches::DEFAULT_DECISION_CAP), |value| {
+                    value.parse()
+                })?;
+            if args.next().is_some() {
+                return Err("extra review argument".into());
+            }
+            let (mut game, summary, selected) = play::matches::review(
+                (id, seed),
+                decision,
+                play::matches::AuditOptions {
+                    hold,
+                    defender_limit: budget,
+                    policy,
+                    decision_cap,
+                },
+            )?;
+            game.prepare_frame(0)?;
+            game.draw(0)?.save(path)?;
+            reports::review(&summary, selected.as_ref(), out)
+        }
         Some("replay-check") => play::verify_demo(),
-        Some("self-play") => play::matches::report(
+        Some("self-play") => reports::report(
             args.next().map_or(Ok(1), |v| v.parse())?,
             args.next().map_or(Ok(0), |v| v.parse())?,
+            out,
         ),
         name => present(name, args),
     }
@@ -297,8 +341,11 @@ mod cli_tests {
 
     #[test]
     fn replay_check_exits_successfully() {
-        dispatch(Some("replay-check"), std::iter::empty())
-            .expect("the replay-check command should complete without a display");
+        dispatch(
+            &mut [String::from("replay-check")].into_iter(),
+            &mut Vec::new(),
+        )
+        .expect("the replay-check command should complete without a display");
     }
 }
 

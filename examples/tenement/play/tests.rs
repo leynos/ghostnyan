@@ -153,7 +153,7 @@ fn fire_control_forgets_hits_between_steps(
 #[test]
 fn reserve_and_preview() -> TestResult<()> {
     let mut b = Battle::new(District::generate(1, 0)?)?;
-    b.utility(crate::play::Utility::Guard);
+    b.utility(crate::play::Utility::Guard)?;
     let before = b.unit(0);
     let _ = b.preview(SWITCH);
     b.act(Pos(55, 66, 7))?;
@@ -180,6 +180,7 @@ fn deploy(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 fn recover(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
     scenario.with_world(|world| {
         let mut b = world.non_send_mut::<Battle>();
+        b.record();
         let cache = b.map.cache;
         b.select(2);
         b.act(cache).expect("move to cache");
@@ -196,6 +197,8 @@ fn recover(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 fn escaped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
     scenario.with_world(|world| {
         let b = world.non_send::<Battle>();
+        b.check_extraction_replay()
+            .expect("headless orders and snapshots must agree");
         assert_eq!(
             b.status,
             Status::Won,

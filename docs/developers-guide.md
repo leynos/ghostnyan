@@ -573,3 +573,85 @@ losing actor takes the best unclaimed alternative. Each grant expires when the
 call returns. The phase commits immediately, validates physical occupancy and
 recomputes before the next slot. No claims cross recording boundaries. Cutting
 power disables coordination.
+
+### Audit defender planning
+
+Use `battle/planner.rs` only on an immutable board with observer-specific
+blockers. Its score and pruning argument are in
+[ADR 0002](adrs/adr-0002-defender-decisions.md). The planner receives
+deduplicated proposals after the DBSP join. A shield reserves a step only when
+its bounded choice matches a support route computed from allied locations. The
+guard receives the claim without the shield's contact row. A guard losing its
+bid repeats the bounded search without that tile. The optional tape keeps both
+evaluations, including the eligible scores, winner, total and regret. Subtract
+the winning immediate score from the total to recover the continuation
+contribution. Playback consumes commands alone. The audit viewer takes the hold
+and budget from the selected row after its output path.
+
+`audit 9` counts proposals, pursuit and investigation routes, expanded first
+steps, safe prunes and budget omissions. Each call gets its own budget,
+including bids made while resolving conflicts. Recording enables exhaustive
+comparison. The `matches` adapter returns a verified summary and exposes one
+`AuditCase` at a time. The CLI uses its private `reports` module for CSV output
+and timing around preparation, play and replay. Observer queries return
+candidate rows and route attempts without changing counters; the decision path
+accumulates the work after a planner call. This keeps the same counters in
+self-play and audit. The tape records the squad policy, extraction delay,
+defender budget, decision cap and completed match's terminal reason. Prefix
+inspection leaves the reason unapplied. The CLI reports elapsed time outside
+the simulation. `matches::DEFAULT_DECISION_CAP` supplies the same headless cap
+to the audit and review commands; interactive battle rules do not read it. A
+planner call includes changes to its input sets, generated offers and eligible
+candidates. Each committed movement edge, utility, phase transition and
+defender order refreshes the complete join when the order changes state. A
+rejected utility still records its denial without generating defender offers.
+The match-level `generated` count includes offers rebuilt during these
+refreshes as well as planner evaluations; an individual evaluation reports its
+own generation only. Count speculative bids and fallbacks independently. The
+`routes` field counts defender route attempts during both decisions and
+consequence refreshes. Match code calls `Board::sample_route` to count a
+request before delegating to the pure `Board::route` query used by map
+validation. The appended `match_routes` column counts every call to the board's
+A* router from the start of play through termination, including squad previews,
+failed requests and consequence processing. The match opts its own board into a
+fresh counter after deployment. Replay uses a separate board and interactive
+play leaves sampling disabled. The peak is the largest eligible set in one
+search. Mean regret uses thousandths of a utility point. A missed decisive
+choice means strictly positive local regret. It need not change the mission
+outcome. The Bevy scenarios in
+`examples/tenement/play/battle/knowledge.feature` check both a broken sight
+line and a report surviving a power cut.
+
+Playback verifies state without running the planner. Timings in microseconds
+separate deployment, recorded play with the oracle and replay. They exclude
+compilation and rendering. For performance comparisons build once with
+`cargo build --release --locked --example tenement` and repeat
+`target/release/examples/tenement audit 9` and the smaller budget on the same
+host. For a paired comparison, run the following from the checkout.
+
+```sh
+cargo test --release --locked --example tenement paired_latency -- --ignored --nocapture
+```
+
+The test compares incremental updates and a test-only full scan of enabled
+offers. It selects the evaluator before initializing the first relation and
+checks identical decisions over the two extraction schedules with and without
+recording. Each trial prints mission, seed, hold, recording flag, evaluator,
+setup nanoseconds, complete play nanoseconds, route and candidate counts, then
+decision times in nanoseconds. Exclude the first decision of each match for
+warm statistics. Decision timing includes bids and arbitration; complete play
+also includes player commands, defender resolution and relation refreshes. Both
+exclude rendering, and playback verification runs after complete play. Keep the
+raw rows in scratch. Compare median, p95 and p99 by phase, alongside the number
+of decisions and terminal outcomes. After building the example, run
+`bash tools/preview/check_search_cli.sh target/debug/examples/tenement <scratch>`
+with an existing scratch directory. The bounded check exercises full audit
+output, decision rendering, self-play and invalid replay prefixes without
+running Cargo inside the test.
+
+Use `Tape::through(count)` to inspect a verified prefix: zero returns the
+deployment, and a count beyond the recording fails. Each intermediate frame
+retains the next defender slot, so a player command cannot interrupt a hostile
+phase. A changed frame also fails replay even when the recording has the
+expected number of commands. Keep recordings local to this build and never
+accept a tape as an unvalidated external save format.

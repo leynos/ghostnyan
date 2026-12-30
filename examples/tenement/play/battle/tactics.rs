@@ -14,8 +14,20 @@ use super::{
 
 pub(super) struct Tactics {
     eligibility: Eligibility,
+    #[cfg(test)]
+    pub(super) scan: bool,
+    #[cfg(test)]
+    pub(super) full_generation: bool,
     facts: Facts,
     active: BTreeSet<Row>,
+}
+
+struct Inputs {
+    enabled: BTreeSet<Capability>,
+    offers: BTreeSet<Row>,
+    known: Cells,
+    routes: usize,
+    generated: usize,
 }
 
 impl Tactics {
@@ -23,6 +35,10 @@ impl Tactics {
     pub(super) fn new() -> Result<Self> {
         Ok(Self {
             eligibility: Eligibility::new()?,
+            #[cfg(test)]
+            scan: false,
+            #[cfg(test)]
+            full_generation: false,
             facts: Facts::default(),
             active: BTreeSet::new(),
         })
@@ -31,10 +47,48 @@ impl Tactics {
     /// Keep the last successful inputs for the next observer.
     fn update(&mut self, enabled: BTreeSet<Capability>, offers: BTreeSet<Row>) -> Result<()> {
         let next = Facts { enabled, offers };
+        #[cfg(test)]
+        if self.scan {
+            self.active = next
+                .offers
+                .iter()
+                .filter(|row| next.enabled.contains(&(row.0, row.1)))
+                .copied()
+                .collect();
+            self.facts = next;
+            return Ok(());
+        }
         self.eligibility
             .update(&self.facts, &next, &mut self.active)?;
         self.facts = next;
         Ok(())
+    }
+
+    /// Count changed join inputs against the preceding decision.
+    fn input_changes(&self, enabled: &BTreeSet<Capability>, offers: &BTreeSet<Row>) -> usize {
+        self.facts.enabled.symmetric_difference(enabled).count()
+            + self.facts.offers.symmetric_difference(offers).count()
+    }
+
+    /// Retire all facts for an actor that can no longer take a decision.
+    fn retract_actor(&mut self, actor: usize) -> Result<usize> {
+        let enabled = self
+            .facts
+            .enabled
+            .iter()
+            .filter(|row| row.0 != actor)
+            .copied()
+            .collect();
+        let offers = self
+            .facts
+            .offers
+            .iter()
+            .filter(|row| row.0 != actor)
+            .copied()
+            .collect();
+        let changed = self.input_changes(&enabled, &offers);
+        self.update(enabled, offers)?;
+        Ok(changed)
     }
 
     pub(super) fn candidates(&self, i: usize) -> impl Iterator<Item = (i32, Intent)> + '_ {
@@ -65,20 +119,26 @@ const fn movement_score(hp: i32, delta: i32, follows_route: bool) -> i32 {
 }
 
 impl Battle {
-    /// Yield shield steps that close the gap to a guard needing protection.
-    fn support_steps<'a>(
-        &'a self,
-        i: usize,
-        u: Unit,
-        known: &'a Cells,
-    ) -> impl Iterator<Item = (Pos, i32)> + 'a {
-        self.protect(i).into_iter().flat_map(move |ally| {
-            self.map
-                .board
-                .edges(u.pos, known)
-                .filter(move |(p, _)| p.planar(ally) < u.pos.planar(ally))
-                .map(move |(p, _)| (p, 130 - p.planar(ally)))
-        })
+    /// Publish the complete current relation after a world transition.
+    pub(super) fn refresh_candidates(&mut self) -> Result<()> {
+        let mut enabled = BTreeSet::new();
+        let mut offers = BTreeSet::new();
+        let mut generated = 0;
+        let mut routes = 0;
+        for actor in (4..7).filter(|&i| self.online(i)) {
+            let unit = self.unit(actor).ok_or("missing defender")?;
+            enabled.extend(self.capabilities(actor, unit));
+            let (rows, _, attempts) = self.opportunities(actor, unit)?;
+            generated += rows.len();
+            routes += attempts;
+            offers.extend(rows);
+        }
+        let changed = self.tactics.input_changes(&enabled, &offers);
+        self.tactics.update(enabled, offers)?;
+        self.work.input_changes += changed;
+        self.work.generated += generated;
+        self.work.routes += routes;
+        Ok(())
     }
 
     /// Rank pursuit and retreat steps against the nearest visible opponent.
@@ -87,29 +147,24 @@ impl Battle {
         u: Unit,
         visible: &[(usize, Unit)],
         known: &'a Cells,
-    ) -> impl Iterator<Item = (Pos, i32)> + 'a {
+    ) -> (impl Iterator<Item = (Pos, i32)> + 'a, bool) {
         let nearest_target = visible
             .iter()
             .min_by_key(|(_, actor)| u.pos.planar(actor.pos))
             .map(|(_, actor)| actor.pos);
-        nearest_target.into_iter().flat_map(move |target| {
-            let pursuit = self.pursuit(u, target, known);
+        let (pursuit, attempted) =
+            nearest_target.map_or((None, false), |target| self.pursuit(u, target, known));
+        let steps = nearest_target.into_iter().flat_map(move |target| {
             self.map.board.edges(u.pos, known).map(move |(step, _)| {
                 let delta = target.planar(step) - target.planar(u.pos);
                 (step, movement_score(u.hp, delta, pursuit == Some(step)))
             })
-        })
+        });
+        (steps, attempted)
     }
 
-    /// Rank legal responses by score, breaking ties in deployment and tile order.
-    pub(super) fn choose(&mut self, i: usize) -> Result<Intent> {
-        let u = self.unit(i).ok_or("unknown defender")?;
-        if u.hp <= 0 {
-            return Ok(Intent::Wait);
-        }
-        if i == 6 && self.offline {
-            return Ok(Intent::Wait);
-        }
+    /// Build this actor's equipment facts at decision time.
+    fn capabilities(&self, i: usize, u: Unit) -> BTreeSet<Capability> {
         let mut enabled = BTreeSet::from([(i, 0)]);
         if u.gun > 0 {
             enabled.insert((i, 1));
@@ -120,8 +175,25 @@ impl Battle {
         if !self.offline && u.sensor > 0 {
             enabled.insert((i, 3));
         }
-        let mut offers = self.opportunities(i, u)?;
-        enabled.extend(
+        enabled
+    }
+
+    /// Generate the current actor's rows and retain or regenerate other actors.
+    fn decision_inputs(&self, i: usize, u: Unit) -> Result<Inputs> {
+        let (offers, known, routes) = self.opportunities(i, u)?;
+        let mut inputs = Inputs {
+            enabled: self.capabilities(i, u),
+            generated: offers.len(),
+            offers,
+            known,
+            routes,
+        };
+        #[cfg(test)]
+        if self.tactics.full_generation {
+            self.generate_other_actors(i, &mut inputs)?;
+            return Ok(inputs);
+        }
+        inputs.enabled.extend(
             self.tactics
                 .facts
                 .enabled
@@ -129,7 +201,7 @@ impl Battle {
                 .filter(|k| k.0 != i)
                 .copied(),
         );
-        offers.extend(
+        inputs.offers.extend(
             self.tactics
                 .facts
                 .offers
@@ -137,153 +209,134 @@ impl Battle {
                 .filter(|r| r.0 != i)
                 .copied(),
         );
+        Ok(inputs)
+    }
+
+    /// Reference path: regenerate every live defender's offers for comparison.
+    #[cfg(test)]
+    fn generate_other_actors(&self, current: usize, inputs: &mut Inputs) -> Result<()> {
+        let others = (4..7)
+            .filter(|&actor| actor != current)
+            .filter_map(|actor| self.unit(actor).map(|unit| (actor, unit)))
+            .filter(|&(actor, _)| self.online(actor));
+        for (actor, unit) in others {
+            inputs.enabled.extend(self.capabilities(actor, unit));
+            let (rows, _, attempts) = self.opportunities(actor, unit)?;
+            inputs.generated += rows.len();
+            inputs.routes += attempts;
+            inputs.offers.extend(rows);
+        }
+        Ok(())
+    }
+
+    /// Rank legal responses by score, breaking ties in deployment and tile order.
+    pub(super) fn choose(&mut self, i: usize) -> Result<Intent> { self.choose_where(i, |_| true) }
+
+    /// Replan after arbitration, e.g. exclude a shield's reserved step.
+    pub(super) fn choose_where(
+        &mut self,
+        i: usize,
+        allowed: impl Fn(Intent) -> bool,
+    ) -> Result<Intent> {
+        let u = self.unit(i).ok_or("unknown defender")?;
+        if !self.online(i) {
+            self.work.input_changes += self.tactics.retract_actor(i)?;
+            return Ok(Intent::Wait);
+        }
+        let Inputs {
+            enabled,
+            offers,
+            known,
+            routes,
+            generated,
+        } = self.decision_inputs(i, u)?;
+        let input_changes = self.tactics.input_changes(&enabled, &offers);
         self.tactics.update(enabled, offers)?;
-        Ok(self
+        let goal = self.protect(i).or_else(|| self.goal(i)).unwrap_or(u.pos);
+        let mut choices = self
             .tactics
             .candidates(i)
-            .max_by_key(|(score, intent)| (*score, std::cmp::Reverse(*intent)))
-            .map_or(Intent::Wait, |(_, intent)| intent))
+            .filter(|&(_, intent)| allowed(intent))
+            .collect::<Vec<_>>();
+        choices.sort_by_key(|&(score, intent)| (intent, std::cmp::Reverse(score)));
+        choices.dedup_by_key(|(_, intent)| *intent);
+        let search = super::planner::Search {
+            board: &self.map.board,
+            goal,
+            occupied: &known,
+        };
+        let (decision, total, mut call) = search.plan(&choices, (self.budget, self.tape.is_some()));
+        call.candidates = choices.len();
+        call.routes = routes;
+        call.input_changes = input_changes;
+        call.generated = generated;
+        if let Some(log) = &mut self.tape {
+            log.evaluations.push(super::record::Evaluation {
+                prefix: log.len() + 1,
+                actor: i,
+                choices,
+                winner: decision,
+                total,
+                regret: call.regret,
+                work: call,
+            });
+        }
+        self.work.accumulate(call);
+        Ok(decision)
     }
 
     /// A disarmed pursuer can follow a detour without entering the target cell.
-    fn pursuit(&self, unit: Unit, target: Pos, known: &Cells) -> Option<Pos> {
+    fn pursuit(&self, unit: Unit, target: Pos, known: &Cells) -> (Option<Pos>, bool) {
         let fit_to_pursue = unit.drive > 0 && unit.hp > 20;
         if unit.gun > 0 || !fit_to_pursue {
-            return None;
+            return (None, false);
         }
         let mut obstacles = known.clone();
         obstacles.remove(&target);
-        let route = self.map.board.route(unit.pos, target, &obstacles)?;
-        route.steps.get(1).copied().filter(|step| *step != target)
+        let step = self
+            .map
+            .board
+            .sample_route(unit.pos, target, &obstacles)
+            .and_then(|route| route.steps.get(1).copied())
+            .filter(|step| *step != target);
+        (step, true)
     }
 
     /// Generate offers from sightings. Low health favours distance over firing.
-    fn opportunities(&self, i: usize, u: Unit) -> Result<BTreeSet<Row>> {
+    fn opportunities(&self, i: usize, u: Unit) -> Result<(BTreeSet<Row>, super::Cells, usize)> {
         let mut rows = BTreeSet::from([(i, 0, (0, 0, 0), 0)]);
         let visible = self.sightings(u.pos);
         let known = self.obstacles(i, &visible);
-        rows.extend(
-            self.support_steps(i, u, &known)
-                .map(|(p, score)| (i, 2, (p.0, p.1, p.2), score)),
-        );
+        let (support, support_route) = self
+            .protect(i)
+            .map_or((None, false), |ally| self.approach(u.pos, ally, &known));
+        if let Some(Pos(x, y, z)) = support {
+            rows.insert((i, 2, (x, y, z), 130));
+        }
         if let Some(n) = self.recipient(i) {
             rows.insert((i, 3, (i32::try_from(n)?, 0, 0), 90));
         }
-        if visible.is_empty()
-            && let Some(Pos(x, y, z)) = self.investigate(i, u.pos, &known)
-        {
+        let (investigation, attempted) = if visible.is_empty() {
+            self.investigate(i, u.pos, &known)
+        } else {
+            (None, false)
+        };
+        if let Some(Pos(x, y, z)) = investigation {
             rows.insert((i, 2, (x, y, z), 5));
         }
         for &(id, a) in &visible {
             rows.insert((i, 1, (i32::try_from(id)?, 0, 0), 100 - u.pos.planar(a.pos)));
         }
-        rows.extend(
-            self.response_steps(u, &visible, &known)
-                .map(|(p, score)| (i, 2, (p.0, p.1, p.2), score)),
-        );
-        Ok(rows)
+        let (response, pursuit_route) = self.response_steps(u, &visible, &known);
+        rows.extend(response.map(|(p, score)| (i, 2, (p.0, p.1, p.2), score)));
+        Ok((
+            rows,
+            known,
+            usize::from(attempted) + usize::from(support_route) + usize::from(pursuit_route),
+        ))
     }
 }
 
 #[cfg(test)]
-mod tests {
-    //! Check incremental candidates and retreat decisions at health boundaries.
-
-    use proptest::prelude::*;
-    use rstest::rstest;
-
-    use super::{BTreeSet, Battle, Intent, Pos, Result, Tactics};
-    use crate::play::district::District;
-
-    /// Isolate one visible target and one guard with configurable retreat means.
-    fn exposed_guard(hp: i32, drive: i32) -> Result<Battle> {
-        let mut battle = Battle::new(District::generate(1, 0)?)?;
-        battle.edit(4, |guard| {
-            guard.hp = hp;
-            guard.drive = drive;
-            guard.pos = Pos(-2, 3, 0);
-        });
-        for slot in 1..4 {
-            battle.edit(slot, |operative| operative.hp = 0);
-        }
-        Ok(battle)
-    }
-
-    #[test]
-    fn wounded_guard_retreats_with_a_working_drive() -> Result<()> {
-        let mut battle = exposed_guard(20, 24)?;
-        let guard = battle.unit(4).ok_or("guard")?;
-        let target = battle.unit(0).ok_or("visible target")?;
-        let intent = battle.choose(4)?;
-        let Intent::Step(next) = intent else {
-            return Err(format!("wounded guard must step, chose {intent:?}").into());
-        };
-        assert!(
-            target.pos.planar(next) > target.pos.planar(guard.pos),
-            "retreat must increase distance from the visible target"
-        );
-        Ok(())
-    }
-
-    #[rstest]
-    #[case::above_wound_threshold(21, 24)]
-    #[case::drive_disabled(20, 0)]
-    fn guard_shoots_without_retreat_priority(#[case] hp: i32, #[case] drive: i32) -> Result<()> {
-        let mut battle = exposed_guard(hp, drive)?;
-        assert_eq!(
-            battle.choose(4)?,
-            Intent::Shoot(0),
-            "{hp} HP with drive {drive} should favour the visible shot"
-        );
-        Ok(())
-    }
-    #[test]
-    fn disarmed_guard_detours_around_a_gap() -> Result<()> {
-        let mut battle = exposed_guard(21, 24)?;
-        let start = Pos(0, 0, 0);
-        let detour = Pos(-1, 0, 0);
-        let target = Pos(2, 0, 0);
-        battle.edit(4, |guard| {
-            guard.pos = start;
-            guard.gun = 0;
-            guard.sensor = 0;
-        });
-        battle.edit(0, |unit| unit.pos = target);
-        let board = &mut battle.map.board;
-        board.cover.clear();
-        board.links.clear();
-        board.floor = [
-            start,
-            detour,
-            Pos(-1, 1, 0),
-            Pos(-1, 2, 0),
-            Pos(0, 2, 0),
-            Pos(1, 2, 0),
-            Pos(2, 2, 0),
-            Pos(2, 1, 0),
-            target,
-        ]
-        .into();
-        assert_eq!(
-            battle.choose(4)?,
-            Intent::Step(detour),
-            "a visible target across the gap requires a step away first"
-        );
-        Ok(())
-    }
-
-    proptest! {
-        #![proptest_config(ProptestConfig::with_cases(16))]
-        #[test]
-        fn full_scan(history in prop::collection::vec(0_u8..16,2..18)){
-            let mut circuit=Tactics::new().expect("circuit");
-            for bits in history{
-                let skills=(0..2).filter(|n|bits&(1<<n)!=0).map(|n|(4,n)).collect::<BTreeSet<_>>();
-                let rows=(0..2).filter(|n|bits&(4<<n)!=0).map(|n|(4,n,(0,0,0),7)).collect::<BTreeSet<_>>();
-                let reference=rows.iter().filter(|r|skills.contains(&(r.0,r.1))).copied().collect::<BTreeSet<_>>();
-                circuit.update(skills,rows).expect("step");
-                prop_assert_eq!(&circuit.active,&reference);
-            }
-        }
-    }
-}
+#[path = "tactics/tests.rs"]
+mod tests;
