@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use super::{
     super::combat::{ActionJoin, Capability, Eligibility, Facts, Row},
     Battle,
+    Cells,
     Intent,
     Pos,
     Result,
@@ -52,8 +53,10 @@ impl Tactics {
 }
 
 /// A wounded defender favours retreat over a shot.
-const fn movement_score(hp: i32, delta: i32) -> i32 {
-    if hp <= 20 && delta > 0 {
+const fn movement_score(hp: i32, delta: i32, follows_route: bool) -> i32 {
+    if follows_route {
+        5
+    } else if hp <= 20 && delta > 0 {
         120 + delta
     } else {
         -delta
@@ -102,6 +105,18 @@ impl Battle {
             .map_or(Intent::Wait, |(_, intent)| intent))
     }
 
+    /// A disarmed pursuer can follow a detour without entering the target cell.
+    fn pursuit(&self, unit: Unit, target: Pos, known: &Cells) -> Option<Pos> {
+        let fit_to_pursue = unit.drive > 0 && unit.hp > 20;
+        if unit.gun > 0 || !fit_to_pursue {
+            return None;
+        }
+        let mut obstacles = known.clone();
+        obstacles.remove(&target);
+        let route = self.map.board.route(unit.pos, target, &obstacles)?;
+        route.steps.get(1).copied().filter(|step| *step != target)
+    }
+
     /// Generate offers from sightings. Low health favours distance over firing.
     fn opportunities(&self, i: usize, u: Unit) -> Result<BTreeSet<Row>> {
         let mut rows = BTreeSet::from([(i, 0, (0, 0, 0), 0)]);
@@ -118,9 +133,10 @@ impl Battle {
                 .filter(|(id, a)| *id != i && (*id >= 4 || self.sees(u.pos, a.pos)))
                 .map(|(_, a)| a.pos)
                 .collect();
+            let pursuit = self.pursuit(u, target.pos, &known);
             for (step, _) in self.map.board.edges(u.pos, &known) {
                 let delta = target.pos.planar(step) - target.pos.planar(u.pos);
-                let score = movement_score(u.hp, delta);
+                let score = movement_score(u.hp, delta, pursuit == Some(step));
                 rows.insert((i, 2, (step.0, step.1, step.2), score));
             }
         }
@@ -180,6 +196,40 @@ mod tests {
         );
         Ok(())
     }
+    #[test]
+    fn disarmed_guard_detours_around_a_gap() -> Result<()> {
+        let mut battle = exposed_guard(21, 24)?;
+        let start = Pos(0, 0, 0);
+        let detour = Pos(-1, 0, 0);
+        let target = Pos(2, 0, 0);
+        battle.edit(4, |guard| {
+            guard.pos = start;
+            guard.gun = 0;
+        });
+        battle.edit(0, |unit| unit.pos = target);
+        let board = &mut battle.map.board;
+        board.cover.clear();
+        board.links.clear();
+        board.floor = [
+            start,
+            detour,
+            Pos(-1, 1, 0),
+            Pos(-1, 2, 0),
+            Pos(0, 2, 0),
+            Pos(1, 2, 0),
+            Pos(2, 2, 0),
+            Pos(2, 1, 0),
+            target,
+        ]
+        .into();
+        assert_eq!(
+            battle.choose(4)?,
+            Intent::Step(detour),
+            "a visible target across the gap requires a step away first"
+        );
+        Ok(())
+    }
+
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(16))]
         #[test]

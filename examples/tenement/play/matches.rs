@@ -103,6 +103,8 @@ pub(crate) fn report(id: usize, seed: u32) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    //! Check that seeded missions reproduce the same extraction and replay.
+
     use rstest::rstest;
 
     use super::{Result, Status, run};
