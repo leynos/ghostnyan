@@ -130,7 +130,7 @@ impl Press {
                     ((337, 927), 25, GOLD),
                     &format!("{:02} / {STAGES}   CLEARED", profile.progress.cleared()),
                 );
-                "UP / DOWN   Choose      ENTER   Select"
+                "UP / DOWN   Choose      ENTER   Select      ESC   Quit"
             }
             Screen::Guide(_) => "UP / DOWN   Character    LEFT / RIGHT   Page    ESC   Back",
             Screen::Sortie(_, Field::Guide(..)) => "UP / DOWN   Character     ESC   Briefing",

@@ -19,6 +19,7 @@ setting later, choose **Options → Strobe effects**.
 Click a row or use **Up** and **Down**, then **Enter**. **Escape** goes back or
 quits from the title or warning. Choose **Start Campaign** to open *No Hot
 Water*. Read the briefing, check **Controls** if needed and choose **Deploy**.
+The title's **Quit game / Esc** row is also clickable.
 
 ![Mission 1 briefing with the registry and both rescues](production/briefing.jpg)
 
@@ -138,15 +139,23 @@ down the loader for an extra 40 AP.
 selected operative. Use **Q** and **E** to pan left and right, **W** and **D**
 to pan up and down, and **Z** to change zoom. A dim lower floor is visible for
 context. Only the active floor accepts orders. **Enter** skips playback of a
-committed order. Further orders are ignored until playback ends.
+committed order. Further orders are ignored until playback ends. When you
+switch operatives, the gold selection marker reaches the new operative within
+220 milliseconds, even across the map. A rapid second switch redirects it from
+its current position. Reduced motion places it immediately.
 
 Press **Escape** to pause. Choose **Resume**, **Controls** or **Options**
 without spending AP. **Restart Mission** (also **R** in battle) and **Return to
-Title** ask for confirmation. Cancelling keeps the current battle.
+Title** ask for confirmation. Cancelling keeps the current battle. Click **End
+Turn** in the lower-right command ribbon or press **Space** to finish the
+player phase. The button is unavailable while an order plays.
 
 ### Turn and aim
 
-Click the selected operative's body or press **T**. Click **Anticlockwise** or
+Click the selected operative's body or press **T**. The action halo appears
+around the operative, while the full text menu stays in the command ribbon. The
+halo's thin rings surround the operative and its centre cancels the menu. Click
+the operative again to cancel as well. Click **Anticlockwise** or
 **Clockwise**, or use **Left** or **Right**. If there is a local action, its
 number selects it instead of a turn. The dial and the arrow at your feet show
 the proposed facing. Each 45° step costs 1 AP. The price follows the shortest
@@ -267,7 +276,7 @@ campaign. Only the example allows free movement between stages and seeds.
 | P or wheel down, wheel up               | Cycle weapons and outputs forwards or backwards.                  |
 | G                                       | Toggle a 20 action point (AP) reserve for one reaction shot.      |
 | V, H, L, S                              | Vent once per turn, use a medkit, reload or deploy smoke.         |
-| Space                                   | Spend unreserved AP on cooling and let defenders act.             |
+| Space or End Turn button                | Spend unreserved AP on cooling and let defenders act.             |
 | Q, E                                    | Pan the wider maps produced by seeds 1 and 2.                     |
 | Left, Right                             | Start the previous or next operation at the same seed.            |
 | R, N                                    | Restart or start again at the next seed. Progress is discarded.   |

@@ -12,6 +12,8 @@ mod controls;
 mod district;
 mod embedded;
 mod feedback;
+#[cfg(test)]
+mod halo_tests;
 mod hud;
 pub(super) mod matches;
 mod motion;
@@ -19,6 +21,8 @@ mod picking;
 mod radio;
 pub(super) mod trials;
 mod view;
+
+use std::time::{Duration, Instant};
 
 use battle::{Aim, Battle, Order, Utility};
 use board::Pos;
@@ -29,6 +33,12 @@ use winit::keyboard::{Key, NamedKey};
 use crate::{Result, Scene};
 
 pub(super) const CANVAS: (u32, u32) = (1440, 980);
+
+/// The 33 ms fixed presentation clock used by reproducible headless films.
+/// For example, tick 10 represents 330 milliseconds after the opening frame.
+pub(crate) fn logical_time(tick: usize) -> Duration {
+    Duration::from_millis(u64::try_from(tick).unwrap_or_default().saturating_mul(33))
+}
 
 pub(super) struct Game {
     battle: Battle,
@@ -51,6 +61,7 @@ pub(super) struct Game {
     pointer: Option<motion::Point>,
     hover: Option<Pos>,
     confirm: Option<Pos>,
+    last_end_click: Option<Instant>,
 }
 
 impl Game {
@@ -89,6 +100,7 @@ impl Game {
             pointer: None,
             hover: None,
             confirm: None,
+            last_end_click: None,
         })
     }
 
@@ -104,6 +116,7 @@ impl Game {
     }
 
     fn restart(&mut self, id: usize, seed: u32) -> Result<()> {
+        self.last_end_click = None;
         self.landings = controls::Landings::default();
         self.reset_wheel();
         self.gesture = controls::Gesture::Idle;
@@ -163,9 +176,7 @@ impl Game {
             }
             Key::Named(NamedKey::ArrowRight) => self.restart(id.rem_euclid(29) + 1, seed)?,
             Key::Named(NamedKey::Space) => {
-                self.battle.watch();
-                self.battle.end()?;
-                self.present();
+                self.end_phase()?;
             }
             Key::Named(NamedKey::Enter) => {
                 if let Some(p) = self.confirm {
@@ -320,6 +331,11 @@ impl Game {
 
     /// Compose the exposed architecture, then floor marks, actors and overhead cues.
     pub fn draw(&mut self, tick: usize) -> Result<image::RgbaImage> {
+        self.draw_at(tick, logical_time(tick))
+    }
+
+    /// Keep the desktop marker on wall time while the filmed clock stays repeatable.
+    pub fn draw_at(&mut self, tick: usize, elapsed: Duration) -> Result<image::RgbaImage> {
         self.tick(tick)?;
         let frame = self
             .playback
@@ -328,7 +344,8 @@ impl Game {
         let target = (!self.playback.playing())
             .then(|| self.confirm.or(self.hover))
             .flatten();
-        self.feedback.update(&self.battle, &frame, (target, tick));
+        self.feedback
+            .update_at(&self.battle, &frame, (target, tick, elapsed));
         let weather = if self.feedback.reduced {
             0
         } else {

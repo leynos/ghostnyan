@@ -947,6 +947,18 @@ Reduced motion places it immediately. Repainting an unchanged sample advances
 neither movement nor route fading. A new command discards unfinished effects
 and leaves committed state untouched.
 
+The selected operative's floor marker uses a separate elapsed-time journey. Its
+duration grows with projected distance and is capped at 220 milliseconds. Rapid
+switches begin from the marker's last displayed anchor, while movement and
+stair playback use the operative's actual foot anchor. The window injects
+elapsed presentation time. Headless draws derive time from the 33 ms tick, so
+repeated renders of one tick have identical pixels. Reduced motion and reset
+clear the journey. `controls::Menu` owns both the large command panel and the
+camera-clamped halo's button coordinates. Both point to the same priced choices
+and confirmation path. The centre and the operative body cancel the menu
+without sending a map order. The End Turn button shares the Space key's phase
+command.
+
 `hud::MAP_ROWS` is the common vertical extent for map sampling, header and
 footer boundaries, picking and the start of a camera drag. Keep the header and
 footer opaque outside that range. The scaler partitions the visible rows

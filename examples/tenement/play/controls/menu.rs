@@ -78,6 +78,7 @@ pub(in crate::play) enum Button {
 pub(in crate::play) struct Menu {
     pub choice: Choice,
     offers: Vec<Offer>,
+    at: Pos,
 }
 
 impl Menu {
@@ -100,7 +101,61 @@ impl Menu {
         Self {
             choice: Choice::Facing(Turn::default()),
             offers,
+            at: pos,
         }
+    }
+
+    /// Place the compact controls inside the playable view, including at corners.
+    pub fn halo(&self, game: &Game) -> (Point, impl Iterator<Item = (Button, Bounds)> + '_) {
+        let (x, y) = game.camera.window.project(self.at.screen(0));
+        let scale = i32::try_from(game.camera.window.size().0).unwrap_or(i32::MAX);
+        let centre = (
+            (x * 1440).div_euclid(scale).clamp(161, 1279),
+            (y * 1440).div_euclid(scale).clamp(295, 605) - 45,
+        );
+        let fixed = [
+            (
+                Button::Rotate(Spin::Anticlockwise),
+                Bounds(centre.0 - 160, centre.1 - 23, 104, 46),
+            ),
+            (
+                Button::Rotate(Spin::Clockwise),
+                Bounds(centre.0 + 56, centre.1 - 23, 104, 46),
+            ),
+            (
+                Button::Commit,
+                Bounds(centre.0 - 57, centre.1 + 104, 114, 46),
+            ),
+        ];
+        let local = self
+            .offers
+            .iter()
+            .copied()
+            .enumerate()
+            .map(move |(i, offer)| {
+                let (dx, dy) = [(-112, -105), (4, -105), (-112, 55), (4, 55), (-54, -157)]
+                    .get(i)
+                    .copied()
+                    .unwrap_or((-54, -157));
+                (
+                    Button::Tile(offer),
+                    Bounds(centre.0 + dx, centre.1 + dy, 108, 43),
+                )
+            });
+        (centre, fixed.into_iter().chain(local))
+    }
+
+    /// Give the original panel priority whenever its full-size control is hit.
+    pub fn halo_at(&self, game: &Game, point: Point) -> Option<Button> {
+        let (centre, mut buttons) = self.halo(game);
+        buttons
+            .find(|(_, bounds)| bounds.contains(point))
+            .map(|(button, _)| button)
+            .or_else(|| {
+                ((point.0 - centre.0).abs() <= 38
+                    && (centre.1 - 29..=centre.1 + 53).contains(&point.1))
+                .then_some(Button::Cancel)
+            })
     }
 
     /// A regular square needs only the four facing controls.

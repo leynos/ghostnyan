@@ -75,7 +75,7 @@ impl Action {
             Self::Index => "FIELD GUIDE",
             Self::Cast => "MISSION CAST",
             Self::Options => "OPTIONS",
-            Self::Quit => "QUIT",
+            Self::Quit => "QUIT GAME   /   ESC",
             Self::Voice => "VOICE",
             Self::Subtitles => "SUBTITLES",
             Self::Reduced => "REDUCED MOTION",

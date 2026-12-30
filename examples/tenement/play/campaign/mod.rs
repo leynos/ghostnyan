@@ -7,7 +7,7 @@ mod print;
 #[cfg(test)]
 mod tests;
 
-use std::cell::OnceCell;
+use std::{cell::OnceCell, time::Duration};
 
 use image::{
     RgbaImage,
@@ -220,10 +220,16 @@ impl Campaign {
     }
 
     /// Render exactly the current screen. No menu redraw submits a game order.
+    #[cfg(test)]
     pub(crate) fn draw(&mut self, tick: usize) -> Result<RgbaImage> {
+        self.draw_at(tick, super::logical_time(tick))
+    }
+
+    /// The desktop supplies elapsed presentation time for the selection marker.
+    pub(crate) fn draw_at(&mut self, tick: usize, elapsed: Duration) -> Result<RgbaImage> {
         self.advance(tick)?;
         if let Screen::Sortie(game, panel @ (Field::Live | Field::Finishing)) = &mut self.screen {
-            let image = game.draw(tick)?;
+            let image = game.draw_at(tick, elapsed)?;
             if matches!(panel, Field::Live) || game.playback.playing() {
                 return Ok(image);
             }
