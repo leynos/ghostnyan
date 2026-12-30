@@ -280,7 +280,7 @@ once per redraw to synchronize the cast, consuming at most one travel sample
 per tick. The immutable `draw` method composites the prepared scene and HUD.
 The map format is local to this example.
 
-Only the game controller and its tests use `play::projection`. It borrows
+The controller, voxel exporter and tests use `play::projection`. It borrows
 district data to encode camera-relative scene text or a VoxelForge block list.
 Navigation and combat operate on board cells without parsing either format.
 

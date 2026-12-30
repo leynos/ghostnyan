@@ -49,10 +49,16 @@ fn plank_phase_keeps_detail_across_rectangle_joins() -> Result<()> {
     );
 
     let mut atlas = Atlas::new();
+    let mut phases = HashSet::new();
     for (x, y) in (0..4).flat_map(|y| (0..4).map(move |x| (x, y))) {
         let phase = Cell { x, y, z: 0 }.key("plank");
         assert_eq!(phase.1, x + 4 * y, "plank phase at ({x}, {y})");
         let art = sprite(&mut atlas, phase)?;
+        assert!(
+            phases.insert(art.as_raw().to_vec()),
+            "plank phase {} must have distinct pixels",
+            phase.1
+        );
         let colours: HashSet<_> = art
             .pixels()
             .filter(|pixel| pixel.0[3] >= 128)
