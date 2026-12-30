@@ -3,7 +3,7 @@
 use rstest::rstest;
 use winit::keyboard::NamedKey::*;
 
-use super::{Campaign, Field, Profile, Screen, TempDir, buttons, home, open, type_keys};
+use super::{Campaign, Field, Profile, Screen, TempDir, buttons, click, home, open, type_keys};
 use crate::{
     play::{
         Game,
@@ -19,13 +19,6 @@ fn active(app: &Campaign) -> &Game {
         panic!("expected a deployed squad");
     };
     game
-}
-
-fn click(app: &mut Campaign, point: (i32, i32)) {
-    assert!(
-        !app.click(point).expect("pointer input"),
-        "click at {point:?} must keep playing"
-    );
 }
 
 #[rstest]

@@ -125,6 +125,9 @@ compact and omits build output such as `target/`.
   `mouse.rs` routes native buttons and wheel events.
 - `examples/tenement/` holds the workshop entrypoint and commands, embedded
   art, authored maps, simulation, rendering and behavioural tests.
+- `examples/tenement/play/cast/` holds the shared field guide, registered
+  sprites and close-up sheets. See the
+  [cast workshop](production/field-cast.md).
 - `examples/tenement/play/campaign/` handles menus, briefings and results.
   See [campaign and workshop](developers-guide.md#campaign-and-workshop).
 

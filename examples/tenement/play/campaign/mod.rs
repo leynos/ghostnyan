@@ -15,7 +15,10 @@ use image::{
 };
 use winit::keyboard::{Key, NamedKey};
 
-use self::{menu::Action, print::Press};
+use self::{
+    menu::{Action, Guide},
+    print::Press,
+};
 use super::{
     Game,
     audio::{Audio, Output},
@@ -29,6 +32,7 @@ use crate::{
 /// Menus reached from a battle retain the very same game through resume.
 enum Field {
     Briefing(RgbaImage),
+    Guide(Guide, RgbaImage),
     Live,
     Paused,
     Options,
@@ -54,6 +58,7 @@ enum Screen {
     Warning,
     Title,
     Archive,
+    Guide(Guide),
     Options,
     Sortie(Box<Game>, Field),
 }
