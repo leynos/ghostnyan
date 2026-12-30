@@ -116,6 +116,7 @@ impl Campaign {
                     Field::Live | Field::Finishing | Field::Report
                 ));
             }
+            game.reset_wheel();
             *field = panel;
             self.focus = focus;
             self.age = 0;

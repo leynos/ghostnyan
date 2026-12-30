@@ -1,7 +1,11 @@
 //! Shared pixels window for the campaign, tactical viewer and scene workshop.
 
+mod mouse;
 #[cfg(target_os = "linux")]
-use std::path::{Path, PathBuf};
+mod wayland;
+#[cfg(target_os = "linux")]
+mod x11;
+
 use std::{
     error::Error,
     sync::Arc,
@@ -12,7 +16,7 @@ use pixels::{Pixels, SurfaceTexture};
 use winit::{
     application::ApplicationHandler,
     dpi::PhysicalSize,
-    event::{ElementState, MouseButton, MouseScrollDelta, WindowEvent},
+    event::{ElementState, MouseButton, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
     keyboard::{Key, NamedKey},
     window::{Window, WindowId},
@@ -50,39 +54,6 @@ impl Presentation {
             Self::Single(_) => (),
         }
         Ok(false)
-    }
-
-    /// Route battlefield gestures only to a live map.
-    fn gestures(&mut self, button: MouseButton, state: ElementState, at: Option<(i32, i32)>) {
-        let live = match self {
-            Self::Game(game) => Some(game.as_mut()),
-            Self::Campaign(app) => app.live_mut(),
-            _ => None,
-        };
-        let Some(game) = live else {
-            return;
-        };
-        match (button, state) {
-            (MouseButton::Middle, ElementState::Pressed) => game.middle(at),
-            (MouseButton::Middle, ElementState::Released) => game.middle(None),
-            (MouseButton::Right, ElementState::Pressed) if matches!(at, Some((_, 76..748))) => {
-                game.right_click();
-            }
-            _ => (),
-        }
-    }
-
-    /// Read vertical wheel travel once, ignoring sideways trackpad gestures.
-    fn wheel(&mut self, delta: &MouseScrollDelta) {
-        let vertical = match delta {
-            MouseScrollDelta::LineDelta(_, v) => v.partial_cmp(&0.0),
-            MouseScrollDelta::PixelDelta(p) => p.y.partial_cmp(&0.0),
-        };
-        if let Self::Campaign(app) = self
-            && let Some(direction) = vertical.filter(|order| !order.is_eq())
-        {
-            app.scroll(direction.is_lt());
-        }
     }
 
     /// Keep the workshop shortcuts outside the campaign input path.
@@ -145,6 +116,8 @@ impl Presentation {
 
 struct Viewer {
     scene: Presentation,
+    #[cfg(target_os = "linux")]
+    release: x11::WheelRelease,
     pointer: Option<(i32, i32)>,
     display: Option<(Arc<Window>, Pixels<'static>)>,
     error: Option<Box<dyn Error>>,
@@ -195,6 +168,10 @@ impl Viewer {
 
     /// Forward drawable window changes to pixels.
     fn handle(&mut self, events: &ActiveEventLoop, event: &WindowEvent) -> Result<()> {
+        #[cfg(target_os = "linux")]
+        if self.release.duplicates(event) {
+            return Ok(());
+        }
         let Some((window, pixels)) = &mut self.display else {
             return Ok(());
         };
@@ -227,8 +204,8 @@ impl Viewer {
                 self.scene.point(None);
                 window.request_redraw();
             }
-            WindowEvent::MouseWheel { delta, .. } => {
-                self.scene.wheel(delta);
+            WindowEvent::MouseWheel { delta, phase, .. } => {
+                self.scene.scroll(delta, *phase);
                 window.request_redraw();
             }
             _ => match Self::control(&mut self.scene, self.pointer, &mut self.paused, event)? {
@@ -264,7 +241,7 @@ impl Viewer {
                 Ok(InputOutcome::Redraw)
             }
             WindowEvent::MouseInput { state, button, .. } => {
-                scene.gestures(*button, *state, pointer);
+                scene.gestures(*button, *state, pointer)?;
                 Ok(InputOutcome::Redraw)
             }
             WindowEvent::KeyboardInput { event: key, .. }
@@ -282,6 +259,20 @@ impl Viewer {
 }
 
 impl ApplicationHandler for Viewer {
+    #[cfg(target_os = "linux")]
+    fn device_event(
+        &mut self,
+        events: &ActiveEventLoop,
+        id: winit::event::DeviceId,
+        event: winit::event::DeviceEvent,
+    ) {
+        use winit::platform::x11::ActiveEventLoopExtX11;
+
+        if events.is_x11() {
+            self.release.observe(id, &event);
+        }
+    }
+
     fn resumed(&mut self, events: &ActiveEventLoop) {
         if let Err(error) = self.open(events) {
             self.error = Some(error);
@@ -320,6 +311,8 @@ impl ApplicationHandler for Viewer {
 pub(crate) fn show(scene: Presentation) -> Result<()> {
     let mut viewer = Viewer {
         scene,
+        #[cfg(target_os = "linux")]
+        release: x11::WheelRelease::default(),
         pointer: None,
         display: None,
         error: None,
@@ -329,9 +322,9 @@ pub(crate) fn show(scene: Presentation) -> Result<()> {
     };
     let mut desktop = EventLoop::builder();
     #[cfg(target_os = "linux")]
-    if wslg_prefers_x11(
+    if wayland::wslg_prefers_x11(
         |key| mockable::Env::string(&mockable::DefaultEnv, key),
-        standard_wslg_socket,
+        wayland::standard_wslg_socket,
     ) {
         use winit::platform::x11::EventLoopBuilderExtX11;
 
@@ -341,58 +334,5 @@ pub(crate) fn show(scene: Presentation) -> Result<()> {
     viewer.error.map_or(Ok(()), Err)
 }
 
-/// `XWayland` avoids a reported Weston crash with native windows on `WSLg` (#28).
-#[cfg(target_os = "linux")]
-fn wslg_prefers_x11(
-    read: impl Fn(&str) -> Option<String>,
-    is_standard_socket: impl Fn(&Path) -> bool,
-) -> bool {
-    if read("GHOSTNYAN_NATIVE_WAYLAND").as_deref() == Some("1") {
-        return false;
-    }
-    if !has_wslg_x11(&read) {
-        return false;
-    }
-    selected_wayland_socket(&read).is_some_and(|socket| is_standard_socket(&socket))
-}
-
-/// Require both `WSLg` and an X server without a deliberately inherited socket.
-#[cfg(target_os = "linux")]
-fn has_wslg_x11(read: &impl Fn(&str) -> Option<String>) -> bool {
-    let present = |key| read(key).is_some_and(|value| !value.is_empty());
-    let under_wsl = present("WSL_DISTRO_NAME") || present("WSL_INTEROP");
-    if !under_wsl {
-        return false;
-    }
-    if !present("DISPLAY") {
-        return false;
-    }
-    !present("WAYLAND_SOCKET")
-}
-
-/// Resolve the selected compositor against the configured runtime directory.
-#[cfg(target_os = "linux")]
-fn selected_wayland_socket(read: &impl Fn(&str) -> Option<String>) -> Option<PathBuf> {
-    let display = read("WAYLAND_DISPLAY").filter(|name| !name.is_empty())?;
-    if Path::new(&display).is_absolute() {
-        return Some(display.into());
-    }
-    read("XDG_RUNTIME_DIR")
-        .filter(|runtime| !runtime.is_empty())
-        .map(|runtime| Path::new(&runtime).join(display))
-}
-
-#[cfg(target_os = "linux")]
-fn standard_wslg_socket(socket: &Path) -> bool {
-    same_socket(socket, Path::new("/mnt/wslg/runtime-dir/wayland-0"))
-}
-
-#[cfg(target_os = "linux")]
-fn same_socket(socket: &Path, standard: &Path) -> bool {
-    let Ok(canonical) = std::fs::canonicalize(standard) else {
-        return false;
-    };
-    std::fs::canonicalize(socket).is_ok_and(|candidate| candidate == canonical)
-}
-#[cfg(all(test, target_os = "linux"))]
-mod tests;
+#[cfg(test)]
+mod mouse_tests;

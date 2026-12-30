@@ -42,15 +42,18 @@ function keys() {
     xdotool key --delay 55 "$@"
 }
 
-# Visibility comes before winit has painted the first frame. Probe the gold
-# ink on a solid strip, with some latitude for colour conversion.
+# Visibility comes before winit has painted the first frame. Probe a solid
+# ink strip, with some latitude for colour conversion.
 function wait_for_page() {
-    local page=$1 x=$2 y=$3 sample red green blue
+    local page=$1 x=$2 y=$3 ink=${4:-gold} sample red green blue
     for ((i=0; i<100; i++)); do
         sample=$(magick import -silent -window "$window" -crop "4x4+$x+$y" \
             -depth 8 rgb:- | od -An -tu1 -N3)
         read -r red green blue <<< "$sample"
-        if ((red > 230 && green > 170 && green < 224 && blue < 40)); then
+        if [[ $ink == gold ]] && ((red > 230 && green > 170 && green < 224 && blue < 40)); then
+            return
+        fi
+        if [[ $ink == mint ]] && ((red >= 95 && red <= 110 && green > 244 && blue > 211)); then
             return
         fi
         kill -0 "$pid"
@@ -62,7 +65,7 @@ function wait_for_page() {
 }
 
 function launch_game() {
-    # Exercise X11 in an isolated runtime without contacting Weston.
+    # Both sessions use only the private X server; the first also holds audio.
     local -a session=()
     if [[ $operation == 1 ]]; then
         mkfifo "$TMPDIR/held.conf"
@@ -91,13 +94,127 @@ function launch_game() {
     keys z
     if [[ $operation == 1 ]]; then
         check_map_controls
+        check_local_orders
         # Only answer the sound device after map input works. The write
         # also proves there is a real reader waiting for the configuration.
         timeout 5s tee "$TMPDIR/held.conf" < "$ALSA_CONFIG_PATH" > /dev/null
     fi
 }
 
+# Compare stable strips of the real window, excluding weather and subtitles.
+function strip_signature() {
+    magick import -silent -window "$window" -crop "$1" -depth 8 rgb:- | sha256sum
+}
+
+# A route can still be drawing when the keyboard has accepted Home. Capture
+# the door baseline only after the moving actor and camera have both settled.
+function settled_strip() {
+    local strip=$1 previous current stable=0
+    previous=$(strip_signature "$strip")
+    for ((i=0; i<100; i++)); do
+        sleep 0.05
+        current=$(strip_signature "$strip")
+        if [[ $current == "$previous" ]]; then
+            ((stable += 1))
+            if ((stable >= 10)); then
+                printf '%s\n' "$current"
+                return
+            fi
+        else
+            stable=0
+        fi
+        previous=$current
+        kill -0 "$pid"
+    done
+    magick import -silent -window "$window" "$TMPDIR/unsettled-strip.png"
+    printf 'Expected %s to settle before comparing door states\n' "$strip" >&2
+    exit 1
+}
+
+function wait_for_strip() {
+    local strip=$1 expected=$2 relation=$3 now
+    for ((i=0; i<100; i++)); do
+        now=$(strip_signature "$strip")
+        if [[ $relation == same && $now == "$expected" ]] ||
+           [[ $relation == different && $now != "$expected" ]]; then
+            return
+        fi
+        kill -0 "$pid"
+        sleep 0.05
+    done
+    magick import -silent -window "$window" "$TMPDIR/unexpected-strip.png"
+    printf 'Expected %s to be %s after mouse input\n' "$strip" "$relation" >&2
+    exit 1
+}
+
+function click_control() {
+    xdotool mousemove --window "$window" "$1" "$2" click 1
+}
+
+function check_floor_and_weapon() {
+    local weapon=300x30+568+842 floor=156x32+560+38 street next standard surge
+    street=$(strip_signature "$floor")
+    standard=$(strip_signature "$weapon")
+    xdotool click 5
+    wait_for_strip "$weapon" "$standard" different
+    surge=$(strip_signature "$weapon")
+    xdotool click 4
+    wait_for_strip "$weapon" "$standard" same
+    keys p
+    wait_for_strip "$weapon" "$surge" same
+    xdotool click 4
+    wait_for_strip "$weapon" "$standard" same
+    xdotool click --repeat 3 --delay 1 5 click --repeat 2 --delay 1 4
+    wait_for_strip "$weapon" "$surge" same
+    xdotool click 4
+    wait_for_strip "$weapon" "$standard" same
+    xdotool click 9
+    wait_for_strip "$floor" "$street" different
+    next=$(strip_signature "$floor")
+    xdotool click 8
+    wait_for_strip "$floor" "$street" same
+    click_control 877 38
+    wait_for_strip "$floor" "$next" same
+    click_control 785 38
+    wait_for_strip "$floor" "$street" same
+}
+
+function choose_local_order() {
+    local order=$1
+    keys Home
+    click_control 736 361
+    wait_for_page orders 452 870
+    click_control 1160 825
+    wait_for_page "$order" 938 870 mint
+    magick import -silent -window "$window" -sampling-factor 4:4:4 -quality 93 "$TMPDIR/$order.jpg"
+    click_control 1160 888
+}
+
+function check_local_orders() {
+    local floor=156x32+560+38 threshold=88x95+728+258 street closed
+    street=$(strip_signature "$floor")
+    click_control 512 178
+    click_control 512 178
+    choose_local_order ascend
+    wait_for_strip "$floor" "$street" different
+    choose_local_order descend
+    wait_for_strip "$floor" "$street" same
+    keys 4 Home
+    click_control 904 486
+    click_control 904 486
+    keys Home
+    closed=$(settled_strip "$threshold")
+    choose_local_order open
+    wait_for_strip "$threshold" "$closed" different
+    choose_local_order close
+    wait_for_strip "$threshold" "$closed" same
+    keys r Down Return
+    wait_for_page redeploy 7 14
+    keys z
+}
+
 function check_map_controls() {
+    check_floor_and_weapon
     keys Home
     xdotool mousemove --window "$window" 736 362 click 1
     wait_for_page compass 452 870

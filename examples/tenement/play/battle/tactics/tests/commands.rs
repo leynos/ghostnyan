@@ -147,3 +147,25 @@ fn uncommitted_targets_generate_no_offers() {
         "unchanged inputs must not rebuild the relation"
     );
 }
+
+#[test]
+fn manual_door_orders_refresh_live_and_replayed_facts() {
+    use crate::play::board::{DoorAction, Side};
+    let street = super::Pos(7, 5, 0);
+    let inside = super::Pos(8, 5, 0);
+    let side = Side::between(street, inside);
+    let mut battle = Battle::new(District::tower(1, 0).expect("tenement")).expect("squad");
+    battle.record();
+    battle.select(3);
+    battle.act(street).expect("approach").expect("street route");
+    for order in [DoorAction::Open(side), DoorAction::Close(side)] {
+        let before = battle.work.generated;
+        battle.operate(order).expect("commit door order");
+        assert_eq!(battle.notice, Notice::Door(order), "the order must commit");
+        assert!(
+            battle.work.generated > before,
+            "re-evaluate offers after the leaf moves"
+        );
+        assert_replayed_relation(&battle);
+    }
+}

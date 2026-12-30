@@ -39,7 +39,7 @@ fn named(token: &str, turning: bool) -> Option<NamedKey> {
 
 /// Apply one cursor, key or button token.
 fn input(game: &mut Game, token: &str) -> Result<()> {
-    if let Some(key) = named(token, game.turning().is_some()) {
+    if let Some(key) = named(token, game.menu().is_some()) {
         return game.key(&Key::Named(key));
     }
     match token {
@@ -241,7 +241,7 @@ mod tests {
 
 /// The confirm key can skip playback or commit a preview.
 const fn can_confirm(game: &Game) -> bool {
-    game.playback.playing() || game.confirm.is_some() || game.turning().is_some()
+    game.playback.playing() || game.confirm.is_some() || game.menu().is_some()
 }
 
 /// Reject an impossible command before it can change the timeline.

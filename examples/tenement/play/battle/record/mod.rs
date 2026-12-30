@@ -21,16 +21,18 @@ pub(in crate::play) enum Command {
     Target(usize, Pos, Aim, Weapon),
     Use(usize, Utility),
     Turn(usize, super::Turn),
+    Door(usize, crate::play::board::DoorAction),
     End(usize),
     Defender(usize, Intent),
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(PartialEq, Eq)]
 pub(super) struct Frame {
     command: Command,
     selected: usize,
     units: [Option<Unit>; 7],
     seen: Cells,
+    openings: Vec<crate::play::board::Side>,
     contacts: [Option<super::intel::Contact>; 7],
     random: u32,
     turn: i32,
@@ -42,6 +44,8 @@ pub(super) struct Frame {
     residents: Cells,
     events: Vec<Notice>,
 }
+
+mod fingerprint;
 
 #[derive(Debug, PartialEq, Eq)]
 pub(in crate::play) struct Tape {
@@ -155,6 +159,7 @@ impl Battle {
                 selected: self.selected,
                 units,
                 seen: self.seen.clone(),
+                openings: self.map.board.partitions.openings().collect(),
                 contacts: self.contacts,
                 random: self.random,
                 turn: self.turn,
@@ -186,6 +191,10 @@ impl Battle {
             Command::Turn(i, turn) => {
                 self.select(i);
                 self.turn_in_place(turn);
+            }
+            Command::Door(i, order) => {
+                self.select(i);
+                self.operate(order)?;
             }
             Command::End(actor) => {
                 self.select(actor);
@@ -345,7 +354,6 @@ impl Tape {
 }
 
 #[cfg(test)]
-mod tests;
-
-#[cfg(test)]
 mod contracts;
+#[cfg(test)]
+mod tests;

@@ -25,10 +25,10 @@ const ORDERS: [(&str, &str); 11] = [
     ("CLICK", "Preview a move or attack"),
     ("RIGHT CLICK", "Snapshot / aimed shot"),
     ("ENTER", "Confirm or skip playback"),
-    ("T / SELF", "Turn with Left or Right"),
-    ("U", "Use stairs or ladder"),
+    ("T / CLICK SELF", "Turn, climb or open / close"),
+    ("U", "Preview stairs or ladder"),
     ("A", "Cycle aim or component"),
-    ("P", "Cycle weapon output"),
+    ("P / WHEEL", "Cycle weapon, up reverses"),
     ("G", "Reserve 20 AP for a shot"),
     ("SPACE", "End the squad turn"),
     ("ESC", "Pause or resume"),
@@ -36,7 +36,7 @@ const ORDERS: [(&str, &str); 11] = [
 const FIELD: [(&str, &str); 11] = [
     ("MIDDLE DRAG", "Move the view"),
     ("Q W E D", "Pan left, up, right, down"),
-    ("PG UP / DN", "Inspect another floor"),
+    ("PG UP / DN", "Floor buttons or Forward / Back"),
     ("HOME", "Centre on the operative"),
     ("Z", "Change zoom"),
     ("S / H", "Smoke 20 or heal 25"),
@@ -110,12 +110,12 @@ impl Press {
         self.fonts.text(
             &mut im,
             ((80, 570), 22, ASH),
-            "PgUp / PgDn   Inspect floors. Click a goal.",
+            "Click UP or DOWN to inspect a floor.",
         );
         self.fonts.text(
             &mut im,
             ((80, 601), 22, ASH),
-            "U at stairs or ladder. Enter to confirm.",
+            "Click the operative to climb or use a door.",
         );
         Ok(im)
     }

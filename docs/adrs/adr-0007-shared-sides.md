@@ -6,6 +6,8 @@ Accepted on 2026-12-28. Extend the
 [district section](adr-0003-district-sections.md) with shared sides and
 explicit room perimeters for the expanded campaign.
 
+[Amended by ADR-0009 (2026-12-28)](adr-0009-explicit-door-orders.md).
+
 ## Date
 
 2026-12-28.
@@ -56,3 +58,9 @@ including the far side of a room with two entrances. Keep the
 [authoring recipe](../developers-guide.md#sculpt-the-vertical-campaign) and the
 regenerated sections together. The compact experiments retain their older board
 format. Re-record routes affected by a changed shortest path.
+
+## Amendments
+
+On 2026-12-28, [ADR 0009](adr-0009-explicit-door-orders.md) added an explicit
+order to hold a door open or shut it. The movement edge described above
+continues to govern automatic passage through a closed door.

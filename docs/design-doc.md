@@ -756,9 +756,14 @@ The expanded prototype uses
 [one section for placement and collision](adrs/adr-0003-district-sections.md).
 This keeps a stair, a gantry or a solid terrace in register with the tactical
 board across changes of floor. A [shared side](adrs/adr-0007-shared-sides.md)
-separates neighbouring cells across a wall. In the expanded prototype a door
-opens as part of a straight step, costs 4 AP extra and closes behind the
-traveller before the next observation.
+separates neighbouring cells across a wall. In the expanded prototype a
+straight step through a closed door costs 4 AP extra. The leaf closes behind
+the traveller before the next observation. An adjacent operative can instead
+issue an [explicit door order](adrs/adr-0009-explicit-door-orders.md) for 4 AP.
+Opening a door that way exposes the sight line in both directions. The door
+stays open across moves and phase changes until a close order. Inspecting
+another storey and previewing a local order are free. Each confirmed stair or
+ladder crossing costs 20 AP.
 
 The
 [expanded trial design](adrs/adr-0004-paired-trials-and-bounded-histories.md)

@@ -45,6 +45,8 @@ pub(super) struct Game {
     row: i32,
     level: i32,
     lens: view::Lens,
+    landings: controls::Landings,
+    wheel: controls::Wheel,
     gesture: controls::Gesture,
     pointer: Option<motion::Point>,
     hover: Option<Pos>,
@@ -80,6 +82,8 @@ impl Game {
             row: 0,
             level: 0,
             lens: view::Lens::Close,
+            landings: controls::Landings::default(),
+            wheel: controls::Wheel::default(),
             gesture: controls::Gesture::Idle,
             pointer: None,
             hover: None,
@@ -102,6 +106,8 @@ impl Game {
         if let Some(audio) = &mut self.audio {
             audio.leave_mission();
         }
+        self.landings = controls::Landings::default();
+        self.reset_wheel();
         self.gesture = controls::Gesture::Idle;
         self.playback = Playback::default();
         self.feedback.reset();
@@ -154,15 +160,11 @@ impl Game {
                 return Ok(false);
             }
             "p" => {
-                self.battle.output = self.battle.output.next();
-                self.reprice_shot();
+                self.cycle_weapon(controls::Direction::Next);
                 return Ok(false);
             }
             k @ ("1" | "2" | "3" | "4") => {
-                self.battle.select(k.parse::<usize>()? - 1);
-                if let Some(actor) = self.battle.unit(self.battle.selected) {
-                    self.approach(actor.pos)?;
-                }
+                self.select_slot(k.parse::<usize>()? - 1)?;
             }
             "g" => self.utility(Utility::Guard)?,
             "s" => self.utility(Utility::Smoke)?,
@@ -176,6 +178,7 @@ impl Game {
 
     /// Apply one mapped key, for example Enter to confirm the pending route.
     pub fn key(&mut self, key: &Key) -> Result<()> {
+        self.reset_wheel();
         if self.playback.playing() && !Self::during_playback(key) {
             return Ok(());
         }
@@ -235,7 +238,7 @@ impl Game {
         if let Some(device) = &mut self.audio {
             device.stop_effects();
         }
-        self.scene.doorway(None);
+        self.paint_doors(None);
         self.playback.finish();
         self.camera.settle();
         if moving && let Some(u) = self.battle.unit(self.battle.selected) {
@@ -246,6 +249,7 @@ impl Game {
     }
 
     fn present(&mut self) {
+        self.reset_wheel();
         let events = self.battle.take_events();
         self.feedback
             .commit(&events, self.last_tick.unwrap_or_default());
@@ -272,9 +276,13 @@ impl Game {
     fn execute(&mut self, p: Pos) -> Result<()> {
         self.feedback.invalidate();
         self.battle.watch();
+        self.landings.first = None;
         if let Some(route) = self.battle.act(p)?
             && let Some(&first) = route.steps.first()
         {
+            if self.battle.map.board.links.contains_key(&p) {
+                self.landings.arrive(p);
+            }
             self.approach(if self.feedback.reduced { p } else { first })?;
             for step in &route.steps {
                 self.prepare(step.2)?;
@@ -327,15 +335,7 @@ impl Game {
         let target = (!self.playback.playing())
             .then(|| self.confirm.or(self.hover))
             .flatten();
-        let opening = frame
-            .opening
-            .filter(|(side, _)| self.visible(side.front))
-            .map(|(side, phase)| crate::district::Opening {
-                front: (side.front.0, side.front.1),
-                along_y: side.back.0 != side.front.0,
-                phase,
-            });
-        self.scene.doorway(opening);
+        self.paint_doors(frame.opening);
         self.feedback.update(&self.battle, &frame, (target, tick));
         Ok(())
     }
@@ -381,3 +381,6 @@ mod tests;
 
 #[cfg(test)]
 mod control_tests;
+
+#[cfg(test)]
+mod mouse_tests;

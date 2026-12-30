@@ -1,8 +1,12 @@
 //! The printed instructions must follow the same public state as the markers.
+use winit::keyboard::{Key, NamedKey};
+
 use super::{Game, guidance::Guide};
 use crate::play::{
     Pos,
     battle::{Aim, Notice, Sight, Weapon},
+    board::{DoorAction, Side},
+    controls::{Button, Local},
     district::EXIT,
     motion::Frame,
 };
@@ -163,5 +167,88 @@ fn a_stair_label_quotes_each_direction() {
             text.contains(floor) && text.contains("20 AP") && text.contains("[U]"),
             "missing next step: {text}"
         );
+    }
+}
+
+#[test]
+fn first_arrival_explains_the_menu_in_each_direction() {
+    let mut game = start();
+    let bottom = Pos(-8, 2, 0);
+    let top = Pos(-8, -3, 1);
+    for (to, action) in [
+        (bottom, Some("ASCEND")),
+        (top, Some("DESCEND")),
+        (bottom, None),
+    ] {
+        game.execute(to).expect("walk to the chosen landing");
+        assert_eq!(
+            game.battle.unit(0).expect("Onyx").pos,
+            to,
+            "the climb completed"
+        );
+        let text = read(&game, &game.battle.sight());
+        if let Some(verb) = action {
+            assert!(
+                text.contains("Click ONYX") && text.contains(verb),
+                "explain the next action: {text}"
+            );
+        } else {
+            assert!(
+                !text.contains("Click ONYX"),
+                "do not repeat the first-arrival prompt"
+            );
+        }
+    }
+}
+
+#[test]
+fn door_guidance_and_menu_follow_the_same_leaf() {
+    let mut game = start();
+    let street = Pos(7, 5, 0);
+    let side = Side::between(street, Pos(8, 5, 0));
+    game.battle.select(3);
+    game.execute(street).expect("reach the street side");
+    for (expected_action, heading, effect) in [
+        (
+            DoorAction::Open(side),
+            "DOOR   /   CLOSED",
+            "Open to see through.",
+        ),
+        (
+            DoorAction::Close(side),
+            "DOOR   /   OPEN",
+            "Close to block sight.",
+        ),
+    ] {
+        game.battle.notice = Notice::Quiet;
+        game.feedback.invalidate();
+        let guide = read(&game, &game.battle.sight());
+        assert!(
+            guide.contains(heading)
+                && guide.contains(effect)
+                && guide.contains("4 AP   /   Stay in place."),
+            "door guidance must describe {expected_action:?}: {guide}"
+        );
+        game.key(&Key::Character("t".into()))
+            .expect("inspect local actions");
+        let offers = game
+            .menu()
+            .expect("operative menu")
+            .buttons()
+            .filter_map(|(button, _)| match button {
+                Button::Tile(offer) => Some(offer),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert!(
+            offers.iter().any(|offer| {
+                offer.action == Local::Door(expected_action) && offer.price == Ok(4)
+            }),
+            "the menu must quote the same {expected_action:?} action: {offers:?}"
+        );
+        game.key(&Key::Named(NamedKey::Escape)).expect("close menu");
+        game.battle
+            .operate(expected_action)
+            .expect("refresh door action");
     }
 }

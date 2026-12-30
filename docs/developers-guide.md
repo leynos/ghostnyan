@@ -318,7 +318,11 @@ incremental compilation, linker and gate flags still apply.
 - `src/window/mod.rs` owns the `winit` event loop and `pixels` surface.
   Translate window positions to canvas pixels here. Both callers pass the same
   point to the tactical picker. Ignore clicks in the letterbox. Release a drag
-  even if the pointer leaves the map or the window loses focus.
+  even if the pointer leaves the map or the window loses focus. Route Back and
+  Forward on press through `src/window/mouse.rs`. Scroll the archive on its own
+  screen. On X11 a legacy wheel button can deliver two equal line deltas. Match
+  the raw release to the following scroll on the same device, allowing the
+  intervening modifier update. A time filter would lose rapid detents.
 - `play/campaign` owns page transitions, input and menu layout. Use the same
   action and bounds for each printed row and its hit test. Keep one deployed
   `Game` through the pause menu. A briefing uses a still from that game's
@@ -327,11 +331,29 @@ incremental compilation, linker and gate flags still apply.
   window calls `Campaign::tick` on the 30 Hz clock; repaint requests only call
   `Campaign::draw`. A second redraw at the same tick cannot retire a radio
   caption, advance a move or switch the finishing panel to a report.
-- `play/controls.rs` owns the idle, compass and drag gestures. Share `Bounds`
+- `play/controls/mod.rs` owns idle, orders and drag gestures. Share `Bounds`
   between the artwork and the hit test. Pass `Grab` the original pointer and
-  camera so the drag cannot accumulate rounding errors. A landing sign previews
-  the connected square in the same way as **U**. Refuse a blocked link even
-  when the ordinary order at its destination would be a shot.
+  camera so the drag cannot accumulate rounding errors. In `navigation.rs`,
+  share floor limits and button positions with `play/hud/floors.rs`. One
+  vertical line or 40 device pixels selects a setting. Reverse travel starts
+  afresh. Discard partial travel at gesture boundaries, on losing focus and
+  when switching input mode.
+- `play/controls/menu.rs` offers mutually exclusive turns, crossings and door
+  orders. Quote once when the menu opens. Revalidate against the current battle
+  on confirmation. Record a first visit only at the actual end of a walk, once
+  per landing in a deployment. The sign and **U** use the same
+  `Battle::crossing_price` as the menu. It requests a walk directly so a guard
+  on the landing cannot turn the climb into an attack.
+- `play/battle/access.rs` owns
+  [explicit door orders](adrs/adr-0009-explicit-door-orders.md). The set of
+  open sides belongs to `Board::partitions`. Use `iter` to inspect the original
+  structure, `get` to test an obstruction and `openings` to reproduce the
+  current state. Only the battle applies a validated order. When painting,
+  override the moving side for the duration of the swing. Include held leaves
+  from lower floors in the cutaway. Replay checks the ordered set of open sides
+  alongside the units and observations. Omit the empty set from the diagnostic
+  representation hashed by `Tape::digest` so older trials that use automatic
+  doors retain their fingerprints.
 - `play/battle/facing.rs` owns `Bearing` and the signed shortest `Turn`.
   Positive steps are clockwise from screen east. Preserve the sign at four
   steps. `turn_preview` checks the free AP above the reserve. The commit checks
@@ -420,10 +442,11 @@ deployment button, tactical header and turn controls. If those move, check the
 captured page before adjusting the probe. Ordinary Rust tests need none of the
 display tools.
 
-Both sessions use private X11 and click the campaign and deployment buttons.
-The first supplies a WSL distribution name. Separate selector tests use a
-temporary symlink and a distinct same-named socket to exercise compositor
-identity without contacting Weston.
+The first launch advertises WSL and the private X11 display, without a Wayland
+socket. The second launch provides only X11. Both runs click the campaign and
+deployment buttons. The socket-identity unit test separately covers a custom
+compositor and a symlink to the WSLg socket. The private window driver never
+connects to the shared WSLg compositor.
 
 Both launches isolate PulseAudio and PipeWire. The first gives ALSA a named
 pipe as its configuration file. The driver releases the sound device only after
@@ -446,11 +469,16 @@ The private window test clears this override before launching.
 for retiring this preference.
 
 The [window orders](../tests/campaign.orders) express two winning routes from
-the Rush policy as native 1440 × 980 clicks. The first run turns off flashes,
-enables reduced motion, opens and cancels a turn, switches aim twice, drags the
-map and clears *No Hot Water*. The second run assumes those choices persisted
-and uses **Continue** to clear *Wash Day*. Verify that progress reaches one and
-then two. To update a route after a board change, use
+the Rush policy as native 1440 × 980 clicks. The first run turns off flashes
+and enables reduced motion. It compares the weapon strip after scrolling and
+pressing **P**, then compares the floor readout after thumb and header clicks.
+It cancels a turn, switches aim twice, drags the map, climbs both ways and
+checks that Indigo can open and close the same door. It then restarts and
+clears *No Hot Water*. Inspect `ascend.jpg`, `descend.jpg`, `open.jpg` and
+`close.jpg` under the printed evidence directory. Each capture shows the
+enabled confirmation before the click. The second run assumes those choices
+persisted and uses **Continue** to clear *Wash Day*. Verify that progress
+reaches one and then two. To update a route after a board change, use
 `trial-log 1 0 live-v1 rush` or the equivalent for operation 2. Check the route
 against the [player controls](users-guide.md#play-the-campaign) before
 replacing the fixture. Never initialize the save to the desired result.
