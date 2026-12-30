@@ -64,7 +64,7 @@ def parapet(style):
     return shear(flat)
 
 
-def parapet_post(style):
+def _parapet_post(style: str) -> Image.Image:
     """Move the panel's own upright to its far projected vertex."""
     panel = parapet(style)
     post = Image.new("RGBA", panel.size)
@@ -173,7 +173,7 @@ def build(output):
     """Export the modular trim and decals, e.g. r.mesh.png for one fence bay."""
     for style in ("night", "stone", "glass", "brass", "mesh", "filigree"):
         parapet(style).save(output / f"r.{style}.png")
-        parapet_post(style).save(output / f"r.{style}-post.png")
+        _parapet_post(style).save(output / f"r.{style}-post.png")
     for style in ("white", "plinth", "girder", "signal"):
         lip(style).save(output / f"e.{style}.png")
     for style in ("tile", "iron", "concrete", "alabaster"):

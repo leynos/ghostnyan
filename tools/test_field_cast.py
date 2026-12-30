@@ -7,6 +7,8 @@
 
 import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import field_cast as actors
 import numpy as np
@@ -88,6 +90,30 @@ class Register(unittest.TestCase):
                 self.assertEqual(tuple(row["span"]), expected)
             self.assertEqual(len(library["people"]), 60)
             self.assertFalse(np.asarray(page)[~occupied, 3].any(), "orphan pixel")
+
+    def test_pack_rewrites_rosette_labels_in_new_guide(self):
+        people = [
+            {
+                "i": index,
+                "name": f"actor {index}",
+                "side": "resident",
+                "meta": "pink rosette" if 51 <= index <= 53 else "no marker",
+                "look": "coat",
+                "line": "ready",
+            }
+            for index in range(1, 61)
+        ]
+        figure = Image.new("RGBA", (1, 20), (220, 34, 120, 255))
+        plates = [[figure] * 10 for _ in range(6)]
+        with TemporaryDirectory() as folder:
+            actors.pack(people, [], plates, Path(folder))
+            guide = json.loads((Path(folder) / "guide.json").read_text())
+        for index in (51, 52, 53):
+            self.assertEqual(
+                guide["people"][index - 1]["meta"],
+                "magenta rosette",
+                "packed guide uses the corrected role label",
+            )
 
 
 if __name__ == "__main__":

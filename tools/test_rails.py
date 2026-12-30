@@ -1,10 +1,19 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = "==3.14.*"
+# dependencies = ["pillow==12.3.0", "numpy==2.3.5"]
+# ///
 """Prove generated railing continuity, free ends and climb clearance."""
 
 import unittest
 from itertools import product
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from borough import blocks
+import numpy as np
+from borough import blocks, edges
 from borough.site import Site
+from PIL import Image
 from sculpt import VENUES, build
 
 
@@ -108,6 +117,33 @@ class RailGeometry(unittest.TestCase):
             site.pieces,
             "another end on the same rail must still have its upright",
         )
+
+    def test_exported_posts_retain_the_panel_upright_at_the_far_vertex(self):
+        with TemporaryDirectory() as folder:
+            output = Path(folder)
+            edges.build(output)
+            for style in ("night", "stone", "glass", "brass", "mesh", "filigree"):
+                with self.subTest(style=style):
+                    with Image.open(output / f"r.{style}.png") as panel, Image.open(
+                        output / f"r.{style}-post.png"
+                    ) as post:
+                        self.assertEqual(post.mode, "RGBA", "posts retain transparency")
+                        self.assertEqual(post.size, panel.size, "post uses panel canvas")
+                        pixels = np.asarray(post)
+                        source = np.asarray(panel)
+                        self.assertTrue(
+                            (pixels[25:, 49:56, 3] > 0).any(),
+                            "projected far vertex has a visible upright",
+                        )
+                        np.testing.assert_array_equal(
+                            pixels[25:, 49:56],
+                            source[:-25, :7],
+                            err_msg="post pixels match the panel's first upright",
+                        )
+                        self.assertFalse(
+                            pixels[:25].any() or pixels[:, :49].any(),
+                            "post canvas has no stray pixels outside the far vertex",
+                        )
 
 
 if __name__ == "__main__":

@@ -231,28 +231,31 @@ def field_page(entries, figures, size=(1024, 2048)):
     return page.crop((0, 0, width, bottom))
 
 
+def _field_entry(person, mark, span, figure):
+    """Keep field identity text and its actual painted footprint together."""
+    _, centre, drop = mark
+    entry = {key: person[key] for key in ("i", "name", "side", "meta", "look", "line")}
+    if 51 <= person["i"] <= 53:
+        entry["meta"] = entry["meta"].replace("pink rosette", "magenta rosette")
+    # Heavy Weather's final field is a proposed weapon range. The playable
+    # rules own all distance previews, even for these illustrated weapons.
+    if 21 <= person["i"] <= 40:
+        entry["meta"] = person["meta"].rsplit(" · ", 1)[0]
+    if person["i"] == 19:
+        entry["look"] = person["look"].replace(
+            "blue container", "small blue freight box"
+        )
+    entry["span"] = list(FIELD_SPANS.get(person["i"], span))
+    entry["pivot"] = [round(figure.width * centre / 100), figure.height - drop]
+    return entry
+
+
 def pack(people, stages, plates, output):
     """Write the playing pieces, six close-up sheets and the shared identity index."""
     entries, figures = [], []
     for i, (person, mark, span) in enumerate(zip(people, MARKS, SPANS, strict=True)):
-        height, centre, drop = mark
-        figure = scale(plates[i // 10][i % 10], height)
-        entry = {
-            key: person[key] for key in ("i", "name", "side", "meta", "look", "line")
-        }
-        if 51 <= person["i"] <= 53:
-            entry["meta"] = entry["meta"].replace("pink rosette", "magenta rosette")
-        # Heavy Weather's final field is a proposed weapon range. The playable
-        # rules own all distance previews, even for these illustrated weapons.
-        if 21 <= person["i"] <= 40:
-            entry["meta"] = person["meta"].rsplit(" · ", 1)[0]
-        if person["i"] == 19:
-            entry["look"] = person["look"].replace(
-                "blue container", "small blue freight box"
-            )
-        entry["span"] = list(FIELD_SPANS.get(person["i"], span))
-        entry["pivot"] = [round(figure.width * centre / 100), figure.height - drop]
-        entries.append(entry)
+        figure = scale(plates[i // 10][i % 10], mark[0])
+        entries.append(_field_entry(person, mark, span, figure))
         figures.append(figure)
     field = field_page(entries, figures)
     output.mkdir(parents=True, exist_ok=True)

@@ -24,6 +24,8 @@ work="$scratch/movement-01"
 art=examples/tenement/play/cast/art/motion
 uv run tools/test_field_motion.py
 uv run tools/field_motion.py --pack "$work/pages" --jobs 2
+uv run tools/test_field_motion.py --pages "$work/pages" \
+  Contacts.test_role_markers_keep_their_painted_colours_during_motion
 diff -rq "$art" "$work/pages"
 uv run tools/field_motion.py --proof "$work/proofs" --art "$work/pages"
 ```
@@ -37,8 +39,9 @@ quantization changed the tiny lime scarves to yellow and the magenta rosettes
 to brick red even though the source field portraits were correct. Keep the
 accent pixels across every frame when changing the packer. The Night People and
 Heavy Weather pages still use their reviewed indexed palettes. Compare the two
-pages at native scale and run the role-marker test in
-`tools/test_field_motion.py` before replacing the checked-in sheet.
+pages at native scale. Run the role-marker test against the newly packed pages
+before replacing the checked-in sheet, as shown above. The test also exercises
+the tenant generator independently during the baseline run.
 
 Open `22-shield.png`, `39.png` and `post-40.png` in the proof directory. Start
 at actual size. Each vertical mark is the ground pivot. An ankle can move

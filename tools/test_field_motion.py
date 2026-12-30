@@ -5,9 +5,12 @@
 # ///
 """Qualify contacts, overlaps and timing on field motion without any network requests."""
 
+import argparse
 import json
+import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from cast_motion.firing import raised, southwest_guard
@@ -19,7 +22,7 @@ from cast_motion.slings import attach
 from cast_motion.stride import THIGH, TRACKS, Camera, legs, step
 from cast_motion.supports import BASES, floor_contact
 from cast_motion.wardrobe import SUITS, source
-from cast_motion.workshop import BOOKS, STEPS, routines, stock
+from cast_motion.workshop import BOOKS, STEPS, routines, stationary, stock
 from field_cast import ART, field_page
 from field_motion import station_grid
 from field_turns import STANCES
@@ -59,13 +62,15 @@ class Contacts(unittest.TestCase):
             projected = Camera(bearing).project([stride, 0, 0])
             np.testing.assert_allclose(projected[:2], expected, atol=1e-6)
 
-    def test_role_markers_keep_their_painted_colours_during_motion(self):
+    def assert_role_markers(self, pages):
+        """Compare every tenant motion frame with its source marker pixels."""
         art = ART
         people = json.loads((art / "guide.json").read_text())["people"]
-        frames = json.loads((PAGES / "tenants.json").read_text())
+        frames = json.loads((pages / "tenants.json").read_text())
         with Image.open(art / "field.png") as still, Image.open(
-            PAGES / "tenants.png"
+            pages / "tenants.png"
         ) as motion:
+            self.assertEqual(motion.mode, "RGBA", "tenant atlas retains full colour")
             still = still.convert("RGBA")
             motion = motion.convert("RGBA")
             for person in people[45:53]:
@@ -100,6 +105,15 @@ class Contacts(unittest.TestCase):
                         minimum,
                         f"marker on cast {identity} pose {pose} lost its original hue",
                     )
+
+    def test_role_markers_keep_their_painted_colours_during_motion(self):
+        self.assert_role_markers(PAGES)
+
+    def test_stationary_generator_keeps_tenant_marker_colours(self):
+        with TemporaryDirectory() as folder:
+            candidate = Path(folder)
+            stationary("tenants", candidate)
+            self.assert_role_markers(candidate)
 
     def test_support_foot_is_fixed_in_world(self):
         for name, suit in SUITS.items():
@@ -323,4 +337,8 @@ def lengths(page):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--pages", type=Path, default=PAGES)
+    options, remaining = parser.parse_known_args()
+    PAGES = options.pages
+    unittest.main(argv=[sys.argv[0], *remaining])
