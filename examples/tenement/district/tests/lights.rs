@@ -20,7 +20,9 @@ fn torch_reaches_the_road_beyond_the_guards_boots(
 }
 
 #[rstest]
-fn animated_details(#[values("sparks", "pulse", "glints")] effect: &str) -> Result<()> {
+fn animated_details(
+    #[values("sparks", "pulse", "glints", "p.torrent")] effect: &str,
+) -> Result<()> {
     let scene = crate::Scene::parse(&format!("@district dry\n{effect} 0 0 0"))?;
     let first = scene.draw(0);
     assert!(

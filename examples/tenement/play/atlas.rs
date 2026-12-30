@@ -16,7 +16,7 @@ fn cell(text: &mut String, kind: &str, p: Pos, floor: Option<i32>) -> Result<()>
         return Ok(());
     }
     let (sx, sy) = if floor.is_some() {
-        Pos(p.0 + 18, p.1 + 4, 0)
+        Pos(p.0 + 23, p.1 + 7, 0)
     } else {
         Pos(p.0 + 8, p.1 + 4, p.2)
     }
@@ -94,7 +94,7 @@ pub(crate) fn deck(id: usize, z: i32, out: &mut impl Write) -> Result<()> {
     render(
         &b,
         Some(z),
-        (&b.map.slice(Pos(-18, -4, z))?, (3040, 1800)),
+        (&b.map.slice(Pos(-23, -7, z))?, (3264, 2400)),
         out,
     )
 }
@@ -121,6 +121,7 @@ fn render(
 #[cfg(test)]
 mod tests {
     //! Verify that the board and the full canvas agree, including enlarged wings.
+    use image::GenericImageView;
     use proptest::prelude::*;
     use rstest::rstest;
 
@@ -288,7 +289,7 @@ mod tests {
         let image = image::load_from_memory(&bytes[separator + 2..])?;
         assert_eq!(
             (image.width(), image.height()),
-            (3040, 1800),
+            (3264, 2400),
             "full floor canvas for {z}"
         );
         let floor = z.to_string();
@@ -306,11 +307,49 @@ mod tests {
             .iter()
             .find(|p| p.2 == z)
             .ok_or("missing floor")?;
-        let (sx, sy) = Pos(p.0 + 18, p.1 + 4, 0).screen(0);
+        let (sx, sy) = Pos(p.0 + 23, p.1 + 7, 0).screen(0);
         assert!(
             manifest.contains(&format!("floor {} {} {z} {sx} {sy}", p.0, p.1)),
             "translated floor pin must match the rendered camera on floor {z}"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn roof_export_keeps_pins_on_the_rendered_deck() -> crate::Result<()> {
+        let mut data = Vec::new();
+        super::deck(1, 2, &mut data)?;
+        let separator = data
+            .windows(2)
+            .position(|pair| pair == b"\n\n")
+            .ok_or("missing atlas manifest separator")?;
+        let manifest = std::str::from_utf8(&data[..separator])?;
+        let image = image::load_from_memory(&data[separator + 2..])?;
+        assert_eq!(image.dimensions(), (3264, 2400), "export the whole roof");
+        let mut tiles = 0;
+        for line in manifest.lines().filter(|line| line.starts_with("floor ")) {
+            let values = line
+                .split_whitespace()
+                .skip(1)
+                .map(str::parse::<i32>)
+                .collect::<Result<Vec<_>, _>>()?;
+            let &[_, _, z, x, y] = values.as_slice() else {
+                return Err("invalid floor pin".into());
+            };
+            assert_eq!(z, 2, "roof export must contain only roof floor pins");
+            assert!(
+                (56..3208).contains(&x) && (28..2372).contains(&y),
+                "roof pin must fit the image at ({x},{y})"
+            );
+            let ink = image.get_pixel(u32::try_from(x)?, u32::try_from(y)?);
+            assert_ne!(
+                ink.0[..3],
+                [12, 13, 20],
+                "roof pin must meet a painted tile"
+            );
+            tiles += 1;
+        }
+        assert!(tiles > 100, "roof export must retain its walkable floor");
         Ok(())
     }
 }

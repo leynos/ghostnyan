@@ -257,7 +257,7 @@ def city(game, out, mission):
         if not cells or any(c[3] != level for c in cells):
             raise ValueError(f"Invalid section {mission}/{level}")
         key = f"{mission:02}-{level}"
-        width = 2128
+        width = 2176
         height = round(im.height * width / im.width)
         im.resize((width, height), Image.Resampling.LANCZOS).save(
             out / f"{key}-iso.webp", quality=83, method=4

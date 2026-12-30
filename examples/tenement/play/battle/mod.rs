@@ -72,7 +72,8 @@ impl Battle {
     /// Select a relation evaluator before deployment builds its first facts.
     fn with_tactics(map: District, tactics: tactics::Tactics) -> Result<Self> {
         let mut world = World::new();
-        let ids = CREW
+        let ids = map
+            .crew
             .into_iter()
             .chain(map.hostiles())
             .enumerate()

@@ -53,12 +53,20 @@ documentation set.
   stream operations and the [audit plan](execplans/audit-pr8.md).
 - [Defender decisions](adrs/adr-0002-defender-decisions.md) records the
   observer, planner and audit boundaries.
+- [Vertical stages](execplans/vertical-stages.md) records the three-storey
+  prototype.
+- [District geometry, motion and balance](execplans/landmarks.md) covers the
+  expanded campaign.
+- [District sections](adrs/adr-0003-district-sections.md) explains the shared
+  source for collision and scenery.
 - [Playable prototype ExecPlan](execplans/tactics.md).
 
 ## Scene artwork
 
 - [Production workshops](production/README.md) cover sprites, animation,
   materials, staging and video.
+- [Landmark workshop](production/landmarks.md) explains large set pieces,
+  registration and visual checks across the expanded districts.
 - [Game system design](design-doc.md) describes the proposed tactical rules.
 - [Campaign guide](Ghost-Nyan-Campaign-Guide.md) contains 29 mission briefs.
 - [Location guide](location-guide.md) matches studies to missions and maps.
