@@ -121,7 +121,7 @@ compact and omits build output such as `target/`.
 - `src/main.rs` starts the illustrated campaign.
 - `src/profile/policy.rs` owns settings and progress rules;
   `src/profile/storage.rs` owns versioned files and directory access.
-- `src/window.rs` presents both callers in the same pixels window.
+- `src/window/mod.rs` presents both callers in the same pixels window.
 - `examples/tenement/` holds the workshop entrypoint and commands, embedded
   art, authored maps, simulation, rendering and behavioural tests.
 - `examples/tenement/play/campaign/` handles menus, briefings and results.

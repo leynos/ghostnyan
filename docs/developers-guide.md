@@ -315,10 +315,10 @@ and its PNG decoder `fdeflate` at level 3. These settings keep the CPU-painted
 window responsive under `cargo run`. The existing debug information,
 incremental compilation, linker and gate flags still apply.
 
-- `src/window.rs` owns the `winit` event loop and `pixels` surface. Translate
-  window positions to canvas pixels here. Both callers pass the same point to
-  the tactical picker. Ignore clicks in the letterbox. Release a drag even if
-  the pointer leaves the map or the window loses focus.
+- `src/window/mod.rs` owns the `winit` event loop and `pixels` surface.
+  Translate window positions to canvas pixels here. Both callers pass the same
+  point to the tactical picker. Ignore clicks in the letterbox. Release a drag
+  even if the pointer leaves the map or the window loses focus.
 - `play/campaign` owns page transitions, input and menu layout. Use the same
   action and bounds for each printed row and its hit test. Keep one deployed
   `Game` through the pause menu. A briefing uses a still from that game's
@@ -419,6 +419,25 @@ desktop session. The driver waits for gold ink on the warning, title,
 deployment button, tactical header and turn controls. If those move, check the
 captured page before adjusting the probe. Ordinary Rust tests need none of the
 display tools.
+
+Both sessions use private X11 and click the campaign and deployment buttons.
+The first supplies a WSL distribution name. Separate selector tests use a
+temporary symlink and a distinct same-named socket to exercise compositor
+identity without contacting Weston.
+
+The [display investigation](debugging/debugging-plan-2026-12-28-deployment.md)
+explains the failure. The Linux window adapter supplies the display test with a
+reader from `mockable::DefaultEnv`. The window selects X11 when it sees
+`WSL_DISTRO_NAME` or `WSL_INTEROP`, a non-empty `DISPLAY` and the standard
+socket resolved from `WAYLAND_DISPLAY` under `XDG_RUNTIME_DIR`. It compares the
+canonical socket path with WSLg's standard socket, so a symlink to WSLg selects
+X11 while a different compositor using the same name remains on Wayland. Socket
+identity needs ambient canonicalization because the symlink may leave its
+runtime directory. An inherited `WAYLAND_SOCKET` keeps winit's normal
+selection. Setting `GHOSTNYAN_NATIVE_WAYLAND=1` also leaves selection to winit.
+The private window test clears this override before launching.
+[Issue 28](https://github.com/leynos/ghostnyan/issues/28) tracks the conditions
+for retiring this preference.
 
 The [window orders](../tests/campaign.orders) express two winning routes from
 the Rush policy as native 1440 × 980 clicks. The first run turns off flashes,
