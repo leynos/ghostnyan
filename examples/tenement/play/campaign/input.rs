@@ -46,14 +46,14 @@ impl Campaign {
             _ => (),
         }
         match key {
-            Key::Named(NamedKey::ArrowUp) => self.move_by(-1),
-            Key::Named(NamedKey::ArrowDown) => self.move_by(1),
+            Key::Named(NamedKey::ArrowUp) => self.move_by(-1)?,
+            Key::Named(NamedKey::ArrowDown) => self.move_by(1)?,
             Key::Named(NamedKey::ArrowLeft) => self.horizontal(false)?,
             Key::Named(NamedKey::ArrowRight) => self.horizontal(true)?,
-            Key::Named(NamedKey::PageUp) => self.page(false),
-            Key::Named(NamedKey::PageDown) => self.page(true),
-            Key::Named(NamedKey::Home) => self.focus = 0,
-            Key::Named(NamedKey::End) => self.focus = self.count().saturating_sub(1),
+            Key::Named(NamedKey::PageUp) => self.page(false)?,
+            Key::Named(NamedKey::PageDown) => self.page(true)?,
+            Key::Named(NamedKey::Home) => self.select(0)?,
+            Key::Named(NamedKey::End) => self.select(self.count().saturating_sub(1))?,
             Key::Named(NamedKey::Space) if self.screen.guide().is_some() => self.sample()?,
             Key::Named(NamedKey::Enter | NamedKey::Space) => return self.choose(),
             Key::Named(NamedKey::Escape) => return Ok(self.back()),
@@ -123,24 +123,26 @@ impl Campaign {
         }
     }
 
-    fn move_by(&mut self, delta: isize) {
+    fn move_by(&mut self, delta: isize) -> Result<()> {
         let len = self.count();
         if len == 0 {
-            return;
+            return Ok(());
         }
-        self.focus = if delta < 0 && self.focus == 0 {
+        let focus = if delta < 0 && self.focus == 0 {
             len - 1
         } else {
             self.focus.saturating_add_signed(delta).rem_euclid(len)
         };
+        self.select(focus)
     }
 
-    fn page(&mut self, down: bool) {
+    fn page(&mut self, down: bool) -> Result<()> {
         if self.screen.indexed()
             && let Some(row) = adjacent(self.focus, down, self.count())
         {
-            self.focus = row;
+            self.select(row)?;
         }
+        Ok(())
     }
 
     fn horizontal(&mut self, right: bool) -> Result<()> {
@@ -149,7 +151,7 @@ impl Campaign {
         {
             return self.configure(action.change(self.profile.options, Some(right)));
         }
-        self.page(right);
+        self.page(right)?;
         Ok(())
     }
 
@@ -171,7 +173,7 @@ impl Campaign {
     /// Preserve the original map picture across a visit to the cast list.
     fn cast(&mut self) -> Result<()> {
         if let Screen::Sortie(game, Field::Briefing(image)) = &mut self.screen {
-            let group = Guide::open(Some(game.battle.map.id))?;
+            let group = Guide::open(Some(game.battle.map.id), self.profile.options.reduced)?;
             let photo = std::mem::take(image);
             self.panel(Field::Guide(group, photo), 0);
         }
@@ -225,7 +227,10 @@ impl Campaign {
             }
             Action::Start => self.brief(self.profile.progress.next().unwrap_or(1))?,
             Action::Archive => self.archive(),
-            Action::Index => self.enter(Screen::Guide(Guide::open(None)?), 0),
+            Action::Index => {
+                let guide = Guide::open(None, self.profile.options.reduced)?;
+                self.enter(Screen::Guide(guide), 0);
+            }
             Action::Cast => self.cast()?,
             Action::Options => self.options(),
             Action::Voice
@@ -296,24 +301,26 @@ impl Campaign {
     }
 
     /// Hover on a row uses the same bounds as a click, including after resizing.
-    pub(crate) fn pointer(&mut self, point: Option<(i32, i32)>) {
+    pub(crate) fn pointer(&mut self, point: Option<(i32, i32)>) -> Result<()> {
         if let Screen::Sortie(game, Field::Live) = &mut self.screen {
             game.point(point);
         } else if let Some(Hit::Row(i)) = point.and_then(|p| self.hit(p)) {
-            self.focus = i;
+            self.select(i)?;
         }
+        Ok(())
     }
 
     /// Scroll one mission at a time, e.g. through the six visible archive rows.
-    pub(crate) fn scroll(&mut self, down: bool) {
+    pub(crate) fn scroll(&mut self, down: bool) -> Result<()> {
         if self.screen.indexed() {
-            self.move_by(if down { 1 } else { -1 });
+            self.move_by(if down { 1 } else { -1 })?;
         }
+        Ok(())
     }
 
     /// A click outside a control never activates the previously highlighted row.
     pub(crate) fn click(&mut self, point: (i32, i32)) -> Result<bool> {
-        self.pointer(Some(point));
+        self.pointer(Some(point))?;
         if let Screen::Sortie(game, Field::Live) = &mut self.screen {
             game.click()?;
             self.after_order();
@@ -321,8 +328,8 @@ impl Campaign {
         }
         match self.hit(point) {
             Some(Hit::Row(_)) => return self.choose(),
-            Some(Hit::Earlier) => self.page(false),
-            Some(Hit::Later) => self.page(true),
+            Some(Hit::Earlier) => self.page(false)?,
+            Some(Hit::Later) => self.page(true)?,
             Some(Hit::Sample) => self.sample()?,
             Some(Hit::Back) => return Ok(self.back()),
             None => (),

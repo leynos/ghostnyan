@@ -136,6 +136,7 @@ fn archive_cannot_skip_missions(home: TempDir) {
 
 mod effects;
 mod guide;
+mod guide_property;
 mod journey;
 mod menus;
 mod repaint;

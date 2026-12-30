@@ -38,10 +38,10 @@ impl Presentation {
     }
 
     /// Read vertical wheel travel once, ignoring sideways trackpad gestures.
-    pub(super) fn wheel(&mut self, delta: &MouseScrollDelta) {
+    pub(super) fn wheel(&mut self, delta: &MouseScrollDelta) -> Result<()> {
         if let Some(game) = self.battlefield() {
             game.wheel(delta);
-            return;
+            return Ok(());
         }
         let vertical = match delta {
             MouseScrollDelta::LineDelta(_, v) => v.partial_cmp(&0.0),
@@ -50,24 +50,26 @@ impl Presentation {
         if let Self::Campaign(app) = self
             && let Some(direction) = vertical.filter(|order| !order.is_eq())
         {
-            app.scroll(direction.is_lt());
+            app.scroll(direction.is_lt())?;
         }
+        Ok(())
     }
 
     /// A cancelled touchpad gesture cannot leak into another screen.
-    pub(super) fn scroll(&mut self, delta: &MouseScrollDelta, phase: TouchPhase) {
+    pub(super) fn scroll(&mut self, delta: &MouseScrollDelta, phase: TouchPhase) -> Result<()> {
         if phase == TouchPhase::Started
             && let Some(game) = self.battlefield()
         {
             game.reset_wheel();
         }
         if phase != TouchPhase::Cancelled {
-            self.wheel(delta);
+            self.wheel(delta)?;
         }
         if matches!(phase, TouchPhase::Ended | TouchPhase::Cancelled)
             && let Some(game) = self.battlefield()
         {
             game.reset_wheel();
         }
+        Ok(())
     }
 }

@@ -343,3 +343,30 @@ fn a_blocked_offer_can_be_inspected_but_never_confirmed(mut field: Game) {
     field.key(&Key::Named(NamedKey::Escape)).expect("cancel");
     assert!(!field.capturing(), "cancel returns control to the map");
 }
+
+#[rstest]
+fn manual_close_reverses_the_leaf_and_latches_once(mut field: Game) {
+    on_street(&mut field);
+    commit_local(&mut field);
+    field.feedback.reduced = false;
+    commit_local(&mut field);
+    let latches = field
+        .playback
+        .pending_cues()
+        .filter(|c| *c == "close")
+        .count();
+    assert_eq!(latches, 1, "manual close should latch once");
+    let mut phases = Vec::new();
+    for tick in 1..=16 {
+        field.prepare_frame(tick).expect("advance close");
+        if let Some((_, phase)) = field.playback.current.and_then(|f| f.opening) {
+            phases.push(phase);
+        }
+    }
+    phases.dedup();
+    assert_eq!(
+        phases,
+        [8, 7, 6, 5, 4, 3, 2, 1, 0],
+        "close moves from open to shut"
+    );
+}

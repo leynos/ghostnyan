@@ -64,17 +64,23 @@ fn wheel_reverses_the_weapon_cycle() {
         original != next,
         "the weapon panel must show the next output"
     );
-    mouse.wheel(&MouseScrollDelta::LineDelta(0.0, -1.0));
+    mouse
+        .wheel(&MouseScrollDelta::LineDelta(0.0, -1.0))
+        .expect("wheel down");
     assert!(
         strip(&mut mouse, at) == next,
         "wheel down should advance like P"
     );
-    mouse.wheel(&MouseScrollDelta::LineDelta(1.0, 0.0));
+    mouse
+        .wheel(&MouseScrollDelta::LineDelta(1.0, 0.0))
+        .expect("horizontal wheel");
     assert!(
         strip(&mut mouse, at) == next,
         "horizontal travel is ignored"
     );
-    mouse.wheel(&MouseScrollDelta::LineDelta(0.0, 1.0));
+    mouse
+        .wheel(&MouseScrollDelta::LineDelta(0.0, 1.0))
+        .expect("wheel up");
     assert!(
         strip(&mut mouse, at) == original,
         "wheel up must undo one detent"
@@ -90,19 +96,25 @@ fn two_partial_gestures_do_not_combine(#[case] phase: TouchPhase) {
     let at = (452, 842);
     let original = strip(&mut mouse, at);
     let half = MouseScrollDelta::LineDelta(0.0, -0.5);
-    mouse.scroll(&half, TouchPhase::Started);
+    mouse
+        .scroll(&half, TouchPhase::Started)
+        .expect("start gesture");
     let y = if phase == TouchPhase::Cancelled {
         -1.0
     } else {
         0.0
     };
-    mouse.scroll(&MouseScrollDelta::LineDelta(0.0, y), phase);
-    mouse.scroll(&half, TouchPhase::Moved);
+    mouse
+        .scroll(&MouseScrollDelta::LineDelta(0.0, y), phase)
+        .expect("finish gesture");
+    mouse.scroll(&half, TouchPhase::Moved).expect("move wheel");
     assert!(
         strip(&mut mouse, at) == original,
         "{phase:?} ends partial travel"
     );
-    mouse.scroll(&half, TouchPhase::Moved);
+    mouse
+        .scroll(&half, TouchPhase::Moved)
+        .expect("move wheel again");
     assert!(
         strip(&mut mouse, at) != original,
         "the new gesture still scrolls"

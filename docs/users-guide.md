@@ -37,16 +37,20 @@ last entries. The yellow card shows a close-up. The diamonds beside it show the
 [field size](production/field-cast.md)
 next to a person.
 
-Click **Watch** or press **Space**. The figure on the diamonds moves and the
-gold label names the action. Try entry 19 to see Longshore Lou hoist a small
-freight box. All four wheel sets stay on the twelve marked squares. In
-*Household Effects*, plan a route around that whole base. The gap under the
-load is too low to walk through.
+The figure on the diamonds starts moving when the guide opens. The gold label
+names the action. Click **Stop** to compare still figures or **Watch** to
+resume. **Space** toggles between the two. The choice holds across entries and
+pages until the guide closes. **Mission Cast** works the same way.
 
+With **Reduced motion** on, each entry opens on a still figure. Use **Next
+pose** or **Space** to step through twelve poses. One more press restores the
+card.
+
+Try entry 19 to see Longshore Lou hoist a small freight box. All four wheel
+sets stay on the twelve marked squares. In *Household Effects*, plan a route
+around that whole base. The gap under the load is too low to walk through.
 Entry 22 shows Regular sling a shield on a ladder. In entry 40, Bandstand turns
-its dish. **Stop**, **Space** or a change of entry ends the preview. With
-**Reduced motion** on, use **Next pose** or **Space** to step through twelve
-stills. One more press restores the card.
+its dish.
 
 Choose **Mission Cast** on a briefing to see just that operation's entries. In
 *No Hot Water*, look for Desmond's cactus and Carmen's biscuit tin. **Back** or

@@ -1,14 +1,16 @@
 # Animate the field cast
 
-Open **Field Guide** in `cargo run --locked --release`. Choose **22 Regular**
-and press **Space**. Follow the red triangle on the shield. On a ladder the
-shield rides on the harness, leaving both hands free. After the descent the
-shield is back on the forearm. Compare that with **40 Bandstand**. The dish
-turns but all four feet stay planted.
+Open **Field Guide** in `cargo run --locked --release`. Playback starts
+automatically. Choose **22 Regular** and follow the red triangle on the shield.
+On a ladder the shield rides on the harness, leaving both hands free. After the
+descent the shield is back on the forearm. Compare that with **40 Bandstand**.
+The dish turns but all four feet stay planted.
 
 [Watch Regular, Bandstand and Mrs Ortiz side by side](field-motion.gif) in a
-silent loop captured from the running guide. For stills, switch on **Reduced
-motion** in **Options** and use **Next pose**.
+silent loop captured from the running guide. Press **Space** to stop or restart
+playback. Changing entries discards the previous figure's decoded page and
+keeps the playback choice for this visit. For individual poses, switch on
+**Reduced motion** in **Options** and use **Next pose**.
 
 ## Rebuild without a generation service
 

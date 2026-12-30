@@ -33,12 +33,13 @@ pub(crate) enum Presentation {
 
 impl Presentation {
     /// Convert surface coordinates once, accounting for letterboxing at any aspect.
-    fn point(&mut self, point: Option<(i32, i32)>) {
+    fn point(&mut self, point: Option<(i32, i32)>) -> Result<()> {
         match self {
-            Self::Campaign(c) => c.pointer(point),
+            Self::Campaign(c) => c.pointer(point)?,
             Self::Game(g) => g.point(point),
             _ => (),
         }
+        Ok(())
     }
 
     fn click(&mut self, point: (i32, i32), paused: &mut bool) -> Result<bool> {
@@ -180,7 +181,7 @@ impl Viewer {
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
                 pixels.resize_surface(size.width, size.height)?;
                 self.pointer = None;
-                self.scene.point(None);
+                self.scene.point(None)?;
                 window.request_redraw();
             }
             WindowEvent::RedrawRequested => {
@@ -194,18 +195,18 @@ impl Viewer {
                     .window_pos_to_pixel(position.cast::<f32>().into())
                     .ok()
                     .and_then(|(x, y)| Some((i32::try_from(x).ok()?, i32::try_from(y).ok()?)));
-                self.scene.point(self.pointer);
+                self.scene.point(self.pointer)?;
                 window.request_redraw();
             }
             WindowEvent::CursorLeft { .. }
             | WindowEvent::Focused(false)
             | WindowEvent::Resized(_) => {
                 self.pointer = None;
-                self.scene.point(None);
+                self.scene.point(None)?;
                 window.request_redraw();
             }
             WindowEvent::MouseWheel { delta, phase, .. } => {
-                self.scene.scroll(delta, *phase);
+                self.scene.scroll(delta, *phase)?;
                 window.request_redraw();
             }
             _ => match Self::control(&mut self.scene, self.pointer, &mut self.paused, event)? {

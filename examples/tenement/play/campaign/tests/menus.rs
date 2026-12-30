@@ -146,7 +146,7 @@ fn page_arrows_obey_their_printed_limits(home: TempDir) {
         app.focus, 1,
         "inactive previous arrow cannot move within the first page"
     );
-    app.scroll(true);
+    app.scroll(true).expect("browse menu");
     assert_eq!(app.focus, 2, "wheel selects the next row");
     click(&mut app, (698, 854));
     assert_eq!(app.focus, 2 + ROWS, "click advances one page");
