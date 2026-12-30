@@ -1,4 +1,4 @@
-.PHONY: help all clean test test-ui test-ui-warmup build release coverage lint lint-actions lint-shell lint-yaml fmt check-fmt markdownlint spelling test-workflow-contracts nixie audit rust-audit install-build-tools check-build-tools check-rust-toolchain check-coverage-tools
+.PHONY: help all clean test test-preview test-ui test-ui-warmup build release coverage lint lint-actions lint-shell lint-yaml fmt check-fmt markdownlint spelling test-workflow-contracts nixie audit rust-audit install-build-tools check-build-tools check-rust-toolchain check-coverage-tools
 
 SHELL := bash
 
@@ -116,6 +116,10 @@ test: export RUSTFLAGS := $(DEV_RUST_FLAGS)
 test: ## Run tests with warnings treated as errors
 	PATH="$(BUILD_TOOLS_PATH)" $(CARGO) $(TEST_CMD) $(TEST_FLAGS) $(TEST_UI_EXCLUDE) $(BUILD_JOBS)
 	PATH="$(BUILD_TOOLS_PATH)" RUSTDOCFLAGS="$(RUSTDOC_FLAGS)" $(CARGO) test --doc --workspace --all-features
+	+$(MAKE) test-preview
+
+test-preview: ## Check the concept and gameplay reel compositors
+	PYTHONDONTWRITEBYTECODE=1 $(UV) run --script tools/preview/test_film.py
 
 # Compile-time contract tests build nested Cargo projects, so the lane runs
 # them on their own instead of inside the instrumented coverage build. It is

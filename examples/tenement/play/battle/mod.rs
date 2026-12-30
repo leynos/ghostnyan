@@ -21,8 +21,9 @@ mod record;
 mod tactics;
 mod team;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility};
+use record::Command;
 pub(in crate::play) use record::{CapBlock, PolicyIdentity, Terminal};
-use record::{Command, Tape};
+pub(super) use record::{Decision, Tape};
 
 #[derive(Component)]
 struct Actor(Unit);
@@ -238,7 +239,7 @@ impl Battle {
                     self.noise(actor.pos);
                 }
                 if weapon == Weapon::Baton {
-                    self.emit(Notice::Strike);
+                    self.baton_feedback();
                 }
                 self.edit(i, |u| {
                     u.ap -= cost;
@@ -258,6 +259,17 @@ impl Battle {
             self.selected = i;
         }
     }
+    /// Preserve a package drop while distinguishing a missed swing from a hit.
+    fn baton_feedback(&mut self) {
+        if let Notice::Fire { damage, .. } = self.notice {
+            self.emit(if damage > 0 {
+                Notice::Strike
+            } else {
+                Notice::Swing
+            });
+        }
+    }
+
     fn arrive(&mut self, p: Pos) {
         let i = self.selected;
         if self.rescues.remove(&p) {

@@ -594,13 +594,15 @@ budget. Ending a turn needs space for the end command and all three defender
 orders. A capped run stays in the results with its own terminal reason. The
 review command prints the policy, decision cap and recorded terminal reason for
 non-default policy or cap inputs. For a defender order it also prints the
-selected search result and work counters. The `routes` counter counts defender
-route attempts in those searches. It does not count the squad policy's travel
-to objectives or mouse hover previews. The audit CSV appends a `match_routes`
-column that includes squad travel, previews made by the squad policy, defender
-routing and failed requests. For example, a squad that reaches the exit before
-any defender moves can have positive `match_routes` and zero `routes`. Read
-columns by name if importing an earlier CSV.
+selected search result and work counters. A decision's `routes` counts defender
+route attempts during that search. The match total in `Work.routes` also
+includes defender routes requested while refreshing the available orders after
+a state change. Both exclude squad travel and mouse hover previews. The audit
+CSV appends a `match_routes` column that includes squad travel, previews made
+by the squad policy, defender routing and failed requests. For example, a squad
+that reaches the exit before any defender moves can have positive
+`match_routes` and zero `routes`. Read columns by name if importing an earlier
+CSV.
 
 The audit prints comma-separated rows for 29 locations and seeds zero to two.
 Each case runs once immediately and once after holding for six rounds. Try a
@@ -609,3 +611,17 @@ each search. Compare the same location and seed across runs. A proven prune
 cannot change the winning value. A budget cut can. Regret adds up the missed
 utility across the searches in that match. A zero value still allows a
 different tied choice when the budget runs out.
+
+### Read the movement and attack overlays
+
+Gold light follows an affordable route. The solid white edge and centre square
+identify the destination. The moving rim is decorative. Red brackets frame a
+visible target and tighten on confirmation preview. A white impact mark means
+damage. Press **F** to alternate full and reduced motion. Reduced motion skips
+travel, edge jitter and moving highlights while preserving the preview and
+impact fade. Changing **F** during a hit leaves its fade visible. Press **M**
+independently to mute audio.
+
+Run `cargo run --locked --example tenement -- trace` for a privileged self-play
+log of No Hot Water, seed two. The last loader turn shows a remembered contact
+from round two.

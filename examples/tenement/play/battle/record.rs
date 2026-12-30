@@ -14,8 +14,9 @@ use super::{
     Weapon,
 };
 
+/// Recorded domain command, retained for typed replay inspection.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Command {
+pub(in crate::play) enum Command {
     Target(usize, Pos, Aim, Weapon),
     Use(usize, Utility),
     End(usize),
@@ -97,6 +98,18 @@ pub(in crate::play) struct Evaluation {
     pub total: i32,
     pub regret: i32,
     pub work: super::planner::Work,
+}
+
+/// Borrowed facts for one verified command, without presentation formatting.
+pub(in crate::play) struct Decision<'a> {
+    /// Exact command replayed at this point in the recording.
+    pub command: Command,
+    /// Defending actor's position after its command, when applicable.
+    pub defender_position: Option<Pos>,
+    /// Pre-order contact available to the defending actor.
+    pub evidence: Option<super::intel::Contact>,
+    /// Ordered effects emitted by this command.
+    pub events: &'a [Notice],
 }
 
 impl Battle {
@@ -286,6 +299,33 @@ impl Tape {
             }
         }
         Ok(battle)
+    }
+
+    /// Borrow one-based command facts for a presenter or debugging adapter.
+    /// For example, `decision(1)` describes the first command, while zero
+    /// returns an error because it names deployment rather than a command.
+    pub fn decision(&self, n: usize) -> Result<Decision<'_>> {
+        let index = n.checked_sub(1).ok_or("deployment has no order")?;
+        let frame = self.frames.get(index).ok_or("missing frame")?;
+        let defender = if let Command::Defender(slot, _) = frame.command {
+            Some(slot)
+        } else {
+            None
+        };
+        let evidence = defender.and_then(|slot| {
+            index
+                .checked_sub(1)
+                .and_then(|k| self.frames.get(k))
+                .and_then(|prev| prev.contacts.get(slot))
+                .copied()
+                .flatten()
+        });
+        Ok(Decision {
+            command: frame.command,
+            defender_position: defender.and_then(|slot| frame.units.get(slot)?.map(|u| u.pos)),
+            evidence,
+            events: &frame.events,
+        })
     }
 }
 

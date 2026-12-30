@@ -655,3 +655,48 @@ retains the next defender slot, so a player command cannot interrupt a hostile
 phase. A changed frame also fails replay even when the recording has the
 expected number of commands. Keep recordings local to this build and never
 accept a tape as an unvalidated external save format.
+
+### Rebuild the presentation reels
+
+From the repository root, set `out` to an existing scratch task and run
+`bash tools/preview/render.sh "$out"` for the concept trailer. Then run
+`bash tools/preview/reels.sh "$out"` for the stage and inference films. Both
+scripts use the bundled soundtrack, effects and voice takes. They require uv,
+Python, FFmpeg and the example's build prerequisites. The second uses Cargo's
+development dependencies with optimization level two on the example itself,
+retaining the checkout's compiler and linker settings.
+
+`tools/preview/stage.inputs` is the authored stage script. Each line starts
+with a duration in 80 ms game ticks, followed by inputs applied before those
+frames. Inputs are a tile as `x,y,z`, `click`, `ok` for confirmation, `end` for
+phase end, `off` for clearing hover, or the same single-character key used in
+the game. The exporter checks extraction through replay and produces 625 RGBA
+game frames. `tools/preview/stage.srt` supplies the stage subtitles.
+
+The inference exporter plays verified command prefixes and formats its
+read-only, typed decision facts in the capture adapter. Its diagnostics must
+match `tools/preview/inference.trace`, which is the reviewed caption source;
+`tools/preview/inference.srt` supplies the resulting subtitles. The compositor
+illustrates the loader's hidden step as a labelled observer view. Compare
+changed diagnostics with the captions before updating the trace file. The
+exporter rejects drift.
+
+`Tape::decision` is an internal read model for the capture adapter and
+developer inspection. It exposes replayed commands, preceding contact facts,
+effects and defender positions. The battle owns those facts; callers format the
+trace, choose a camera and write output outside the domain. Do not persist this
+borrowed view as a recording format.
+
+Run `make test-preview` to check the concept trailer and both gameplay reel
+compositors. The stage compositor repeats each of 625 game frames twice, while
+the inference compositor repeats 360 frames three times. Both reject short or
+surplus game input. For a release candidate, run
+`python3 tools/preview/verify_reels.py "$out"` with an existing scratch task.
+It renders into an isolated child directory, then uses `ffprobe` to check both
+MP4 files for complete video, audio and subtitle streams at 56 and 43.2 seconds
+respectively. The output remains in scratch for visual review.
+
+The HUD owns transient feedback. Only the existing animation tick advances
+travel and cursor interpolation. Immediate redraws preserve the current sample.
+An accepted order discards unfinished effects and leaves committed state
+untouched. Changing a presentation option does not erase an active impact.

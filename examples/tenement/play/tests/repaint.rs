@@ -40,3 +40,25 @@ fn repaint_reuses_the_current_sample() -> TestResult<()> {
     );
     Ok(())
 }
+
+#[test]
+fn command_between_ticks_starts_at_departure() -> TestResult<()> {
+    let mut game = Game::start(1, 0, false)?;
+    game.prepare_frame(12)?;
+    game.hover = Some(Pos(-3, 4, 0));
+    game.click()?;
+    game.click()?;
+    for (tick, expected) in [
+        (12, Some((56, 28, 56))),
+        (13, Some((56, 28, 56))),
+        (14, Some((28, 14, 28))),
+        (15, None),
+    ] {
+        game.prepare_frame(tick)?;
+        assert_eq!(
+            game.moving, expected,
+            "no jump to the destination at tick {tick}"
+        );
+    }
+    Ok(())
+}
