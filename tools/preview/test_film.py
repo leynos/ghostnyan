@@ -28,6 +28,18 @@ class PreviewTests(unittest.TestCase):
         titles = set()
         for index in range(6):
             card = film.shot(blank, index, 1)
+            number = names[index]
+            expected = Image.new("RGB", film.SIZE, film.INK)
+            title = f"OPERATION  /  {number}"
+            film.label(
+                expected, (75, 277), title, film.TypeStyle(25, film.GOLD, mono=True)
+            )
+            digits = (75, 277, 335, 306)
+            self.assertEqual(
+                card.crop(digits).tobytes(),
+                expected.crop(digits).tobytes(),
+                f"render the correct chapter number for {number}",
+            )
             titles.add(card.crop((0, 211, 960, 598)).tobytes())
             start = film.shot(blank, index, 2).crop((0, 685, 1440, 800))
             end = film.shot(blank, index, 7).crop((0, 685, 1440, 800))
@@ -42,7 +54,10 @@ class PreviewTests(unittest.TestCase):
             return round(x), round(y)
 
         start = film.advance(im, identity, 1.55)
-        end = film.advance(im, identity, 3.2)
+        turned = Image.new("RGB", film.SIZE)
+        end = film.advance(turned, identity, 3.2)
+        self.assertEqual(im.getbbox(), (299, 392, 388, 519), "scout starts on deck")
+        self.assertEqual(turned.getbbox(), (468, 308, 557, 435), "scout reaches cover")
         self.assertEqual((end[0] - start[0], end[1] - start[1]), (3 * 56, -3 * 28))
         remaining = 100 - 3 * 4 - 2
         self.assertIn(f"= {remaining} AP", film.raid(im, identity, 2)[1])

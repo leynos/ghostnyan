@@ -63,31 +63,18 @@ impl Aim {
 }
 
 impl Battle {
-    pub(super) fn attack_preview(&self, actor: Unit, target: usize, mut enemy: Unit) -> Order {
+    pub(super) fn attack_preview(&self, actor: Unit, target: usize, enemy: Unit) -> Order {
         let (cost, bonus) = match self.aim {
             Aim::Snap => (20, 0),
             Aim::Aimed => (30, 15),
             _ => (40, 0),
         };
         let (_, heat) = self.output.power();
-        if heat > 0 && (actor.locked || actor.heat + heat > 100) {
-            return Order::Denied("Thermal limit / P for pistol");
-        }
-        let contact = self.output == Weapon::Baton;
-        if !contact && actor.rounds == 0 {
-            return Order::Denied("Reload first");
-        }
-        if *self.aim.pool(&mut enemy) == 0 {
-            return Order::Denied("Already disabled");
-        }
-        if actor.ap - actor.reserve < cost {
-            return Order::Denied("Insufficient AP");
-        }
-        if contact && (actor.pos.planar(enemy.pos) != 1 || actor.pos.2 != enemy.pos.2) {
-            return Order::Denied("Baton requires adjacent target");
-        }
-        if !contact && !self.sees(actor.pos, enemy.pos) {
-            return Order::Denied("No clear line of fire");
+        let denial = self
+            .equipment_denial(actor, enemy, cost)
+            .or_else(|| self.geometry_denial(actor, enemy));
+        if let Some(reason) = denial {
+            return Order::Denied(reason);
         }
         let chance = 70 + bonus - if heat > 0 && actor.heat >= 80 { 10 } else { 0 };
         Order::Shoot {
@@ -95,6 +82,42 @@ impl Battle {
             cost,
             chance,
         }
+    }
+
+    /// Check the rig, ammunition, component and available AP before geometry.
+    fn equipment_denial(&self, actor: Unit, mut enemy: Unit, cost: i32) -> Option<&'static str> {
+        if self.thermal_limit(actor) {
+            return Some("Thermal limit / P for pistol");
+        }
+        if self.output != Weapon::Baton && actor.rounds == 0 {
+            return Some("Reload first");
+        }
+        if *self.aim.pool(&mut enemy) == 0 {
+            return Some("Already disabled");
+        }
+        if actor.ap - actor.reserve < cost {
+            return Some("Insufficient AP");
+        }
+        None
+    }
+
+    /// A powered shot cannot start above the shared rig's heat ceiling.
+    const fn thermal_limit(&self, actor: Unit) -> bool {
+        let heat = self.output.power().1;
+        heat > 0 && (actor.locked || actor.heat + heat > 100)
+    }
+
+    /// Check the attack family's reach and line of sight.
+    fn geometry_denial(&self, actor: Unit, enemy: Unit) -> Option<&'static str> {
+        let contact = self.output == Weapon::Baton;
+        let is_adjacent = actor.pos.planar(enemy.pos) == 1 && actor.pos.2 == enemy.pos.2;
+        if contact && !is_adjacent {
+            return Some("Baton requires adjacent target");
+        }
+        if !contact && !self.sees(actor.pos, enemy.pos) {
+            return Some("No clear line of fire");
+        }
+        None
     }
 
     /// Forecast the damage of a hit using the circuit's armour function.

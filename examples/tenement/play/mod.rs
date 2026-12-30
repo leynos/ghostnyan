@@ -103,33 +103,39 @@ impl Game {
                     self.execute(p)?;
                 }
             }
-            Key::Character(c) => match c.to_lowercase().as_str() {
-                "r" => self.restart(id, seed)?,
-                "n" => self.restart(id, seed.wrapping_add(1))?,
-                "m" => {
-                    if let Some(a) = &mut self.audio {
-                        a.toggle();
-                    }
-                }
-                "q" => self.camera(self.pan - 3)?,
-                "e" => self.camera(self.pan + 3)?,
-                "a" => {
-                    self.battle.aim = match self.battle.aim {
-                        Aim::Snap => Aim::Aimed,
-                        Aim::Aimed => Aim::Rifle,
-                        Aim::Rifle => Aim::Drive,
-                        Aim::Drive => Aim::Sensor,
-                        Aim::Sensor => Aim::Snap,
-                    }
-                }
-                "p" => self.battle.output = self.battle.output.next(),
-                k @ ("1" | "2" | "3" | "4") => self.battle.select(k.parse::<usize>()? - 1),
-                action => self.battle.utility(action),
-            },
+            Key::Character(c) => self.character(c, id, seed)?,
             _ => return Ok(()),
         }
         self.confirm = None;
         self.sound()
+    }
+
+    /// Dispatch typed operation shortcuts while the main key path owns confirmation.
+    fn character(&mut self, c: &str, id: usize, seed: u32) -> Result<()> {
+        match c.to_lowercase().as_str() {
+            "r" => self.restart(id, seed)?,
+            "n" => self.restart(id, seed.wrapping_add(1))?,
+            "m" => {
+                if let Some(a) = &mut self.audio {
+                    a.toggle();
+                }
+            }
+            "q" => self.camera(self.pan - 3)?,
+            "e" => self.camera(self.pan + 3)?,
+            "a" => {
+                self.battle.aim = match self.battle.aim {
+                    Aim::Snap => Aim::Aimed,
+                    Aim::Aimed => Aim::Rifle,
+                    Aim::Rifle => Aim::Drive,
+                    Aim::Drive => Aim::Sensor,
+                    Aim::Sensor => Aim::Snap,
+                }
+            }
+            "p" => self.battle.output = self.battle.output.next(),
+            k @ ("1" | "2" | "3" | "4") => self.battle.select(k.parse::<usize>()? - 1),
+            action => self.battle.utility(action),
+        }
+        Ok(())
     }
 
     /// Hit test the same projected foot positions used by the compositor.

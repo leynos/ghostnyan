@@ -119,56 +119,92 @@ impl Viewer {
 
     /// Forward drawable window changes to pixels.
     fn handle(&mut self, events: &ActiveEventLoop, event: &WindowEvent) -> Result<()> {
-        let Some((window, pixels)) = &mut self.display else {
+        if self.display.is_none() {
             return Ok(());
-        };
+        }
         match event {
             WindowEvent::CloseRequested => events.exit(),
             WindowEvent::Resized(size) if size.width > 0 && size.height > 0 => {
-                pixels.resize_surface(size.width, size.height)?;
+                self.resize(*size)?;
             }
-            WindowEvent::RedrawRequested => {
-                pixels
-                    .frame_mut()
-                    .copy_from_slice(self.scene.draw(self.tick, self.paused)?.as_raw());
-                pixels.render()?;
-            }
-            WindowEvent::CursorMoved { position, .. } => {
-                self.pointer = Some(position.cast());
-                if let Presentation::Game(game) = &mut self.scene {
-                    game.pointer(position.cast(), window.inner_size());
-                }
-            }
+            WindowEvent::RedrawRequested => self.redraw()?,
+            WindowEvent::CursorMoved { position, .. } => self.move_pointer(*position),
             WindowEvent::CursorLeft { .. } => self.pointer = None,
             WindowEvent::MouseInput {
                 state: ElementState::Pressed,
                 button: MouseButton::Left,
                 ..
-            } => {
-                if let Presentation::Game(game) = &mut self.scene {
-                    game.click()?;
-                }
-                if let (Presentation::Demo(tour), Some(pointer)) = (&mut self.scene, self.pointer)
-                    && let Some(action) = tour::hit(pointer, window.inner_size())
-                {
-                    tour.apply(action, &mut self.paused);
-                    window.request_redraw();
-                }
-            }
+            } => self.left_click()?,
             WindowEvent::KeyboardInput { event: key, .. }
                 if key.state == ElementState::Pressed && !key.repeat =>
             {
-                if let Presentation::Game(game) = &mut self.scene
-                    && key.logical_key != Key::Named(NamedKey::Escape)
-                {
-                    game.key(&key.logical_key)?;
-                } else {
-                    self.scene
-                        .keyboard(&key.logical_key, events, &mut self.paused);
-                }
-                window.request_redraw();
+                self.key_press(&key.logical_key, events)?;
             }
             _ => {}
+        }
+        Ok(())
+    }
+
+    /// Keep the GPU surface aligned with a nonempty window size.
+    fn resize(&mut self, size: PhysicalSize<u32>) -> Result<()> {
+        if let Some((_, pixels)) = &mut self.display {
+            pixels.resize_surface(size.width, size.height)?;
+        }
+        Ok(())
+    }
+
+    /// Present the scene on the current clock tick.
+    fn redraw(&mut self) -> Result<()> {
+        if let Some((_, pixels)) = &mut self.display {
+            pixels
+                .frame_mut()
+                .copy_from_slice(self.scene.draw(self.tick, self.paused)?.as_raw());
+            pixels.render()?;
+        }
+        Ok(())
+    }
+
+    /// Track the pointer using the window's current physical scale.
+    fn move_pointer(&mut self, position: winit::dpi::PhysicalPosition<f64>) {
+        self.pointer = Some(position.cast());
+        if let Some((window, _)) = &self.display
+            && let Presentation::Game(game) = &mut self.scene
+        {
+            game.pointer(position.cast(), window.inner_size());
+        }
+    }
+
+    /// Route a left click to the active presentation.
+    fn left_click(&mut self) -> Result<()> {
+        if let Presentation::Game(game) = &mut self.scene {
+            game.click()?;
+        }
+        let hit = match (&self.scene, self.pointer, &self.display) {
+            (Presentation::Demo(_), Some(pointer), Some((window, _))) => {
+                tour::hit(pointer, window.inner_size())
+            }
+            _ => None,
+        };
+        if let (Presentation::Demo(tour), Some(action), Some((window, _))) =
+            (&mut self.scene, hit, &self.display)
+        {
+            tour.apply(action, &mut self.paused);
+            window.request_redraw();
+        }
+        Ok(())
+    }
+
+    /// Apply game commands directly, retaining Escape for the presentation.
+    fn key_press(&mut self, key: &Key, events: &ActiveEventLoop) -> Result<()> {
+        if let Presentation::Game(game) = &mut self.scene
+            && *key != Key::Named(NamedKey::Escape)
+        {
+            game.key(key)?;
+        } else {
+            self.scene.keyboard(key, events, &mut self.paused);
+        }
+        if let Some((window, _)) = &self.display {
+            window.request_redraw();
         }
         Ok(())
     }

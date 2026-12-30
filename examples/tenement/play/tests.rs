@@ -208,6 +208,75 @@ fn escaped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 #[scenario(path="examples/tenement/play/extraction.feature",index=0,harness=BevyHarness,attributes=BevyAttributePolicy)]
 fn extraction() {}
 
+#[given("the housing estate is open in the game")]
+fn open_housing_game(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    let game = super::Game::start(2, 0, false).expect("housing game");
+    scenario.with_world(|world| world.insert_non_send(game));
+}
+
+/// Drive a visible tile through the same pointer preview as the window.
+fn point_and_preview(game: &mut super::Game, pos: Pos) {
+    use winit::dpi::{PhysicalPosition, PhysicalSize};
+    let (x, y) = pos.screen(game.pan);
+    let point = PhysicalPosition::new(
+        u32::try_from(x).expect("visible target x"),
+        u32::try_from(y).expect("visible target y"),
+    );
+    game.pointer(point, PhysicalSize::new(super::CANVAS.0, super::CANVAS.1));
+    assert_eq!(
+        game.hover,
+        Some(pos),
+        "pointer must identify the target tile"
+    );
+    game.click().expect("preview target");
+    assert_eq!(
+        game.confirm,
+        Some(pos),
+        "first click must request confirmation"
+    );
+}
+
+#[when("the scout confirms the package and exit on the map")]
+fn recover_with_controls(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    use winit::keyboard::{Key, NamedKey};
+    scenario.with_world(|world| {
+        let mut game = world.non_send_mut::<super::Game>();
+        game.key(&Key::Character("3".into())).expect("select scout");
+        assert_eq!(
+            game.battle.selected, 2,
+            "the selected operative is the scout"
+        );
+        let cache = game.battle.map.cache;
+        point_and_preview(&mut game, cache);
+        game.key(&Key::Named(NamedKey::Enter))
+            .expect("collect package");
+        assert!(
+            game.battle.unit(2).is_some_and(|u| u.cargo),
+            "package was collected"
+        );
+        game.key(&Key::Named(NamedKey::Space))
+            .expect("advance enemy phase");
+        point_and_preview(&mut game, EXIT);
+        game.key(&Key::Named(NamedKey::Enter))
+            .expect("commit extraction");
+    });
+}
+
+#[then("the game reports extraction")]
+fn escaped_with_controls(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    scenario.with_world(|world| {
+        let game = world.non_send::<super::Game>();
+        assert_eq!(
+            game.battle.status,
+            Status::Won,
+            "visible controls must complete extraction"
+        );
+    });
+}
+
+#[scenario(path="examples/tenement/play/extraction.feature",index=1,harness=BevyHarness,attributes=BevyAttributePolicy)]
+fn extraction_with_controls() {}
+
 #[test]
 fn wider_operations() -> TestResult<()> {
     for id in 1..=29 {
@@ -278,52 +347,4 @@ fn panel_cannot_order_hidden_move() -> TestResult<()> {
     Ok(())
 }
 
-/// Enumerate the two possible rows in every generated cover column.
-fn check_patterns(map: &District) {
-    let columns = (-2..=map.extra).step_by(2).collect::<Vec<_>>();
-    let mut floor = map.board.floor.clone();
-    let mut required = Cells::from(CREW);
-    required.extend(map.hostiles());
-    required.extend([SWITCH, map.cache]);
-    required.extend(map.board.links.keys().copied());
-    if map.id == 1 {
-        required.extend([Pos(-5, 2, 0), Pos(-2, -2, 0)]);
-    }
-    for mask in 0..1_u32 << columns.len() {
-        for (bit, &x) in columns.iter().enumerate() {
-            let row = if mask & (1 << bit) == 0 { 0 } else { 2 };
-            floor.remove(&Pos(x, row, 0));
-            floor.insert(Pos(x, 2 - row, 0));
-        }
-        let mut remaining = floor.clone();
-        let mut stack = vec![EXIT];
-        while let Some(p @ Pos(x, y, z)) = stack.pop() {
-            if !remaining.remove(&p) {
-                continue;
-            }
-            stack.extend([
-                Pos(x + 1, y, z),
-                Pos(x - 1, y, z),
-                Pos(x, y + 1, z),
-                Pos(x, y - 1, z),
-            ]);
-            stack.extend(map.board.links.get(&p).copied());
-        }
-        assert!(
-            required.is_subset(&floor) && remaining.is_disjoint(&required),
-            "disconnected mission {} width extension {} mask {mask:b}",
-            map.id,
-            map.extra
-        );
-    }
-}
-
-#[test]
-fn cover_patterns_preserve_access() -> TestResult<()> {
-    for id in 1..=29 {
-        for seed in 0..3 {
-            check_patterns(&District::generate(id, seed)?);
-        }
-    }
-    Ok(())
-}
+mod patterns;

@@ -386,6 +386,15 @@ Keep these steps together when changing the eight-second shots.
    `ffprobe -v error -show_streams ghost-nyan.mp4` in the render directory to
    check for H.264 video, stereo AAC audio and English timed text.
 
+The film compositor owns caption and target styles. Pass a `TypeStyle` to
+`label` for size, ink, face and width, and a `Reticle` to `bracket` for target
+clearance. Keep these pixel measurements in the film tools. After warming the
+example with `cargo build --locked --example tenement`, run
+`bash tools/preview/check_render.sh "$scratch"` with an existing scratch
+directory. This opt-in test renders six shots, decodes the streams with
+`ffprobe` and checks timing, frame count and audio and subtitle formats using
+`jq`. It needs GNU `timeout` and leaves the film and stream report for review.
+
 ### Source direction and repeatability
 
 The [field guide](https://ghostnyan-srpg-field-guide.leynos.chatgpt.site/)

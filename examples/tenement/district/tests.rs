@@ -1,13 +1,27 @@
 //! Check the exported pieces, grid joins and moving occlusion without rain.
 
+use std::collections::HashSet;
+
 use rstest::rstest;
 
 use super::*;
 
+struct Asset(&'static str);
+struct Location(&'static str);
+struct LayerPair(&'static str, &'static str, usize);
+
 #[rstest]
 fn continuous_floor(
-    #[values("plank", "asphalt", "basin", "iron", "tiles")] name: &str,
+    #[values(
+        Asset("plank"),
+        Asset("asphalt"),
+        Asset("basin"),
+        Asset("iron"),
+        Asset("tiles")
+    )]
+    material: Asset,
 ) -> Result<()> {
+    let name = material.0;
     let (base, motion) = assemble(&format!("@district\n{name} -4 -4 0 4 8\n{name} 0 -4 0 4 8"))?;
     let sample = imageops::crop_imm(&motion.depth, 550, 330, 260, 100);
     assert!(
@@ -21,6 +35,31 @@ fn continuous_floor(
         base.dimensions(),
         (1440, 810),
         "keep the projection centred"
+    );
+    Ok(())
+}
+
+#[test]
+fn plank_phase_keeps_detail_across_rectangle_joins() -> Result<()> {
+    let whole = assemble("@district\nplank 0 0 0 4 4")?.0;
+    let split = assemble("@district\nplank 0 0 0 2 4\nplank 2 0 0 2 4")?.0;
+    assert_eq!(
+        whole, split,
+        "rectangle joins must preserve world texture phase"
+    );
+
+    let phase = Cell { x: 3, y: 2, z: 0 }.key("plank");
+    assert_eq!(phase.1, 11, "the far side must select plank phase 11");
+    let mut atlas = Atlas::new();
+    let art = sprite(&mut atlas, phase)?;
+    let colours: HashSet<_> = art
+        .pixels()
+        .filter(|pixel| pixel.0[3] >= 128)
+        .map(|pixel| (pixel.0[0], pixel.0[1], pixel.0[2]))
+        .collect();
+    assert!(
+        colours.len() > 100,
+        "phase 11 must retain visible plank detail across the join"
     );
     Ok(())
 }
@@ -69,8 +108,17 @@ fn rejected(
 
 #[rstest]
 fn action_changes_pixels(
-    #[values("patrol", "recon", "ascend", "scope", "signal", "lift")] key: &str,
+    #[values(
+        Asset("patrol"),
+        Asset("recon"),
+        Asset("ascend"),
+        Asset("scope"),
+        Asset("signal"),
+        Asset("lift")
+    )]
+    actor: Asset,
 ) -> Result<()> {
+    let key = actor.0;
     let (base, motion) = assemble(&format!("@district\n{key} 0 0 0"))?;
     let render = |tick| {
         let mut out = base.clone();
@@ -127,16 +175,17 @@ fn rail_occludes_only_the_bars() -> Result<()> {
 #[rstest]
 fn district_examples(
     #[values(
-        "tenement",
-        "yard",
-        "hospital",
-        "conservatory",
-        "foundry",
-        "exchange",
-        "market"
+        Location("tenement"),
+        Location("yard"),
+        Location("hospital"),
+        Location("conservatory"),
+        Location("foundry"),
+        Location("exchange"),
+        Location("market")
     )]
-    name: &str,
+    location: Location,
 ) -> Result<()> {
+    let name = location.0;
     let example = crate::layout(name)?;
     assert_eq!(
         example.dimensions(),
@@ -156,19 +205,16 @@ fn dry(pieces: &str, tick: usize) -> Result<RgbaImage> {
 }
 
 #[rstest]
-#[case("case 0 0 0", "lockers 1 1 0", 0)]
-#[case("patrol 0 0 0", "case 1 0 0", 0)]
-#[case("patrol 0 0 0", "case 1 0 0", 32)]
-#[case("patrol 0 0 0", "scope 1 0 0", 10)]
-#[case("patrol 0 0 0", "scope 1 0 0", 22)]
-#[case("recon 0 0 0", "banister 0 0 0", 20)]
-#[case("-recon 0 0 0", "-stairs 0 0 0", 20)]
-#[case("plank 0 0 0", "case 0 0 0", 0)]
-fn depth_survives_reordering(
-    #[case] first: &str,
-    #[case] second: &str,
-    #[case] tick: usize,
-) -> Result<()> {
+#[case(LayerPair("case 0 0 0", "lockers 1 1 0", 0))]
+#[case(LayerPair("patrol 0 0 0", "case 1 0 0", 0))]
+#[case(LayerPair("patrol 0 0 0", "case 1 0 0", 32))]
+#[case(LayerPair("patrol 0 0 0", "scope 1 0 0", 10))]
+#[case(LayerPair("patrol 0 0 0", "scope 1 0 0", 22))]
+#[case(LayerPair("recon 0 0 0", "banister 0 0 0", 20))]
+#[case(LayerPair("-recon 0 0 0", "-stairs 0 0 0", 20))]
+#[case(LayerPair("plank 0 0 0", "case 0 0 0", 0))]
+fn depth_survives_reordering(#[case] pair: LayerPair) -> Result<()> {
+    let LayerPair(first, second, tick) = pair;
     let a = dry(&format!("{first}\n{second}"), tick)?;
     let b = dry(&format!("{second}\n{first}"), tick)?;
     assert!(
@@ -186,20 +232,7 @@ fn patrol_passes_from_behind_to_in_front(#[case] obstacle: &str) -> Result<()> {
         let walker = dry("patrol 0 0 0", tick)?;
         let other = dry(obstacle, tick)?;
         let actual = dry(&format!("patrol 0 0 0\n{obstacle}"), tick)?;
-        let mut patrol_pixels = 0;
-        let mut other_pixels = 0;
-        for x in 768..815 {
-            for y in 360..400 {
-                let body = walker.get_pixel(x, y);
-                let fixed = other.get_pixel(x, y);
-                let pixel = actual.get_pixel(x, y);
-                if [*fixed, *body].contains(&Rgba([12, 13, 20, 255])) || body == fixed {
-                    continue;
-                }
-                patrol_pixels += usize::from(pixel == body);
-                other_pixels += usize::from(pixel == fixed);
-            }
-        }
+        let (patrol_pixels, other_pixels) = overlap_counts(&walker, &other, &actual);
         assert!(
             patrol_pixels + other_pixels > 100,
             "insufficient overlap against {obstacle}"
@@ -212,6 +245,25 @@ fn patrol_passes_from_behind_to_in_front(#[case] obstacle: &str) -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// Count pixels where either moving actor or fixed obstacle wins the overlap.
+fn overlap_counts(walker: &RgbaImage, other: &RgbaImage, actual: &RgbaImage) -> (usize, usize) {
+    let mut patrol_pixels = 0;
+    let mut other_pixels = 0;
+    for x in 768..815 {
+        for y in 360..400 {
+            let body = walker.get_pixel(x, y);
+            let fixed = other.get_pixel(x, y);
+            let pixel = actual.get_pixel(x, y);
+            if [*fixed, *body].contains(&Rgba([12, 13, 20, 255])) || body == fixed {
+                continue;
+            }
+            patrol_pixels += usize::from(pixel == body);
+            other_pixels += usize::from(pixel == fixed);
+        }
+    }
+    (patrol_pixels, other_pixels)
 }
 
 #[test]

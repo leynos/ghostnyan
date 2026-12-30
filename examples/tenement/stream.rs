@@ -18,12 +18,36 @@ pub(super) fn shot(scene: &Scene, output: &mut impl Write) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    //! A broken pipe must stop the exporter at the first failed frame.
+    //! Bound successful exports and stop at the first failed frame.
     use std::io::{Error, ErrorKind};
 
     use super::*;
 
     struct First(Vec<u8>);
+
+    #[derive(Default)]
+    struct FrameCount {
+        frames: usize,
+        bytes: usize,
+        flushed: bool,
+    }
+
+    impl Write for FrameCount {
+        fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
+            const FRAME_BYTES: usize = 1440 * 810 * 4;
+            if data.len() != FRAME_BYTES {
+                return Err(Error::from(ErrorKind::InvalidData));
+            }
+            self.frames += 1;
+            self.bytes += data.len();
+            Ok(data.len())
+        }
+
+        fn flush(&mut self) -> std::io::Result<()> {
+            self.flushed = true;
+            Ok(())
+        }
+    }
 
     impl Write for First {
         fn write(&mut self, data: &[u8]) -> std::io::Result<usize> {
@@ -52,6 +76,21 @@ mod tests {
             first.0 == scene.draw(0).into_raw(),
             "export the unscaled first frame"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn export_writes_one_hundred_complete_frames_and_flushes() -> Result<()> {
+        let scene = Scene::parse("@district\nscope 0 0 0")?;
+        let mut output = FrameCount::default();
+        shot(&scene, &mut output)?;
+        assert_eq!(output.frames, 100, "export exactly one hundred frames");
+        assert_eq!(
+            output.bytes,
+            100 * 1440 * 810 * 4,
+            "each frame must contain complete RGBA pixels"
+        );
+        assert!(output.flushed, "flush the completed shot");
         Ok(())
     }
 

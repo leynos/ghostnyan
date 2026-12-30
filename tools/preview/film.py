@@ -7,6 +7,7 @@
 
 import math
 import sys
+from dataclasses import dataclass
 from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
@@ -52,9 +53,20 @@ def lettering(text, size, colour, mono):
     )
 
 
-def label(im, xy, text, size, colour=PAPER, *, mono=False, limit=1400):
+@dataclass(frozen=True)
+class TypeStyle:
+    """Typography for a film caption, e.g. TypeStyle(22, GOLD, mono=True)."""
+
+    size: int
+    colour: str = PAPER
+    mono: bool = False
+    limit: int = 1400
+
+
+def label(im: Image.Image, xy: tuple[int, int], text: str, style: TypeStyle) -> None:
     """Place type from its upper left corner within the available width."""
-    layer = lettering(text, size, colour, mono)
+    layer = lettering(text, style.size, style.colour, style.mono)
+    limit = style.limit
     if layer.width > limit:
         layer = layer.resize((limit, layer.height), Image.Resampling.LANCZOS)
     im.paste(layer, tuple(map(round, xy)), layer)
@@ -82,11 +94,18 @@ def cover(t):
         pen.line((x, y, x - 9, y + 32), (184, 219, 250, 85))
     for i, (word, c) in enumerate([("GHOST", PAPER), ("NYAN", GOLD)]):
         x = 48 - 750 * (1 - ramp((t - 0.18 * i) / 0.45))
-        label(im, (x, 181 + 207 * i), word, 247, c)
+        label(im, (x, 181 + 207 * i), word, TypeStyle(247, c))
     if t > 0.58:
         pen.polygon([(86, 114), (453, 114), (444, 157), (77, 157)], RED)
-        label(im, (94, 124), "NEW YORK   /   TACTICAL RPG", 21, INK, mono=True)
-        label(im, (70, 623), "S I X   F I E L D   O P E R A T I O N S", 20, mono=True)
+        label(
+            im, (94, 124), "NEW YORK   /   TACTICAL RPG", TypeStyle(21, INK, mono=True)
+        )
+        label(
+            im,
+            (70, 623),
+            "S I X   F I E L D   O P E R A T I O N S",
+            TypeStyle(20, mono=True),
+        )
     return im
 
 
@@ -98,11 +117,13 @@ def closing(t):
     pen = ImageDraw.Draw(im, "RGBA")
     pen.polygon([(0, 575), (1440, 499), (1440, 810), (0, 810)], (5, 9, 16, 236))
     pen.line((0, 575, 1440, 499), GOLD, 6)
-    label(im, (54, 592), "GHOST", 149)
-    label(im, (484, 592), "NYAN", 149, GOLD)
+    label(im, (54, 592), "GHOST", TypeStyle(149))
+    label(im, (484, 592), "NYAN", TypeStyle(149, GOLD))
     if t > 0.75:
-        label(im, (917, 604), "WE’RE STILL HERE.", 54, GOLD)
-        label(im, (934, 680), "G A M E P L A Y   C O N C E P T", 19, mono=True)
+        label(im, (917, 604), "WE’RE STILL HERE.", TypeStyle(54, GOLD))
+        label(
+            im, (934, 680), "G A M E P L A Y   C O N C E P T", TypeStyle(19, mono=True)
+        )
     return im
 
 
@@ -118,9 +139,11 @@ def intertitle(im, cut, t):
         pen.polygon([(a, y), (a + 9, y), (a - 76, y + 387), (a - 85, y + 387)], INK)
     im.paste(plate(portrait).crop((0, 79, 480, 466)), (x + 960, y))
     pen.rectangle((x + 62, y + 55, x + 337, y + 101), INK)
-    label(im, (x + 75, y + 66), f"OPERATION  /  {number}", 25, GOLD, mono=True)
-    label(im, (x + 42, y + 128), title, 158, INK, limit=744)
-    label(im, (x + 55, y + 302), location, 31, INK, mono=True)
+    label(
+        im, (x + 75, y + 66), f"OPERATION  /  {number}", TypeStyle(25, GOLD, mono=True)
+    )
+    label(im, (x + 42, y + 128), title, TypeStyle(158, INK, limit=744))
+    label(im, (x + 55, y + 302), location, TypeStyle(31, INK, mono=True))
 
 
 def camera(frame, focus, t):
@@ -135,8 +158,19 @@ def camera(frame, focus, t):
     return view, lambda a, b: (round((a - x) * 1440 / w), round((b - y) * 810 / h))
 
 
-def bracket(im, point, text, colour=GOLD, r=42):
+@dataclass(frozen=True)
+class Reticle:
+    """Corner colour and clearance in pixels, e.g. Reticle(RED, 28)."""
+
+    colour: str = GOLD
+    radius: int = 42
+
+
+def bracket(
+    im: Image.Image, point: tuple[int, int], text: str, style: Reticle = Reticle()
+) -> None:
     """Leave the target visible between corner marks and a leader."""
+    colour, r = style.colour, style.radius
     x, y = point
     pen = ImageDraw.Draw(im, "RGBA")
     for i in (-1, 1):
@@ -148,7 +182,7 @@ def bracket(im, point, text, colour=GOLD, r=42):
     top = max(89, y - r - 40)
     pen.rectangle((left, top, left + width, top + 43), INK)
     pen.line((left, top, left + width, top), colour, 3)
-    label(im, (left + 11, top + 11), text, 22, colour, mono=True)
+    label(im, (left + 11, top + 11), text, TypeStyle(22, colour, mono=True))
 
 
 def route(im, points, t, colour):
@@ -205,12 +239,12 @@ def raid(im, at, t):
     target = at(143, 321)
     if t < 4.6:
         route(im, [muzzle, target], (t - 3.25) * 2, RED)
-        bracket(im, target, "RIFLE   70%", RED, 28)
+        bracket(im, target, "RIFLE   70%", Reticle(RED, 28))
         return "AIM AT RIFLE", "86 AP   -40 AIM + COMPONENT   = 46 AP"
     if t < 4.8:
         pen.line((muzzle, target), PAPER, 6)
         pen.circle(target, round(120 * (4.8 - t)), GOLD)
-    bracket(im, target, "DISABLED", MINT, 28)
+    bracket(im, target, "DISABLED", Reticle(MINT, 28))
     if t < 6:
         return "RIFLE DISABLED", "30 DAMAGE   /   24 INTEGRITY     HEAT 58"
     return "COVER THE LANDING", "30 AP RESERVED   /   16 REST     HEAT 54"
@@ -225,19 +259,19 @@ def exchange(im, at, t):
         bracket(im, rack, "COURT LINE")
         return "TEST THE RACK", "100 AP   -15 TEST   = 85 AP    /    BELL"
     route(im, [rack, at(650, 367), at(400, 500)], (t - 4) * 1.7, MINT)
-    bracket(im, at(400, 500), "RECORDER", MINT)
+    bracket(im, at(400, 500), "RECORDER", Reticle(MINT))
     return "PATCH THE LINE", "TAPE RECORDING   /   SWITCHBOARD LIVE"
 
 
 def hospital(im, at, t):
     """Track the recon stair animation after allocating generator power."""
-    bracket(im, at(952, 268), "THEATRE ON", MINT)
+    bracket(im, at(952, 268), "THEATRE ON", Reticle(MINT))
     if t < 4:
         return "POWER THE THEATRE", "LIFT OFFLINE   /   KEEP POWER TO ROUND 05"
     phase = int(t * 25) // 2 + 16
     step = min(72, phase, 160 - phase) - 8
     point = at(820 + step * 224 // 64, 752 - step * 304 // 64 - 53)
-    bracket(im, point, "STAIRS", GOLD, 55)
+    bracket(im, point, "STAIRS", Reticle(GOLD, 55))
     return "TAKE THE STAIRS", "ROUTE B   /   THEATRE STILL ONLINE"
 
 
@@ -248,7 +282,7 @@ def foundry(im, at, t):
     for i in range(3):
         x, y = at(626 + i * 58, 496)
         pen.rectangle((x, y, x + 52, y + 17), MINT if i < count else INK, MINT, 2)
-    bracket(im, at(680, 411), "CASTING" if count < 3 else "COMPLETE", MINT, 68)
+    bracket(im, at(680, 411), "CASTING" if count < 3 else "COMPLETE", Reticle(MINT, 68))
     if count < 3:
         return (
             "HOLD THE CONSOLE",
@@ -275,19 +309,19 @@ def garden(im, at, t):
     bracket(im, at(x, y - 53), f"OPTICAL   {math.ceil(reach)} TILES")
     if t < 4:
         return "MOVE UNDER MIST", "IRRIGATION ON   /   SIGHT RANGE REDUCED"
-    bracket(im, at(400, 462), "RECON", MINT)
+    bracket(im, at(400, 462), "RECON", Reticle(MINT))
     return "SLIP PAST", "OUT OF SIGHT   /   BEDS STILL WATERED"
 
 
 def market(im, at, t):
     """Compare the shutter penalty with the one-use tool override."""
     if t < 4:
-        bracket(im, at(1073, 406), "SHUTTER", RED, 66)
+        bracket(im, at(1073, 406), "SHUTTER", Reticle(RED, 66))
         return "FORCE THE SHUTTER?", "REFRIGERATION OFFLINE FOR 1 ROUND"
     if t < 5.4:
         bracket(im, at(1073, 406), "OVERRIDE")
         return "USE THE TOOLBOX", "ONE USE   /   BYPASS THE SHUTDOWN"
-    bracket(im, at(1240, 483), "COLD CHAIN OK", MINT, 64)
+    bracket(im, at(1240, 483), "COLD CHAIN OK", Reticle(MINT, 64))
     return "PROTECT THE INSULIN", "TOOLBOX SPENT   /   ZERO ROUNDS LOST"
 
 
@@ -302,19 +336,33 @@ def shot(frame, index, t):
         action, detail = ACTIONS[index](im, at, t)
         pen = ImageDraw.Draw(im, "RGBA")
         pen.polygon([(0, 0), (445, 0), (421, 68), (0, 68)], (6, 10, 18, 230))
-        label(im, (27, 18), cut[0], 35, GOLD)
-        label(im, (95, 23), cut[2], 23, mono=True)
+        label(im, (27, 18), cut[0], TypeStyle(35, GOLD))
+        label(im, (95, 23), cut[2], TypeStyle(23, mono=True))
         pen.polygon([(1091, 0), (1440, 0), (1440, 60), (1071, 60)], INK)
-        label(im, (1125, 18), "GAMEPLAY CONCEPT", 24, mono=True)
+        label(im, (1125, 18), "GAMEPLAY CONCEPT", TypeStyle(24, mono=True))
         pen.polygon([(0, 685), (1440, 685), (1440, 810), (0, 810)], (6, 10, 18, 232))
         pen.polygon([(0, 685), (648, 685), (602, 810), (0, 810)], GOLD)
-        label(im, (31, 717), action, 68, INK, limit=545)
-        label(im, (680, 706), "GHOST NYAN    //    FIELD ORDERS", 18, GOLD, mono=True)
-        label(im, (679, 748), detail, 28, mono=True, limit=727)
+        label(im, (31, 717), action, TypeStyle(68, INK, limit=545))
+        label(
+            im,
+            (680, 706),
+            "GHOST NYAN    //    FIELD ORDERS",
+            TypeStyle(18, GOLD, mono=True),
+        )
+        label(im, (679, 748), detail, TypeStyle(28, mono=True, limit=727))
         pen.rectangle((0, 802, round(1440 * t / 8), 809), RED)
     if t < 1.57:
         intertitle(im, cut, t)
     return im
+
+
+def _native_frame(source, index: int, tick: int) -> Image.Image:
+    """Decode a complete RGBA tick or report the failing chapter."""
+    size = SIZE[0] * SIZE[1] * 4
+    raw = source.read(size)
+    if len(raw) != size:
+        raise EOFError(f"Short input at {CUTS[index][2]} tick {tick}")
+    return Image.frombytes("RGBA", SIZE, raw).convert("RGB")
 
 
 def compose(source, send):
@@ -323,10 +371,7 @@ def compose(source, send):
         send(cover(n / 25))
     for index in range(len(CUTS)):
         for tick in range(100):
-            raw = source.read(1440 * 810 * 4)
-            if len(raw) != 1440 * 810 * 4:
-                raise EOFError(f"Short input at {CUTS[index][2]} tick {tick}")
-            frame = Image.frombytes("RGBA", SIZE, raw).convert("RGB")
+            frame = _native_frame(source, index, tick)
             for n in (tick * 2, tick * 2 + 1):
                 send(shot(frame, index, n / 25))
     if source.read(1):

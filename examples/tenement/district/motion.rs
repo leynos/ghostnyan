@@ -139,50 +139,55 @@ impl Motion {
 
     /// Every pass uses the same foot pivot and facing.
     fn draw_layer(&self, canvas: &mut Canvas<'_>, pose: &Position<'_>) {
-        let Position {
-            x,
-            y,
-            mirror,
-            key,
-            frame,
-            back,
-            ..
-        } = *pose;
         match canvas.pass {
-            Pass::Contact if matches!(key, "sparks" | "glints" | "pulse") => {}
-            Pass::Contact => canvas.blit(&self.shadow, (x - 80, y - 26), false),
-            Pass::Light if !back && matches!(key, "guard" | "patrol") => {
-                let left = if mirror {
-                    x - i64::from(self.beam.width()) - MUZZLE_OFFSET
-                } else {
-                    x + MUZZLE_OFFSET
-                };
-                canvas.blit(&self.beam, (left, y - 57), mirror);
-            }
-            Pass::Light => {}
-            Pass::Body => {
-                let Some(strip) = self.strips.get(if back { "return" } else { key }) else {
-                    return;
-                };
-                let size = strip.height();
-                let width = strip.width().min(size);
-                let body = imageops::crop_imm(strip, frame * width, 0, width, size);
-                let bottom = match key {
-                    "sparks" => -24,
-                    "pulse" => -50,
-                    "glints" => 90,
-                    _ => 7,
-                };
-                canvas.blit(
-                    &*body,
-                    (
-                        x - i64::from(width.midpoint(0)),
-                        y + bottom - i64::from(size),
-                    ),
-                    mirror,
-                );
-            }
+            Pass::Contact => self.draw_contact(canvas, pose),
+            Pass::Light => self.draw_light(canvas, pose),
+            Pass::Body => self.draw_body(canvas, pose),
         }
+    }
+
+    /// Effects cast no contact shadow; actors keep theirs at the foot pivot.
+    fn draw_contact(&self, canvas: &mut Canvas<'_>, pose: &Position<'_>) {
+        if !matches!(pose.key, "sparks" | "glints" | "pulse") {
+            canvas.blit(&self.shadow, (pose.x - 80, pose.y - 26), false);
+        }
+    }
+
+    /// Attach the torch to the muzzle on either facing.
+    fn draw_light(&self, canvas: &mut Canvas<'_>, pose: &Position<'_>) {
+        if pose.back || !matches!(pose.key, "guard" | "patrol") {
+            return;
+        }
+        let left = if pose.mirror {
+            pose.x - i64::from(self.beam.width()) - MUZZLE_OFFSET
+        } else {
+            pose.x + MUZZLE_OFFSET
+        };
+        canvas.blit(&self.beam, (left, pose.y - 57), pose.mirror);
+    }
+
+    /// Crop the current pose from its strip and place it above the ground.
+    fn draw_body(&self, canvas: &mut Canvas<'_>, pose: &Position<'_>) {
+        let Some(strip) = self.strips.get(if pose.back { "return" } else { pose.key }) else {
+            return;
+        };
+        let size = strip.height();
+        let width = strip.width().min(size);
+        let body = imageops::crop_imm(strip, pose.frame * width, 0, width, size);
+        let bottom = match pose.key {
+            "sparks" => -24,
+            "pulse" => -50,
+            "glints" => 90,
+            _ => 7,
+        };
+        canvas.blit(
+            &*body,
+            (
+                pose.x - i64::from(width.midpoint(0)),
+                pose.y + bottom - i64::from(size),
+            ),
+            pose.mirror,
+        );
     }
 }
 

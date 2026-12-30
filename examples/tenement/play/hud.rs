@@ -6,7 +6,7 @@ use num_traits::ToPrimitive;
 
 use super::{
     Game,
-    battle::{Aim, Battle, NAMES, Order, Status},
+    battle::{Aim, Battle, NAMES, Order, Status, Unit},
     district::{EXIT, SWITCH},
 };
 
@@ -16,6 +16,20 @@ const GOLD: Ink = [255, 202, 9, 255];
 const RED: Ink = [255, 85, 57, 255];
 const DARK: Ink = [11, 16, 25, 255];
 const GREEN: Ink = [101, 255, 219, 255];
+
+/// Distinguish the active operative, allies and disabled defenders.
+const fn health_colour(i: usize, selected: usize, unit: Unit, offline: bool) -> Ink {
+    let disabled_loader = i == 6 && offline;
+    if i == selected {
+        GOLD
+    } else if i < 4 {
+        GREEN
+    } else if unit.gun == 0 || disabled_loader {
+        PAPER
+    } else {
+        RED
+    }
+}
 
 pub(super) struct Hud {
     title: FontRef<'static>,
@@ -180,15 +194,7 @@ impl Hud {
                 x += dx;
                 y += dy;
             }
-            let colour = if i == b.selected {
-                GOLD
-            } else if i < 4 {
-                GREEN
-            } else if u.gun == 0 || i == 6 && b.offline {
-                PAPER
-            } else {
-                RED
-            };
+            let colour = health_colour(i, b.selected, u, b.offline);
             bar(im, (x - 24, y - 110), (48, 8), DARK);
             bar(
                 im,

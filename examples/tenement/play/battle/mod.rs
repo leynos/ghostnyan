@@ -178,6 +178,11 @@ impl Battle {
                 self.attack_preview(actor, i, unit)
             };
         }
+        self.walk_preview(actor, p)
+    }
+
+    /// Price a route after the target has been ruled out as an occupied unit.
+    fn walk_preview(&self, actor: Unit, p: Pos) -> Order {
         match self
             .map
             .board
@@ -252,11 +257,16 @@ impl Battle {
             self.message = "Circuit cut  /  Loader offline".into();
             self.cue = "metal";
         }
-        if self.rescues.is_empty() && self.living().any(|(_, u)| u.cargo && u.pos == EXIT) {
+        if self.is_extracted() {
             self.status = Status::Won;
             self.cue = "clear";
             self.message = "Extraction complete".into();
         }
+    }
+
+    /// A carried package and all rescued residents must reach the exit.
+    fn is_extracted(&self) -> bool {
+        self.rescues.is_empty() && self.living().any(|(_, u)| u.cargo && u.pos == EXIT)
     }
 
     fn fire(
@@ -290,14 +300,18 @@ impl Battle {
         } else {
             format!("{name}  /  -{damage} HP")
         };
-        if let Some(u) = self.unit(target)
-            && u.hp == 0
-            && u.cargo
-        {
-            self.map.cache = u.pos;
+        if let Some(pos) = self.fallen_carrier(target) {
+            self.map.cache = pos;
             self.edit(target, |v| v.cargo = false);
         }
         Ok(())
+    }
+
+    /// Return the dropped package location without changing the dead unit yet.
+    fn fallen_carrier(&self, target: usize) -> Option<Pos> {
+        self.unit(target)
+            .filter(|unit| unit.hp == 0 && unit.cargo)
+            .map(|unit| unit.pos)
     }
 }
 

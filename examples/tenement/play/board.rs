@@ -41,12 +41,11 @@ pub(super) struct Route {
 impl Board {
     /// Reserve both landings together, e.g. a ladder costs 20 AP either way.
     pub fn link(&mut self, a: Pos, b: Pos) -> crate::Result<()> {
-        if ![a, b]
+        let open = [a, b]
             .iter()
-            .all(|p| self.floor.contains(p) && !self.links.contains_key(p))
-            || (a.2 - b.2).abs() != 1
-            || a.planar(b) > 5
-        {
+            .all(|p| self.floor.contains(p) && !self.links.contains_key(p));
+        let valid_geometry = (a.2 - b.2).abs() == 1 && a.planar(b) <= 5;
+        if !open || !valid_geometry {
             return Err(format!("invalid landings {a:?} and {b:?}").into());
         }
         self.links.insert(a, b);
@@ -75,7 +74,10 @@ impl Board {
 
     /// Return the cheapest legal route. A diagonal over open ground costs six.
     pub fn route(&self, start: Pos, end: Pos, occupied: &Cells) -> Option<Route> {
-        if !self.floor.contains(&start) || !self.floor.contains(&end) || occupied.contains(&end) {
+        if !self.floor.contains(&start) || !self.floor.contains(&end) {
+            return None;
+        }
+        if occupied.contains(&end) {
             return None;
         }
         let mut queue = BinaryHeap::from([Reverse((0, 0, start))]);

@@ -1,6 +1,6 @@
 //! Depth increases towards the viewer, in half-screen-row units.
 
-use image::{Luma, Pixel, RgbaImage};
+use image::{Luma, Pixel, Rgba, RgbaImage};
 
 use super::{Cell, Depth, offset};
 
@@ -93,42 +93,74 @@ impl<'map> Piece<'map> {
         let (dx, dy) = offset(self.name, art);
         let left = x + dx;
         let top = y + dy;
-        if left >= i64::from(base.width())
-            || left + i64::from(art.width()) <= 0
-            || top >= i64::from(base.height())
-            || top + i64::from(art.height()) <= 0
-        {
+        let horizontal = (1 - i64::from(art.width())..i64::from(base.width())).contains(&left);
+        let vertical = (1 - i64::from(art.height())..i64::from(base.height())).contains(&top);
+        if !horizontal || !vertical {
             return;
         }
-        let mirrored = self.name.starts_with('-');
-        let soft = matches!(self.surface, Surface::Glow | Surface::Decal);
+        let mut raster = Raster {
+            piece: self,
+            art,
+            base,
+            depth,
+            origin: (left, top),
+            mirrored: self.name.starts_with('-'),
+            soft: matches!(self.surface, Surface::Glow | Surface::Decal),
+        };
         for (u, v, pixel) in art.enumerate_pixels() {
-            let [_, _, _, alpha] = pixel.0;
-            if alpha == 0 {
-                continue;
-            }
-            let (Ok(col), Ok(row)) = (
-                u32::try_from(left + i64::from(u)),
-                u32::try_from(top + i64::from(v)),
-            ) else {
-                continue;
-            };
-            let Some(slot) = depth.get_pixel_mut_checked(col, row) else {
-                continue;
-            };
-            let along = if mirrored { art.width() - 1 - u } else { u };
-            let distance =
-                self.cell.distance() + self.surface.distance(i64::from(along), i64::from(v));
-            let Luma([previous]) = *slot;
-            if !soft && previous > distance {
-                continue;
-            }
-            if let Some(dest) = base.get_pixel_mut_checked(col, row) {
-                dest.blend(pixel);
-            }
-            if !soft && alpha >= 128 {
-                *slot = Luma([distance]);
-            }
+            raster.paint_pixel((u, v), *pixel);
+        }
+    }
+}
+
+/// One piece's projected pixels, destination and depth claim.
+struct Raster<'a, 'map> {
+    piece: Piece<'map>,
+    art: &'a RgbaImage,
+    base: &'a mut RgbaImage,
+    depth: &'a mut Depth,
+    origin: (i64, i64),
+    mirrored: bool,
+    soft: bool,
+}
+
+impl Raster<'_, '_> {
+    /// Composite one visible source pixel at its projected cell depth.
+    fn paint_pixel(&mut self, (u, v): (u32, u32), pixel: Rgba<u8>) {
+        let [_, _, _, alpha] = pixel.0;
+        if alpha == 0 {
+            return;
+        }
+        let (Ok(col), Ok(row)) = (
+            u32::try_from(self.origin.0 + i64::from(u)),
+            u32::try_from(self.origin.1 + i64::from(v)),
+        ) else {
+            return;
+        };
+        let along = if self.mirrored {
+            self.art.width() - 1 - u
+        } else {
+            u
+        };
+        let distance = self.piece.cell.distance()
+            + self.piece.surface.distance(i64::from(along), i64::from(v));
+        self.blend_at((col, row), pixel, (alpha, distance));
+    }
+
+    /// Composite the sampled colour and claim depth only for solid coverage.
+    fn blend_at(&mut self, (col, row): (u32, u32), pixel: Rgba<u8>, (alpha, distance): (u8, i64)) {
+        let Some(slot) = self.depth.get_pixel_mut_checked(col, row) else {
+            return;
+        };
+        let Luma([previous]) = *slot;
+        if !self.soft && previous > distance {
+            return;
+        }
+        if let Some(dest) = self.base.get_pixel_mut_checked(col, row) {
+            dest.blend(&pixel);
+        }
+        if !self.soft && alpha >= 128 {
+            *slot = Luma([distance]);
         }
     }
 }

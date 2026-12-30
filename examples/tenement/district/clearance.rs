@@ -16,6 +16,12 @@ struct Stamp<'a> {
     z: i32,
 }
 
+struct StairCase<'a> {
+    map: &'a str,
+    actor: &'a str,
+    stairs: &'a str,
+}
+
 /// Retain the occupied cells of each named piece, including repeated fence bays.
 fn layout(map: &str) -> Result<Vec<Stamp<'_>>> {
     let mut stamps = Vec::new();
@@ -25,16 +31,14 @@ fn layout(map: &str) -> Result<Vec<Stamp<'_>>> {
             continue;
         }
         let (name, [x, y, z, width, height]) = rectangle(text)?;
-        for col in x..x + width {
-            for row in y..y + height {
-                stamps.push(Stamp {
-                    name,
-                    x: col,
-                    y: row,
-                    z,
-                });
-            }
-        }
+        stamps.extend((x..x + width).flat_map(|col| {
+            (y..y + height).map(move |row| Stamp {
+                name,
+                x: col,
+                y: row,
+                z,
+            })
+        }));
     }
     Ok(stamps)
 }
@@ -50,35 +54,46 @@ fn parking_bays(#[case] map: &str) -> Result<()> {
         .collect();
     assert_eq!(vans.len(), 2, "check both parked trucks in each district");
     for van in vans {
-        let (width, length) = if van.name == "van" { (3, 4) } else { (4, 3) };
-        for other in stamps.iter().filter(|s| s.z == van.z) {
-            let dx = van.x - other.x;
-            let dy = van.y - other.y;
-            let blocked = match other.name {
-                "fence" => dx < width && dy < length - 1,
-                "-fence" => dx < width - 1 && dy < length,
-                "ladder" | "post" | "case" | "cargo" | "barrels" => dx < width && dy < length,
-                _ => false,
-            };
-            assert!(dx < 0 || dy < 0 || !blocked, "{other:?} intersects {van:?}");
-        }
+        assert_van_clear(van, &stamps);
     }
     Ok(())
 }
 
+/// Check the footprint of one parked truck against structural props.
+fn assert_van_clear(van: &Stamp<'_>, stamps: &[Stamp<'_>]) {
+    for other in stamps {
+        assert!(!intersects_van(van, other), "{other:?} intersects {van:?}");
+    }
+}
+
+/// Match each fence orientation to the edge of the truck footprint.
+fn intersects_van(van: &Stamp<'_>, other: &Stamp<'_>) -> bool {
+    if other.z != van.z {
+        return false;
+    }
+    let (width, length) = if van.name == "van" { (3, 4) } else { (4, 3) };
+    let (width, length) = match other.name {
+        "fence" => (width, length - 1),
+        "-fence" => (width - 1, length),
+        "ladder" | "post" | "case" | "cargo" | "barrels" => (width, length),
+        _ => return false,
+    };
+    (0..width).contains(&(van.x - other.x)) && (0..length).contains(&(van.y - other.y))
+}
+
 #[rstest]
-#[case::basement(STREET, "ascend", "flight")]
-#[case::escape(STREET, "recon", "stairs")]
-#[case::workshop(YARD, "recon", "stairs")]
-#[case::ward(include_str!("../hospital.map"), "recon", "stairs")]
-#[case::glasshouse(include_str!("../conservatory.map"), "ascend", "flight")]
-#[case::steelworks(include_str!("../foundry.map"), "recon", "stairs")]
-#[case::switchboard(include_str!("../exchange.map"), "recon", "stairs")]
-fn stair_route(#[case] map: &str, #[case] actor: &str, #[case] stairs: &str) -> Result<()> {
-    let stamps = layout(map)?;
+#[case::basement(StairCase { map: STREET, actor: "ascend", stairs: "flight" })]
+#[case::escape(StairCase { map: STREET, actor: "recon", stairs: "stairs" })]
+#[case::workshop(StairCase { map: YARD, actor: "recon", stairs: "stairs" })]
+#[case::ward(StairCase { map: include_str!("../hospital.map"), actor: "recon", stairs: "stairs" })]
+#[case::glasshouse(StairCase { map: include_str!("../conservatory.map"), actor: "ascend", stairs: "flight" })]
+#[case::steelworks(StairCase { map: include_str!("../foundry.map"), actor: "recon", stairs: "stairs" })]
+#[case::switchboard(StairCase { map: include_str!("../exchange.map"), actor: "recon", stairs: "stairs" })]
+fn stair_route(#[case] case: StairCase<'_>) -> Result<()> {
+    let stamps = layout(case.map)?;
     let foot = stamps
         .iter()
-        .find(|s| s.name == actor)
+        .find(|s| s.name == case.actor)
         .ok_or("missing climber")?;
     let at = |dy, dz, names: &[&str]| {
         stamps.iter().any(|s| {
@@ -86,7 +101,7 @@ fn stair_route(#[case] map: &str, #[case] actor: &str, #[case] stairs: &str) -> 
         })
     };
     let floor = &["deck", "plank", "tiles", "iron"];
-    for name in [stairs, "banister"] {
+    for name in [case.stairs, "banister"] {
         assert!(at(0, 0, &[name]), "{foot:?} needs aligned {name}");
     }
     for dy in -3..=0 {
@@ -110,7 +125,13 @@ fn stair_route(#[case] map: &str, #[case] actor: &str, #[case] stairs: &str) -> 
 
 /// Check each occupied cell, including both ends of the two-step patrol.
 fn blocks_route(route: &Stamp<'_>, stamp: &Stamp<'_>) -> bool {
-    if stamp.z != route.z || stamp.y != route.y || !(route.x..=route.x + 2).contains(&stamp.x) {
+    if stamp.z != route.z {
+        return false;
+    }
+    if stamp.y != route.y {
+        return false;
+    }
+    if !(route.x..=route.x + 2).contains(&stamp.x) {
         return false;
     }
     match stamp.name {

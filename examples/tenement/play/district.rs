@@ -95,29 +95,39 @@ impl District {
             .push(("asphalt", Pos(-16, -16, 0), 34 + self.extra, 34));
         self.stamps
             .push((floor, Pos(-6, -6, 0), 13 + self.extra, 13));
-        for x in -5..=5 + self.extra {
-            for y in -4..=5 {
-                self.board.floor.insert(Pos(x, y, 0));
-            }
-        }
+        self.ground_cells();
         for x in (-6..=10 + self.extra).step_by(2) {
             self.stamp(
                 if x.rem_euclid(4) == 0 { wall } else { window },
                 Pos(x, -5, 0),
             );
         }
-        for y in (-5..=9).step_by(2) {
-            let key = match wall {
-                "ward" => "-ward",
-                "glass" => "-glass",
-                "brick" => "-brick",
-                "plaster" => "-plaster",
-                _ => "-bay",
-            };
-            self.stamp(if y == 3 { "-door" } else { key }, Pos(-6, y, 0));
-        }
+        self.side_elevation(wall);
         for x in -5..=5 + self.extra {
             self.stamp("lip", Pos(x, 7, 0));
+        }
+    }
+
+    /// Populate the walkable ground before cover and gallery cuts are applied.
+    fn ground_cells(&mut self) {
+        for x in -5..=5 + self.extra {
+            for y in -4..=5 {
+                self.board.floor.insert(Pos(x, y, 0));
+            }
+        }
+    }
+
+    /// Place the door within the same two-cell elevation rhythm as the wall.
+    fn side_elevation(&mut self, wall: &'static str) {
+        let key = match wall {
+            "ward" => "-ward",
+            "glass" => "-glass",
+            "brick" => "-brick",
+            "plaster" => "-plaster",
+            _ => "-bay",
+        };
+        for y in (-5..=9).step_by(2) {
+            self.stamp(if y == 3 { "-door" } else { key }, Pos(-6, y, 0));
         }
     }
 
@@ -189,8 +199,8 @@ impl District {
     }
 
     fn reserve(&mut self, key: &'static str, p: Pos) -> Result<()> {
-        if !self.board.floor.contains(&p) || self.board.links.contains_key(&p) || CREW.contains(&p)
-        {
+        let occupied = self.board.links.contains_key(&p) || CREW.contains(&p);
+        if !self.board.floor.contains(&p) || occupied {
             return Err(format!("blocked edit {key} at {p:?}").into());
         }
         self.block(key, p);
@@ -202,15 +212,7 @@ impl District {
         let s = self.extra;
         let height = self.cache.1 - 1;
         let spot = if self.id.is_multiple_of(2) { -1 } else { 0 };
-        self.block(hero, Pos(-4, spot, 0));
-        for x in -5..=-3 {
-            for y in spot - 1..=spot + 1 {
-                let p = Pos(x, y, 0);
-                self.board.floor.remove(&p);
-                self.board.cover.insert(p);
-            }
-        }
-        self.stamp(light, Pos(-4, spot, 0));
+        self.landmark(hero, light, spot);
         self.block(side, Pos(-4, 4, 0));
         self.stamp(small, Pos(7 + s, -1, 0));
         self.stamp("pool", Pos(5 + s, 5, 0));
@@ -221,21 +223,7 @@ impl District {
         self.stamp("shine", SWITCH);
         self.stamp("pool", EXIT);
         self.stamp("pool", self.cache);
-        let mut state = self
-            .seed
-            .wrapping_add(u32::try_from(self.id).unwrap_or_default());
-        for x in (-2..=s).step_by(2) {
-            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            let y = if state & 0x8000 == 0 { 0 } else { 2 };
-            self.block(
-                if state & 0x1000 == 0 {
-                    "case"
-                } else {
-                    "barrels"
-                },
-                Pos(x, y, 0),
-            );
-        }
+        self.seeded_cover(s);
         for x in (3..=s).step_by(3) {
             self.block(side, Pos(x, -3, 0));
             self.block(small, Pos(x, 4, 0));
@@ -245,6 +233,36 @@ impl District {
             self.stamp("litter", p);
         }
         self.decor(small);
+    }
+
+    /// Reserve the full nine-cell landmark footprint before smaller dressing.
+    fn landmark(&mut self, hero: &'static str, light: &'static str, spot: i32) {
+        self.block(hero, Pos(-4, spot, 0));
+        for x in -5..=-3 {
+            for y in spot - 1..=spot + 1 {
+                let p = Pos(x, y, 0);
+                self.board.floor.remove(&p);
+                self.board.cover.insert(p);
+            }
+        }
+        self.stamp(light, Pos(-4, spot, 0));
+    }
+
+    /// Keep repeatable cover variation separate from the fixed mission lanes.
+    fn seeded_cover(&mut self, extra: i32) {
+        let mut state = self
+            .seed
+            .wrapping_add(u32::try_from(self.id).unwrap_or_default());
+        for x in (-2..=extra).step_by(2) {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            let y = if state & 0x8000 == 0 { 0 } else { 2 };
+            let asset = if state & 0x1000 == 0 {
+                "case"
+            } else {
+                "barrels"
+            };
+            self.block(asset, Pos(x, y, 0));
+        }
     }
 
     /// Location-specific staging stays outside the travel lanes.

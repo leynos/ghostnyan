@@ -26,7 +26,24 @@ fn decode(name: &str, native: bool) -> Result<Vec<RgbaImage>> {
     let key = name.strip_prefix('-').unwrap_or(name);
     let bytes = crate::catalogue::artwork(key)?;
     let strip = image::load_from_memory(bytes)?.into_rgba8();
-    let animated = key.starts_with("close-")
+    let animated = has_animation(key);
+    let width = if animated {
+        strip.height()
+    } else {
+        strip.width()
+    };
+    if animated && strip.dimensions() != (768, 192) {
+        return Err(format!("invalid animation strip {key}").into());
+    }
+    Ok((0..strip.width())
+        .step_by(width as usize)
+        .map(|x| orient_frame(&strip, (x, width), name, animated && !native))
+        .collect())
+}
+
+/// The registered shot and close-up actors use four poses in one strip.
+fn has_animation(key: &str) -> bool {
+    key.starts_with("close-")
         || matches!(
             key,
             "walker"
@@ -39,27 +56,19 @@ fn decode(name: &str, native: bool) -> Result<Vec<RgbaImage>> {
                 | "sentry"
                 | "parked"
                 | "folded"
-        );
-    let width = if animated {
-        strip.height()
-    } else {
-        strip.width()
-    };
-    if animated && strip.dimensions() != (768, 192) {
-        return Err(format!("invalid animation strip {key}").into());
+        )
+}
+
+/// Orient one frame and scale only the small-map actor poses.
+fn orient_frame(strip: &RgbaImage, (x, width): (u32, u32), name: &str, small: bool) -> RgbaImage {
+    let mut frame = imageops::crop_imm(strip, x, 0, width, strip.height()).to_image();
+    if name.starts_with('-') {
+        imageops::flip_horizontal_in_place(&mut frame);
     }
-    let mut frames = Vec::new();
-    for x in (0..strip.width()).step_by(width as usize) {
-        let mut frame = imageops::crop_imm(&strip, x, 0, width, strip.height()).to_image();
-        if name.starts_with('-') {
-            imageops::flip_horizontal_in_place(&mut frame);
-        }
-        if animated && !native {
-            frame = imageops::resize(&frame, 72, 72, imageops::FilterType::Lanczos3);
-        }
-        frames.push(frame);
+    if small {
+        frame = imageops::resize(&frame, 72, 72, imageops::FilterType::Lanczos3);
     }
-    Ok(frames)
+    frame
 }
 
 /// Place sprites by their feet and wall panels along either rear edge.
