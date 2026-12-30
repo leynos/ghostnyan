@@ -3,6 +3,8 @@
 mod assets;
 #[cfg(test)]
 mod clearance;
+#[cfg(test)]
+pub(crate) use clearance::climb_blockers;
 mod depth;
 mod motion;
 #[cfg(test)]
@@ -20,6 +22,7 @@ pub(super) use motion::Motion;
 use crate::{Result, scene::rectangle};
 
 type Depth = ImageBuffer<Luma<i64>, Vec<i64>>;
+type Glass = HashMap<(u32, u32), (i64, Rgba<u8>)>;
 type Atlas<'map> = HashMap<(&'map str, i32), RgbaImage>;
 
 #[derive(Clone, Copy)]
@@ -131,7 +134,11 @@ impl<'map> Builder<'map> {
                 let art = sprite(&mut self.atlas, piece.key(self.origin))?;
                 piece.paint(
                     art,
-                    (&mut self.base, &mut self.motion.depth),
+                    (
+                        &mut self.base,
+                        &mut self.motion.depth,
+                        self.motion.glass.as_mut(),
+                    ),
                     light.as_ref(),
                 );
             }
@@ -149,7 +156,7 @@ impl<'map> Builder<'map> {
             return Err("map exceeds 4096 pieces".into());
         }
         if !self.motion.place(name, cell)? {
-            self.pieces.push(Piece::new(name, cell));
+            self.pieces.push(Piece::new(name, cell)?);
         }
         Ok(())
     }
@@ -195,6 +202,11 @@ pub(super) fn assemble(map: &str) -> Result<(RgbaImage, Motion)> { assemble_at(m
 
 /// Bake a district at a trusted canvas size, e.g. the full campaign stage.
 pub(super) fn assemble_at(map: &str, size: (u32, u32)) -> Result<(RgbaImage, Motion)> {
+    prepare(map, size)?.bake()
+}
+
+/// Collect the exact same pieces for rendering and diagnostic climb checks.
+fn prepare(map: &str, size: (u32, u32)) -> Result<Builder<'_>> {
     let mut builder = Builder {
         base: RgbaImage::from_pixel(size.0, size.1, Rgba([12, 13, 20, 255])),
         atlas: Atlas::new(),
@@ -215,7 +227,7 @@ pub(super) fn assemble_at(map: &str, size: (u32, u32)) -> Result<(RgbaImage, Mot
     if builder.count == 0 {
         return Err("empty district".into());
     }
-    builder.bake()
+    Ok(builder)
 }
 
 /// Keep depth across cut planes so a tall machine still masks a more distant deck.

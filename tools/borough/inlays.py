@@ -63,6 +63,24 @@ def rails():
     return art.image
 
 
+def runway(offset):
+    """Cast one flush crane track with tie plates below the bogie contact line."""
+    art = Inlay(2)
+    for u in (-0.325, 0.175):
+        art.line("#1c1921", 14, (u, offset - 0.29), (u, offset + 0.29))
+        art.line("#58473c", 9, (u, offset - 0.28), (u, offset + 0.28))
+        for end in (-0.22, 0.22):
+            art.line("#b68758", 3, (u, offset + end), (u + 0.03, offset + end))
+    for dy, c, w in [
+        (0, "#101320", 14),
+        (-0.016, "#524953", 9),
+        (-0.032, "#9f8d77", 4),
+        (-0.073, "#efe3d3", 1),
+    ]:
+        art.line(c, w, (-0.5, offset + dy), (0.5, offset + dy))
+    return art.image
+
+
 def crossing():
     """Set timber planks flush with the rails, leaving flangeways exposed."""
     art = Inlay(3)
@@ -220,6 +238,8 @@ def whitecaps(output):
 def build(source, output):
     """Register inlays, e.g. d.rail across consecutive Y cells."""
     lines(output)
+    runway(0.31).save(output / "d.dockside.png")
+    runway(-0.07).save(output / "d.landside.png")
     whitecaps(output)
     crossing().save(output / "d.crossing.png")
     crests(output)

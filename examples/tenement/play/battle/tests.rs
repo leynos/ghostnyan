@@ -3,7 +3,6 @@
 use rstest::rstest;
 
 use super::{Aim, Battle, District, Notice, Order, Pos, Result as TestResult, Weapon};
-use crate::play::travel::Travel;
 
 #[rstest]
 #[case(Aim::Rifle)]
@@ -82,18 +81,10 @@ fn replay_choices() -> TestResult<()> {
         route, expected,
         "execution should return every previewed path edge"
     );
-    let mut travel = Travel::default();
-    travel.start(&route, b.map.cache);
-    let (from_x, from_y) = origin.screen(0);
-    let (to_x, to_y) = b.map.cache.screen(0);
     assert_eq!(
-        travel.next(),
-        Some((
-            from_x - to_x,
-            from_y - to_y,
-            56 * (origin.0 + origin.1 + origin.2 - b.map.cache.0 - b.map.cache.1 - b.map.cache.2)
-        )),
-        "animation should begin at the route's first cell"
+        route.steps.first(),
+        Some(&origin),
+        "the animation route must start at the actor's feet"
     );
     b.end()?;
     b.act(super::EXIT)?;
@@ -184,7 +175,11 @@ fn ambush(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 
 #[when("the guard commits a shot")]
 fn engage(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
-    scenario.with_world(|w| w.non_send_mut::<Battle>().end().expect("resolve"));
+    scenario.with_world(|w| {
+        let mut b = w.non_send_mut::<Battle>();
+        b.watch();
+        b.end().expect("resolve");
+    });
 }
 
 #[then("only the reaction consumes a roll")]
@@ -364,3 +359,31 @@ fn shield_wins(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 fn coordinated_phase() {}
 
 mod impact;
+
+#[then("the cancelled shot is absent from the visible sequence")]
+fn visible_interrupt(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+    scenario.with_world(|w| {
+        let actions = w.non_send_mut::<Battle>().take_events();
+        let shooters = actions
+            .iter()
+            .filter_map(|event| match event.action {
+                super::Action::Attack(shot) => shot.origin.map(|p| p.0),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(shooters, [0], "only the operative fires");
+    });
+}
+
+impl Battle {
+    /// Set up a lethal guard shot on the selected courier for presentation tests.
+    pub(in crate::play) fn shoot_courier(&mut self) -> TestResult<Pos> {
+        let pos = self.unit(0).ok_or("missing courier")?.pos;
+        self.edit(0, |unit| {
+            unit.cargo = true;
+            unit.hp = 1;
+        });
+        self.fire((4, 0), (32, 0, 100), Aim::Snap)?;
+        Ok(pos)
+    }
+}

@@ -10,14 +10,14 @@ mod district;
 mod feedback;
 mod hud;
 pub(super) mod matches;
+mod motion;
 mod projection;
-mod travel;
 mod view;
 
 use battle::{Aim, Battle, Order, Utility};
-use board::{Pos, Route};
+use board::Pos;
 use district::District;
-use travel::Travel;
+use motion::Playback;
 use winit::{
     dpi::{PhysicalPosition, PhysicalSize},
     keyboard::{Key, NamedKey},
@@ -27,21 +27,12 @@ use crate::{Result, Scene};
 
 pub(super) const CANVAS: (u32, u32) = (1440, 980);
 
-/// Restarting a scene or ending the phase supersedes the prior impact.
-fn cancels_impact(key: &Key) -> bool {
-    match key {
-        Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight | NamedKey::Space) => true,
-        Key::Character(c) => matches!(c.to_lowercase().as_str(), "r" | "n"),
-        _ => false,
-    }
-}
-
 pub(super) struct Game {
     battle: Battle,
     scene: Scene,
     feedback: hud::signals::Feedback,
-    travel: Travel,
-    moving: Option<(i32, i32, i32)>,
+    playback: Playback,
+    camera: view::Camera,
     last_tick: Option<usize>,
     hud: hud::Hud,
     audio: Option<audio::Audio>,
@@ -57,7 +48,7 @@ impl Game {
     /// Load one mission, e.g. game 1 0 starts the compact tenement.
     pub fn start(id: usize, seed: u32, sound: bool) -> Result<Self> {
         let map = District::generate(id, seed)?;
-        let scene = Scene::parse(&projection::map(&map, 0)?)?;
+        let scene = Self::compact(&map)?;
         let battle = Battle::new(map)?;
         let mut audio = sound.then(audio::Audio::open);
         if let Some(device) = &mut audio {
@@ -67,8 +58,8 @@ impl Game {
             battle,
             scene,
             feedback: hud::signals::Feedback::default(),
-            travel: Travel::default(),
-            moving: None,
+            playback: Playback::default(),
+            camera: view::Camera::default(),
             last_tick: None,
             hud: hud::Hud::new()?,
             audio,
@@ -81,82 +72,61 @@ impl Game {
         })
     }
 
-    fn camera(&mut self, pan: i32) -> Result<()> {
+    fn camera(&mut self, pan: i32) {
         let next = pan.clamp(0, self.battle.map.extra);
         if next != self.pan {
             self.pan = next;
-            self.scene = Scene::parse(&projection::map(&self.battle.map, next)?)?;
+            self.camera
+                .compact(next, self.last_tick.is_some() && !self.feedback.reduced);
         }
         self.hover = None;
         self.confirm = None;
-        Ok(())
     }
 
     fn restart(&mut self, id: usize, seed: u32) -> Result<()> {
+        self.playback = Playback::default();
+        self.feedback.reset();
+        self.camera = view::Camera::default();
         if self.battle.map.expanded {
             return self.load_city(id, seed);
         }
         let map = District::generate(id, seed)?;
-        self.scene = Scene::parse(&projection::map(&map, 0)?)?;
+        self.scene = Self::compact(&map)?;
         self.pan = 0;
         self.hover = None;
+        self.confirm = None;
         self.battle = Battle::new(map)?;
         Ok(())
     }
 
     fn sound(&mut self) -> Result<()> {
-        if let Some(device) = &mut self.audio {
+        if let Some(device) = &mut self.audio
+            && !self.playback.playing()
+        {
             device.play(self.battle.cue)?;
         }
 
         Ok(())
     }
 
-    /// Bind preview and execution to the same state, e.g. Enter confirms a path.
-    pub fn key(&mut self, key: &Key) -> Result<()> {
-        let id = self.battle.map.id;
-        let seed = self.battle.map.seed;
-        let should_cancel_impact = cancels_impact(key);
-        self.skip();
-        if self.inspect(key)? {
-            return Ok(());
-        }
-        self.battle.notice = battle::Notice::Quiet;
-        self.battle.cue = "select";
+    /// Finish or discard an order before accepting another. No repeated input is queued.
+    fn during_playback(key: &Key) -> bool {
         match key {
-            Key::Named(NamedKey::ArrowLeft) => {
-                self.restart(if id == 1 { 29 } else { id - 1 }, seed)?;
-            }
-            Key::Named(NamedKey::ArrowRight) => self.restart(id.rem_euclid(29) + 1, seed)?,
-            Key::Named(NamedKey::Space) => self.battle.end()?,
-            Key::Named(NamedKey::Enter) => {
-                if let Some(p) = self.confirm {
-                    self.execute(p)?;
-                }
-            }
-            Key::Character(c) => {
-                if !self.character(c, id, seed)? {
-                    return Ok(());
-                }
-            }
-            _ => return Ok(()),
+            Key::Named(NamedKey::ArrowLeft | NamedKey::ArrowRight | NamedKey::Enter) => true,
+            Key::Character(c) => matches!(c.to_lowercase().as_str(), "m" | "f" | "n" | "r"),
+            _ => false,
         }
-        self.finish_key(should_cancel_impact)
     }
 
-    /// Retire an old impact only when the key committed a new action.
-    fn finish_key(&mut self, should_cancel_impact: bool) -> Result<()> {
-        if should_cancel_impact || matches!(self.battle.notice, battle::Notice::Use(_)) {
-            self.feedback.cancel();
-        }
-        self.confirm = None;
-        self.sound()
-    }
-
-    /// Apply a recognized character shortcut and report whether it was handled.
-    fn character(&mut self, c: &str, id: usize, seed: u32) -> Result<bool> {
-        match c.to_lowercase().as_str() {
-            "f" => self.feedback.reduced = !self.feedback.reduced,
+    /// Handle a character shortcut and report whether it consumed the key.
+    fn shortcut(&mut self, key: &str, id: usize, seed: u32) -> Result<bool> {
+        match key {
+            "f" => {
+                self.feedback.reduced = !self.feedback.reduced;
+                if self.feedback.reduced {
+                    self.skip()?;
+                }
+            }
             "r" => self.restart(id, seed)?,
             "n" => self.restart(id, seed.wrapping_add(1))?,
             "m" => {
@@ -164,8 +134,8 @@ impl Game {
                     a.toggle();
                 }
             }
-            "q" => self.camera(self.pan - 3)?,
-            "e" => self.camera(self.pan + 3)?,
+            "q" => self.camera(self.pan - 3),
+            "e" => self.camera(self.pan + 3),
             "a" => {
                 self.battle.aim = match self.battle.aim {
                     Aim::Snap => Aim::Aimed,
@@ -176,19 +146,65 @@ impl Game {
                 }
             }
             "p" => self.battle.output = self.battle.output.next(),
-            k @ ("1" | "2" | "3" | "4") => self.battle.select(k.parse::<usize>()? - 1),
-            "g" => self.battle.utility(Utility::Guard)?,
-            "s" => self.battle.utility(Utility::Smoke)?,
-            "h" => self.battle.utility(Utility::Heal)?,
-            "l" => self.battle.utility(Utility::Reload)?,
-            "v" => self.battle.utility(Utility::Vent)?,
+            k @ ("1" | "2" | "3" | "4") => {
+                self.battle.select(k.parse::<usize>()? - 1);
+                if let Some(actor) = self.battle.unit(self.battle.selected) {
+                    self.approach(actor.pos)?;
+                }
+            }
+            "g" => self.utility(Utility::Guard)?,
+            "s" => self.utility(Utility::Smoke)?,
+            "h" => self.utility(Utility::Heal)?,
+            "l" => self.utility(Utility::Reload)?,
+            "v" => self.utility(Utility::Vent)?,
             _ => return Ok(false),
         }
         Ok(true)
     }
 
+    /// Bind preview and execution to the same state, e.g. Enter confirms a path.
+    pub fn key(&mut self, key: &Key) -> Result<()> {
+        if self.playback.playing() && !Self::during_playback(key) {
+            return Ok(());
+        }
+        self.feedback.invalidate();
+        let id = self.battle.map.id;
+        let seed = self.battle.map.seed;
+        if self.inspect(key)? {
+            return Ok(());
+        }
+        self.battle.notice = battle::Notice::Quiet;
+        self.battle.cue = "select";
+        match key {
+            Key::Named(NamedKey::ArrowLeft) => {
+                self.restart(if id == 1 { 29 } else { id - 1 }, seed)?;
+            }
+            Key::Named(NamedKey::ArrowRight) => self.restart(id.rem_euclid(29) + 1, seed)?,
+            Key::Named(NamedKey::Space) => {
+                self.battle.watch();
+                self.battle.end()?;
+                self.present();
+            }
+            Key::Named(NamedKey::Enter) => {
+                if let Some(p) = self.confirm {
+                    self.execute(p)?;
+                } else {
+                    self.skip()?;
+                }
+            }
+            Key::Character(c) if self.shortcut(&c.to_lowercase(), id, seed)? => {}
+            _ => return Ok(()),
+        }
+        self.confirm = None;
+        self.sound()
+    }
+
     /// Hit test the same projected foot positions used by the compositor.
     pub fn pointer(&mut self, point: PhysicalPosition<u32>, size: PhysicalSize<u32>) {
+        if self.playback.playing() {
+            self.hover = None;
+            return;
+        }
         let scale = |v: u32, max: u32, extent: u32| {
             v.checked_mul(max)?.checked_div(extent)?.try_into().ok()
         };
@@ -202,7 +218,7 @@ impl Game {
             self.hover = None;
             return;
         }
-        let (col, row) = self.lens.canvas((x, y));
+        let (col, row) = self.camera.window.canvas((x, y));
         let body = self.battle.observed().find(|(_, unit)| {
             let (a, b) = self.screen(unit.pos);
             (a - col).abs() < 26 && (b - 90..=b).contains(&row)
@@ -228,47 +244,67 @@ impl Game {
             .or(tile);
     }
 
-    fn skip(&mut self) {
-        self.travel = Travel::default();
-        self.moving = None;
+    fn skip(&mut self) -> Result<()> {
+        let moving = self.playback.playing();
+        self.playback.finish();
+        self.camera.settle();
+        if moving && let Some(u) = self.battle.unit(self.battle.selected) {
+            self.approach(u.pos)?;
+            self.camera.settle();
+        }
+        Ok(())
     }
-    /// Animate planar travel while cut-plane changes settle immediately.
-    fn should_animate(&self, route: &Route, destination: Pos) -> bool {
-        if self.feedback.reduced {
-            false
-        } else if self.battle.map.expanded {
-            route.steps.iter().all(|step| step.2 == destination.2)
-        } else {
-            true
+
+    fn present(&mut self) {
+        let events = self.battle.take_events();
+        self.feedback
+            .commit(&events, self.last_tick.unwrap_or_default());
+        self.playback.schedule(events, self.feedback.reduced);
+        if self.playback.playing() {
+            self.hover = None;
+            self.confirm = None;
+            self.playback
+                .settle_order(&self.battle.sight(), self.battle.notice);
         }
     }
+
+    fn utility(&mut self, key: Utility) -> Result<()> {
+        self.battle.watch();
+        self.battle.utility(key)?;
+        self.present();
+        Ok(())
+    }
+
     fn execute(&mut self, p: Pos) -> Result<()> {
-        self.skip();
-        if let Some(route) = self.battle.act(p)? {
-            self.follow(p)?;
-            if self.should_animate(&route, p) {
-                self.travel.start(&route, p);
-                self.moving = self.travel.first();
+        self.feedback.invalidate();
+        self.battle.watch();
+        if let Some(route) = self.battle.act(p)?
+            && let Some(&first) = route.steps.first()
+        {
+            self.approach(if self.feedback.reduced { p } else { first })?;
+            for step in &route.steps {
+                self.prepare(step.2)?;
             }
         }
-        if !matches!(self.battle.notice, battle::Notice::Denied(_)) {
-            self.feedback
-                .commit(p, self.battle.notice, self.last_tick.unwrap_or_default());
-        }
+        self.present();
         self.hover = None;
         Ok(())
     }
 
     /// Confirm on the second click. Selecting a friendly unit is immediate.
     pub fn click(&mut self) -> Result<()> {
+        if self.playback.playing() {
+            return Ok(());
+        }
         let Some(pos) = self.hover else {
             self.confirm = None;
             return Ok(());
         };
         match self.battle.preview(pos) {
             Order::Select(_) => {
-                self.skip();
+                self.skip()?;
                 self.battle.act(pos)?;
+                self.feedback.invalidate();
                 self.hover = None;
                 self.confirm = None;
             }
@@ -290,50 +326,58 @@ impl Game {
         Ok(())
     }
 
-    /// Prepare a frame. Repeating tick 12 preserves its travel sample.
-    pub fn prepare_frame(&mut self, tick: usize) -> Result<()> {
-        if self.last_tick != Some(tick) {
-            self.feedback
-                .track(self.confirm.or(self.hover).map(|p| self.screen(p)));
-            self.moving = self.travel.next();
-            self.last_tick = Some(tick);
-        }
-        let mut actors = Vec::new();
-        let skins = [
-            "onyx", "silver", "copper", "indigo", "guard", "shield", "walker",
-        ];
-        for (i, u) in self.battle.observed().filter(|(_, u)| self.visible(u.pos)) {
-            actors.push((*skins.get(i).ok_or("missing skin")?, self.local(u.pos)));
-        }
-        for p in self.battle.rescues.iter().filter(|p| self.visible(**p)) {
-            actors.push(("tenant", self.local(*p)));
-        }
-        let motion = self.scene.district.as_mut().ok_or("no district")?;
-        motion.cast(&actors)?;
-        if let Some(offset) = self.moving
-            && let Some(skin) = skins.get(self.battle.selected)
-        {
-            motion.shift(skin, offset);
+    fn advance(&mut self) -> Result<()> {
+        self.camera.tick();
+        if !self.camera.panning() {
+            let sound = self.playback.next();
+            if let (Some(device), Some(cue)) = (&mut self.audio, sound) {
+                device.play(cue)?;
+            }
+            self.tracking()?;
         }
         Ok(())
     }
 
-    /// Composite the prepared frame, e.g. `draw(12)` after `prepare_frame(12)`.
+    /// Consume a clock tick only once, including any cue due on this frame.
+    fn tick(&mut self, tick: usize) -> Result<Option<&'static str>> {
+        if self.last_tick == Some(tick) {
+            return Ok(None);
+        }
+        self.advance()?;
+        self.last_tick = Some(tick);
+        Ok(self
+            .playback
+            .current
+            .map(|f| f.sound)
+            .filter(|s| !s.is_empty()))
+    }
+
+    /// Advance feedback on the presentation clock, e.g. before drawing frame 12.
+    pub fn prepare_frame(&mut self, tick: usize) -> Result<()> {
+        self.tick(tick)?;
+        let frame = self
+            .playback
+            .sample()
+            .unwrap_or_else(|| self.playback.rest(&self.battle.sight()));
+        let target = (!self.playback.playing())
+            .then(|| self.confirm.or(self.hover))
+            .flatten();
+        self.feedback.update(&self.battle, &frame, (target, tick));
+        Ok(())
+    }
+
+    /// Composite a prepared frame. Redrawing frame 12 consumes no clock tick.
     pub fn draw(&self, tick: usize) -> Result<image::RgbaImage> {
-        self.hud.draw(self, self.scene.draw(tick))
+        let frame = self
+            .playback
+            .sample()
+            .unwrap_or_else(|| self.playback.rest(&self.battle.sight()));
+        let weather = tick.saturating_mul(5).div_euclid(12);
+        self.hud.draw(self, self.backdrop(weather)?, &frame)
     }
 }
 
-/// Write occupied voxels, e.g. voxels 1 0 for the opening layout.
-pub(super) fn export(id: usize, seed: u32) -> Result<()> {
-    use std::io::Write;
-    writeln!(
-        std::io::stdout().lock(),
-        "{}",
-        projection::voxels(&District::generate(id, seed)?)
-    )?;
-    Ok(())
-}
+pub(super) use projection::export;
 
 /// Check a complete recorded extraction without graphics or audio.
 pub(super) fn verify_demo() -> Result<()> {

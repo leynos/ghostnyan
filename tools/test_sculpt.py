@@ -2,14 +2,27 @@
 
 import sys
 import unittest
+from itertools import pairwise, product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 import sculpt
-from borough import civic
-from borough.services import chain
-from borough.site import FenceRun, PropStyle, Site, encode
+from borough import civic, harbour
+from borough.bays import FAMILIES, ORDER, course, patterned
+from borough.services import chain, manifold
+from borough.site import (
+    LIMITS,
+    RESERVED,
+    SOLID,
+    SURFACE,
+    FenceRun,
+    PropStyle,
+    Site,
+    area,
+    encode,
+)
+from borough.wear import dress
 from sculpt import VENUES, build, verify
 
 
@@ -200,6 +213,170 @@ class Districts(unittest.TestCase):
         self.assertIsNone(site.block(6, -3, 0, 1))
         with self.assertRaisesRegex(ValueError, "diagonal"):
             chain(site, "pipe", 0, [(1, 0), (2, 1)])
+
+    def test_each_gallery_has_contrasting_surfaces(self):
+        for recipe in VENUES:
+            site = recipe()
+            for (x, y, z, side), bay in site.elevations.items():
+                if bay[:-1] not in FAMILIES:
+                    continue
+                dx, dy = (0, 3) if side else (3, 0)
+                neighbours = [(x + dx, y + dy, z, side), (x, y, z + 1, side)]
+                for point in neighbours:
+                    with self.subTest(stage=site.number, panel=bay, neighbour=point):
+                        self.assertNotEqual(
+                            site.elevations.get(point), bay, "repeated bay"
+                        )
+
+    def test_empty_manual_elevation_is_rejected(self) -> None:
+        site = Site(1, "slab")
+        with self.assertRaisesRegex(ValueError, "empty elevation"):
+            site.wall_sequence(min(FAMILIES), (0, 0, 1, False), "")
+
+    def test_course_has_quiet_bays_and_a_single_focal_opening(self):
+        for family in sorted(FAMILIES):
+            with self.subTest(family=family):
+                run = course(family, ((0, 1, 0), False), 9, {})
+                self.assertEqual(run, course(family, ((0, 1, 0), False), 9, {}))
+                self.assertEqual(run.count(family + str(ORDER[family][3])), 1)
+                self.assertTrue(all(a != b for a, b in pairwise(run)))
+                self.assertGreaterEqual(
+                    sum(v[-1] in {str(k) for k in ORDER[family][:2]} for v in run), 5
+                )
+        for invalid in ["1", "0134", "01311"]:
+            with self.assertRaisesRegex(ValueError, "sequence"):
+                patterned("ward", 4, invalid)
+
+    def test_wear_is_local_and_avoids_reserved_cells(self):
+        grid = list(area(LIMITS))
+
+        def painted(reversed_order, protected):
+            site = Site(1, "terrazzo")
+            if protected:
+                site.solid(0, (8, -8, 8, -8))
+                site.exits.add((9, -8, 0))
+                site.mark("d.rail", (6, -10, 0), (1, 21))
+            dress(
+                site, grid[::-1] if reversed_order else grid, SURFACE, (RESERVED, SOLID)
+            )
+            return {
+                (x, y, z): key for key, x, y, z, _, _ in site.pieces if key != "d.rail"
+            }
+
+        plain = painted(False, False)
+        result = painted(True, True)
+        self.assertGreater(len(plain), 30)
+        self.assertGreater(len(set(plain.values())), 6)
+        self.assertEqual(
+            result, painted(False, True), "iteration order changed the wear"
+        )
+        spared = {(8, -8, 0), (9, -8, 0)} | {(6, y, 0) for y in range(-10, 11)}
+        self.assertTrue(
+            spared & plain.keys(), "this sample must have wear on the track"
+        )
+        self.assertFalse((spared | RESERVED) & result.keys())
+        self.assertEqual(
+            {p: k for p, k in plain.items() if p[0] < 5},
+            {p: k for p, k in result.items() if p[0] < 5},
+            "a new wall redressed distant cells",
+        )
+
+    def test_cutaway_keeps_the_kiosk_door_on_a_floor(self):
+        site = Site(28, "asphalt")
+        site.deck(1, "slab", (-6, -9, 1, -4))
+        site.shelf(1, (-6, -9, -2, -7))
+        site.prop("ticketing", (-2, -8, 1), PropStyle(size=(3, 2)))
+        edge = (-1, -8, 1)
+        self.assertNotIn(edge, site.ledges)
+        site.finish()
+        self.assertIn(edge, site.ledges)
+        self.assertNotIn((0, -8, 1), site.ledges, "keep unrelated floor cut away")
+        self.assertIn(
+            ("+p.ticketing@3x2", -2, -8, 1, 1, 1),
+            [p for p in site.pieces if "ticketing" in p[0]],
+        )
+
+    def test_whole_plinth_cannot_override_a_stair_cut(self):
+        site = Site(28, "slab")
+        site.deck(1, "slab", (-6, -9, 1, -4))
+        site.shelf(1, (-6, -9, -2, -7))
+        site.foreground.add((-1, -8, 1))
+        site.prop("ticketing", (-2, -8, 1), PropStyle(size=(3, 2)))
+        with self.assertRaisesRegex(ValueError, "plinth"):
+            site.finish()
+
+    def test_ferry_has_clear_access_past_the_waiting_room(self):
+        terminal = harbour.ferry()
+        terminal.finish()
+        for x, y in product(range(8, 12), range(3, 11)):
+            self.assertIsNone(
+                terminal.block(x, y, 0, 1), f"traffic lane blocked at {x, y}"
+            )
+
+    def test_tall_prop_removes_only_the_intruding_slab(self):
+        site = Site(6, "slab")
+        for floor in (1, 2):
+            site.deck(floor, "maple", (-10, -7, -4, -2))
+        site.prop("portico", (-7, -5, 0), PropStyle(size=(5, 1)))
+        site.finish()
+        for x in range(-9, -4):
+            self.assertIsNone(
+                site.block(x, -5, 1), "gallery slices through the stone arch"
+            )
+            self.assertEqual(site.block(x, -5, 1, 2), SOLID)
+            self.assertIsNone(site.block(x, -5, 1, 3))
+            self.assertIsNotNone(
+                site.block(x, -5, 2), "roof cut despite a clear storey"
+            )
+            self.assertIsNotNone(site.block(x, -4, 1), "cut too far into the gallery")
+        self.assertEqual(site.block(-7, -5, 0, 3), SOLID, "missing lower support")
+
+    def test_headroom_rejects_a_landing_or_furniture_above_the_arch(self):
+        for conflict in ("landing", "cabinet"):
+            site = Site(6, "slab")
+            site.deck(1, "maple", (-10, -7, -4, -2))
+            site.prop("portico", (-7, -5, 0), PropStyle(size=(5, 1)))
+            if conflict == "landing":
+                site.exits.add((-8, -5, 1))
+            else:
+                site.prop("service", (-8, -5, 1))
+            with self.subTest(conflict=conflict):
+                with self.assertRaisesRegex(ValueError, "headroom: portico"):
+                    site.finish()
+                self.assertIsNotNone(site.block(-9, -5, 1), "refusal left partial cut")
+
+    def test_through_pipes_need_a_receiver_at_both_ends(self):
+        site = Site(14, "tread")
+        site.prop("verticaltank", (5, -6, 0))
+        path = [(5, -5), (5, -3)]
+        with self.assertRaisesRegex(ValueError, "unconnected manifold"):
+            manifold(site, 0, path)
+        self.assertIsNone(site.block(5, -5, 0, 1), "failed joint left half a pipe")
+        site.prop("iron", (5, -2, 0))
+        with self.assertRaisesRegex(ValueError, "unconnected manifold"):
+            manifold(site, 0, path)
+        self.assertIsNone(site.block(5, -5, 0, 1), "wrong receiver left half a pipe")
+        site = Site(14, "tread")
+        site.prop("verticaltank", (5, -6, 0))
+        site.prop("verticaltank", (5, -2, 0))
+        manifold(site, 0, path)
+        chain(site, "pipe", 0, [(8, -5), (11, -5)])
+        keys = {p[0] for p in site.pieces}
+        self.assertTrue(
+            {"b.pipejoints", "b.pipejointn", "b.pipetape", "b.pipetapw"} <= keys, keys
+        )
+        self.assertIn("b.pipens", keys, "middle must have no end cap")
+
+    def test_gantry_jaws_do_not_share_track_or_upper_floor(self):
+        site = harbour.stacks()
+        site.finish()
+        for y, start, end in [(-6, 3, 7), (1, 3, 6)]:
+            for x in range(start, end + 1):
+                self.assertEqual(site.block(x, y, 0, 1), SOLID, "unreserved bogie")
+                self.assertIsNone(site.block(x, y, 1), "platform through crane")
+        self.assertIn(("d.dockside", -3, 1, 0, 14, 1), site.pieces)
+        self.assertIn(("d.landside", 1, -6, 0, 10, 1), site.pieces)
+        self.assertNotIn((5, -2), site.deployment, "actor inside suspended cargo")
 
 
 if __name__ == "__main__":

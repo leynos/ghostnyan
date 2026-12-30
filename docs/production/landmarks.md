@@ -83,7 +83,7 @@ sections and elbows. Each belt cell becomes solid. Parcels sit on those same
 reservations.
 
 ```python
-chain(s, "belt", 0, path, parcels=True)
+parcel_belt(s, 0, path)
 ```
 
 Try a diagonal segment in a disposable copy. The builder should reject it. A
@@ -128,9 +128,11 @@ single still of the equipment missed that error.
 
 Use [the PixelLab notes](../pixellab-field-notes.md) for source art. The files
 under `tools/borough/patterns` include flat material samples, wall elevations
-and source illustrations. The fitted object files under
-`examples/tenement/district/scenery` are themselves inputs. Keep transparent
-margins small and compare feet with a 112-pixel diamond at native size.
+and source illustrations. Most fitted objects under
+`examples/tenement/district/scenery` are inputs. The ferry, booking office,
+gangway, seats and cinema screen are generated at their final scale. Keep
+transparent margins small and compare feet with a 112-pixel diamond at native
+size.
 
 | Prefix           | Placement and use                                             |
 | ---------------- | ------------------------------------------------------------- |
@@ -143,12 +145,12 @@ margins small and compare feet with a 112-pixel diamond at native size.
 | `a.`, `n.`, `t.` | Flight, handrail, ladder and landing components               |
 | `e.`, `r.`       | Edge facing and parapet                                       |
 
-Keep specific attachment offsets in
-[scenery.rs](../../examples/tenement/district/scenery.rs). A positive bottom
-offset allows the foreground part of a footprint to extend below its centre. A
-negative offset raises a suspended component. Test the contact in the full
-scene. A sprite's last opaque pixel can be a shadow, a suspended cable or the
-end of a spout.
+[Check the scale and alignment](qualification.md) before placing a prop. Keep
+exceptional attachment offsets in [mounts.py](../../tools/borough/mounts.py). A
+positive bottom offset allows the foreground part of a footprint to extend
+below its centre. A negative offset raises a suspended component. Test the
+contact in the full scene. A sprite's last opaque pixel can be a shadow, a
+suspended cable or the end of a spout.
 
 ## Give surfaces a local character
 
@@ -177,6 +179,21 @@ them per floor. Check that a hot ladle lights the receiving channel and that
 the pool's highlights stop at its rim. These lights are visual. They cannot
 make an unseen enemy visible to the squad.
 
+## Break up a corridor
+
+Plan the quiet stretches first. The rooms in
+[bays.py](../../tools/borough/bays.py) have four panels each. Rank two as
+background, one as an accent and one as a focal point. Give the eye a long run
+of dark plaster before a bright doorway. Use `pattern="01302"` on a run of five
+bays to put the opening opposite a landing if panel 3 is the door. Check the
+elevation above it. `walls` in the [scale workshop](qualification.md) shows all
+the panels at the same scale as the people.
+
+Choose wear for the use of the room. A wet pool surround takes drain grilles
+and splashes. A carpet collects paper and dust. A lead needs equipment at one
+end. Keep a pipe that functions as cover on the physical grid with `chain`. A
+hand-painted shadow or a cable on the floor cannot replace a reservation.
+
 ## Verify the replacement
 
 Use the interpreter with Voxel Forge installed for the two Python commands
@@ -191,9 +208,9 @@ diff -u examples/tenement/play/sections "$out/sections"
 ```
 
 After reviewing the changed cells, install the sections. Run the full paint
-step when the source patterns or generators change. With only an added object,
-`uv run tools/paint.py --index` suffices. Placement changes alone need neither
-paint command.
+step when changing patterns or generators. With only a moved or added object,
+`uv run tools/paint.py --index` checks that the pixels, pivot, orientation and
+footprint have all been reviewed.
 
 ```sh
 cp "$out/sections" examples/tenement/play/sections

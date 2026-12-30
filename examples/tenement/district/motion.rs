@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use image::{Luma, Pixel, RgbaImage, imageops};
 
-use super::{Cell, Depth, assets};
+use super::{Cell, Depth, Glass, assets};
 use crate::Result;
 
 const MUZZLE_OFFSET: i64 = 15;
@@ -17,6 +17,7 @@ struct Actor {
 
 pub(crate) struct Motion {
     pub(super) depth: Depth,
+    pub(crate) glass: Box<Glass>,
     actors: Vec<Actor>,
     beam: RgbaImage,
     shadow: RgbaImage,
@@ -78,6 +79,7 @@ impl Motion {
             beam: image::load_from_memory(crate::catalogue::artwork("beam")?)?.into_rgba8(),
             shadow: image::load_from_memory(crate::catalogue::artwork("contact")?)?.into_rgba8(),
             depth: Depth::from_pixel(size.0, size.1, Luma([i64::MIN])),
+            glass: Box::default(),
             actors: Vec::new(),
             strips: HashMap::new(),
         })
@@ -115,6 +117,31 @@ impl Motion {
 
     /// Compose moving frames, e.g. tick 16 advances a patrol by one cell.
     pub(crate) fn draw(&self, output: &mut RgbaImage, tick: usize) {
+        self.draw_at(output, tick, (0, 0));
+    }
+
+    /// Sample the source depth buffer, e.g. to ghost an obscured marker.
+    pub(crate) fn surface(&self, (x, y): (i32, i32)) -> Option<i64> {
+        let &Luma([d]) = self
+            .depth
+            .get_pixel_checked(x.try_into().ok()?, y.try_into().ok()?)?;
+        Some(d)
+    }
+
+    /// Sample a translucent pane only when it stands in front of an actor.
+    pub(crate) fn foreground_glass(
+        &self,
+        (x, y): (i32, i32),
+        actor_depth: i64,
+    ) -> Option<image::Rgba<u8>> {
+        let at = (u32::try_from(x).ok()?, u32::try_from(y).ok()?);
+        self.glass
+            .get(&at)
+            .and_then(|&(depth, ink)| (depth > actor_depth).then_some(ink))
+    }
+
+    /// Crop ambient effects with the same source origin as the baked artwork.
+    pub(crate) fn draw_at(&self, output: &mut RgbaImage, tick: usize, offset: (i32, i32)) {
         let time = u32::try_from(tick.rem_euclid(480)).unwrap_or_default();
         let mut poses: Vec<_> = self
             .actors
@@ -129,6 +156,7 @@ impl Motion {
                     depth: &self.depth,
                     distance: pose.distance,
                     pass,
+                    offset,
                 };
                 self.draw_layer(&mut canvas, pose);
             }
@@ -245,6 +273,7 @@ impl Actor {
 
 struct Canvas<'a> {
     pass: Pass,
+    offset: (i32, i32),
     out: &'a mut RgbaImage,
     depth: &'a Depth,
     distance: i64,
@@ -265,7 +294,10 @@ impl Canvas<'_> {
         if surface > self.distance + reach {
             return None;
         }
-        self.out.get_pixel_mut_checked(u, v)
+        self.out.get_pixel_mut_checked(
+            u32::try_from(col - i64::from(self.offset.0)).ok()?,
+            u32::try_from(row - i64::from(self.offset.1)).ok()?,
+        )
     }
 
     /// Test coverage at the destination before alpha blending.
@@ -357,30 +389,5 @@ mod tests {
             expected,
             "{name} must reach its anchor with the expected facing at tick {tick}"
         );
-    }
-}
-
-impl Motion {
-    /// Refresh game actors, e.g. leave the baked cover intact after a move.
-    pub(crate) fn cast(&mut self, actors: &[(&str, [i32; 3])]) -> Result<()> {
-        self.actors
-            .retain(|a| matches!(a.name.as_str(), "sparks" | "glints" | "pulse" | "p.torrent"));
-        for &(name, [x, y, z]) in actors {
-            if !self.place(name, Cell { x, y, z })? {
-                return Err(format!("missing actor {name}").into());
-            }
-        }
-        Ok(())
-    }
-}
-
-impl Motion {
-    /// Offset a moving squad member from its destination, including the depth test.
-    pub(crate) fn shift(&mut self, skin: &str, (dx, dy, depth): (i32, i32, i32)) {
-        if let Some(actor) = self.actors.iter_mut().find(|actor| actor.name == skin) {
-            actor.origin.0 += i64::from(dx);
-            actor.origin.1 += i64::from(dy);
-            actor.distance += i64::from(depth);
-        }
     }
 }

@@ -614,13 +614,25 @@ different tied choice when the budget runs out.
 
 ### Read the movement and attack overlays
 
-Gold light follows an affordable route. The solid white edge and centre square
-identify the destination. The moving rim is decorative. Red brackets frame a
-visible target and tighten on confirmation preview. A white impact mark means
-damage. Press **F** to alternate full and reduced motion. Reduced motion skips
-travel, edge jitter and moving highlights while preserving the preview and
-impact fade. Changing **F** during a hit leaves its fade visible. Press **M**
-independently to mute audio.
+Gold light follows an affordable route. The white rim and centre square slide
+towards the destination. A click always uses the square under the pointer. Red
+brackets frame a visible target and tighten on confirmation preview. A white
+impact mark means damage. Press **F** to alternate full and reduced motion.
+Reduced motion skips travel, edge jitter and moving highlights while preserving
+the preview and impact fade. Selecting a teammate leaves the hit marker on the
+original target until it fades. Press **M** independently to mute audio.
+
+Both sides now turn, walk, climb and respond to contact. An order takes effect
+once when confirmed. Wait for the action to finish or press **Enter** during
+the animation to skip to its outcome. Additional clicks and orders during
+playback do nothing. Selection and route marks sit under the boots. Cover dims
+the outlines and leaves a faint blue silhouette on an observed actor. Health
+bars and hit cues stay in front. Hidden enemies have no marker.
+
+Try [recording a mission](production/motion.md#film-an-actual-order) to watch
+the route through all three floors without opening a window. For a shorter view,
+[render Still Here](production/motion.md#edit-still-here) to follow one rescue
+in 56 seconds, with close-ups, radio dialogue and English subtitles.
 
 Run `cargo run --locked --example tenement -- trace` for a privileged self-play
 log of No Hot Water, seed two. The last loader turn shows a remembered contact
@@ -670,9 +682,9 @@ stage stand on solid terraces. Their tops remain visible from below. Cutting
 away a gallery reveals the route underneath. Only the current floor accepts
 clicks. Switch floors and click a destination twice to confirm a route through
 a stair or ladder. The route price includes each ascent or descent. Only the
-current floor's route segment is highlighted. Movement across a cut plane
-resolves immediately. Retrieve the objective on the roof, then return to the
-ground exit. Left and right arrows change venues.
+current floor's route segment is highlighted. The camera follows the climb and
+changes the cutaway partway up the flight. Retrieve the objective on the roof,
+then return to the ground exit. Left and right arrows change venues.
 
 Try operation 5 for the parcel conveyors, 9 for the bell pavilion and 24 for
 the sidings and substation. The [location guide](location-guide.md) lists all
@@ -684,3 +696,10 @@ directory. Each stage has three isometric images and three overhead plans,
 numbered from zero at street level. The operations atlas opens at street level.
 Select Ground, Gallery or Roof to inspect the matching floor in either
 projection. Compact restores the original two-level reference.
+
+On the [operations atlas](https://ghost-nyan-atlas.leynos.chatgpt.site/),
+choose an expanded isometric view. **Grid** overlays the selected floor.
+**Scale** adds a standing operative and a computer desk. Click or tap the image
+to move them or use the arrow keys while the map has focus. The pair snaps to
+the projected grid, even over a gap. Switch to the plan to check which cells
+support movement.

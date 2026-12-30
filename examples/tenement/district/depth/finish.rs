@@ -29,7 +29,7 @@ impl Finish {
                 "g.slab" | "g.maple" | "g.limestone" | "g.pier" => 48,
                 _ => continue,
             };
-            self.diamond(piece.cell.centre(), gloss);
+            self.diamond(piece.centre(), gloss);
         }
     }
 
@@ -65,7 +65,7 @@ impl Finish {
     ) {
         let (dx, dy) = offset(piece.name, art);
         let bottom = dy + i64::from(art.height());
-        let (x, y) = piece.cell.centre();
+        let (x, y) = piece.centre();
         let contact = match piece.surface {
             Surface::Prop if bottom >= 0 => (bottom * 2).div_euclid(3),
             Surface::Wall => -28,
@@ -76,7 +76,7 @@ impl Finish {
             depth,
             art,
             finish: self,
-            plane: piece.cell.distance() - 2 * y - 36,
+            plane: piece.distance() - 2 * y - 36,
         };
         for u in 0..art.width() {
             let Ok(col) = u32::try_from(x + dx + i64::from(u)) else {

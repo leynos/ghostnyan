@@ -44,12 +44,13 @@ fn landing_caps_are_local_to_the_cut() {
 #[rstest::rstest]
 #[case("p.pagodaroof", 0)]
 #[case("-p.pergola", 0)]
+#[case("+-p.pergola@5x4", 0)]
 #[case("p.skeleton", -1)]
 #[case("p.suspension", -1)]
 fn remove_overhead_art_at_its_top_floor(#[case] stamp: &str, #[case] last: i32) {
     assert_eq!(
         cutaway(stamp, last),
-        Some(stamp),
+        Some(stamp.trim_start_matches('+')),
         "keep the exhibit visible in its hall"
     );
     assert_eq!(cutaway(stamp, last - 1), None, "uncover the upper gallery");
@@ -82,6 +83,10 @@ fn sightlines_to_climbs(#[case] stages: std::ops::RangeInclusive<usize>) -> Resu
             let (_, layers) = crate::district::assemble_at(&view, (544, 452))?;
             let blocked = layers.climb_obstructions(q.kind == crate::play::board::LinkKind::Stairs);
             if blocked > 0 {
+                let blocked = crate::district::climb_blockers(
+                    &view,
+                    q.kind == crate::play::board::LinkKind::Stairs,
+                )?;
                 obstructions.push((id, p, blocked));
             }
         }
@@ -103,14 +108,14 @@ fn every_mission_has_its_own_landmark() -> Result<()> {
         let is_unique = |name: &str| {
             stages
                 .iter()
-                .filter(|s| s.stamps.iter().any(|v| v.0 == name))
+                .filter(|s| s.stamps.iter().any(|v| material(v.0) == material(name)))
                 .count()
                 == 1
         };
         let mut scenic = stage
             .stamps
             .iter()
-            .filter(|(key, ..)| key.trim_start_matches('+').starts_with("p."));
+            .filter(|(key, ..)| material(key).starts_with("p."));
         assert!(
             scenic.any(|(name, p, ..)| { stage.board.cover.contains(p) && is_unique(name) }),
             "stage {} needs reserved space for distinctive scenery",

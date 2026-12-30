@@ -25,7 +25,7 @@ const fn flight(id: usize, floor: i32) -> (&'static str, Option<&'static str>) {
 
 /// Keep the next landing above a cut. A temporary lip closes a cut through a slab.
 fn cutaway(stamp: &str, relative: i32) -> Option<&str> {
-    match (stamp.trim_start_matches(['+', '-']), relative) {
+    match (material(stamp), relative) {
         ("p.pagodaroof" | "p.pergola", ..=-1) | ("p.skeleton" | "p.suspension", ..=-2) => {
             return None;
         }
@@ -36,6 +36,13 @@ fn cutaway(stamp: &str, relative: i32) -> Option<&str> {
         1 => stamp.strip_prefix(['+', ':']),
         _ => None,
     }
+}
+
+/// Compare materials independently of mirroring, landing cuts and footprint.
+fn material(key: &str) -> &str {
+    key.split_once('@')
+        .map_or(key, |(name, _)| name)
+        .trim_start_matches(['+', '-'])
 }
 
 /// Hold the markers that can only be resolved once the grid is complete.

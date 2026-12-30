@@ -5,8 +5,14 @@ from itertools import product
 
 from voxel_forge.model import VoxelScene
 
+from .paint_runs import _encoded_row, _paint_runs
+from .bays import course, patterned
 from .deployment import ENTRIES
+from .fittings import placement
+from .headroom import crowns
+from .site_edges import finish_edges
 from .site_types import FenceRun, PropStyle, WallRun
+from .wear import dress
 
 # Ground pigmentation is independent of obstruction above the ground.
 MATERIAL = {
@@ -66,15 +72,20 @@ class Site:
     """Author one location. Add landings before placing furniture and parapets."""
 
     def __init__(self, number, paving, lip="girder", rail="night"):
+        self.number = number
         self.deployment = ENTRIES[number - 1]
         self.scene = VoxelScene(f"district-{number:02}")
         for layer in ["Gallery", "Crown"]:
             self.scene.add_layer(layer)
         self.pieces = []
+        self.elevations = {}
+        self.crowns = {}
         self.exposed = set()
+        self.plinths = {}
         self.exits = set()
         self.ledges = set()
         self.curves = set()
+        self.trusses = set()
         self.foreground = set()
         self.lip = lip
         self.rail = rail
@@ -141,6 +152,12 @@ class Site:
         x, y, u, v = bounds
         if (u - x + 1) % 3 or (v - y + 1) % 3:
             raise ValueError("build terraces in three-cell bays")
+        if len(wall) == 1:
+            self.wall(wall[0], (x, v + 1, 0), WallRun(count=(u - x + 1) // 3))
+            self.wall(
+                wall[0], (u + 1, y, 0), WallRun(count=(v - y + 1) // 3, side=True)
+            )
+            return
         for index, left in enumerate(range(x, u + 1, 3)):
             self.wall(wall[index % len(wall)], (left, v + 1, 0))
         for index, back in enumerate(range(y, v + 1, 3)):
@@ -149,37 +166,69 @@ class Site:
             )
 
     def mark(self, key, point, extent=(1, 1)):
-        """Add a finish, e.g. mark('d.warm', (0, 1, 0), (2, 1))."""
+        """Add a non-colliding finish such as mark('d.warm', (0, 1, 0))."""
         x, y, z = point
         w, h = extent
         self.pieces.append((key, x, y, z, w, h))
 
     def prop(self, name, point, style=DEFAULT_PROP_STYLE):
-        """Register a solid and shadow, e.g. prop('elm', (8, 0, 0))."""
+        """Register a solid and its contact shadow, e.g. prop('elm', (8, 0, 0))."""
         x, y, z = point
         size, height, light = style
-        try:
-            self.solid(z, shoulder(x, y, size), height)
-        except ValueError as error:
-            raise ValueError(f"{name} at {x, y, z}: {error}") from error
+        key, footprint = placement(name, size)
+        clearance = list(crowns(name, z))
+        self._prop_solid(name, (x, y, z), (size, height, clearance))
+        self._prop_crowns(name, (x, y), clearance)
+        if z > 0 and size != (1, 1):
+            self.plinths[x, y, z] = shoulder(x, y, size)
         shade = min(5, (sum(size) + 1) // 2)
-        self.mark(f"d.shadow{shade}", (x, y, z))
-        self.mark(name if "." in name or name == "service" else "p." + name, (x, y, z))
+        self.mark(f"d.shadow{shade}{footprint}", (x, y, z))
+        self.mark(key + footprint, (x, y, z))
         if light:
             self.mark("d." + light, (x + 1, y + 1, z))
 
+    def _prop_solid(self, name, location, footprint):
+        """Report the fitting name and pivot when its footprint is blocked."""
+        x, y, z = location
+        size, height, clearance = footprint
+        try:
+            self.solid(z, shoulder(x, y, size), 3 if clearance else height)
+        except ValueError as error:
+            raise ValueError(f"{name} at {x, y, z}: {error}") from error
+
+    def _prop_crowns(self, name, origin, clearance):
+        """Reserve the headroom above each tall fitting."""
+        x, y = origin
+        for floor, span, levels in clearance:
+            for a, b in area(shoulder(x, y, span)):
+                point = (a, b, floor)
+                if point in self.crowns:
+                    raise ValueError(f"overlapping crowns: {name} at {point}")
+                self.crowns[point] = name, levels
+
     def wall(self, name, point, run=DEFAULT_WALL_RUN):
-        """Mark bays, e.g. wall('arch', (-9, -10, 0), WallRun(6))."""
+        """Run three-cell high bays on a rear boundary, e.g. wall('arch', (-9, -10, 0), WallRun(6))."""
         x, y, z = point
         count, side = run
-        for i in range(count):
-            self.mark(
-                ("-" if side else "") + "w." + name,
-                (x if side else x + i * 3, y + i * 3 if side else y, z),
-            )
+        run = course(name, ((x, y, z), side), count, self.elevations)
+        self._wall_panels((x, y, z), side, run)
+
+    def wall_sequence(self, name, origin, pattern):
+        """Place a deliberately ordered run, e.g. four panels marked 3012."""
+        x, y, z, side = origin
+        run = patterned(name, len(pattern), pattern)
+        self._wall_panels((x, y, z), side, run)
+
+    def _wall_panels(self, origin, side, run):
+        """Record each bay so neighbouring runs avoid repeated focal panels."""
+        x, y, z = origin
+        for i, panel in enumerate(run):
+            a, b = (x, y + i * 3) if side else (x + i * 3, y)
+            self.elevations[a, b, z, side] = panel
+            self.mark(("-" if side else "") + "w." + panel, (a, b, z))
 
     def fence(self, point, run: FenceRun):
-        """Occupy a blocked fence line, e.g. fence((0, 0, 0), FenceRun(4))."""
+        """Occupy a blocked fence line. Leave a gap explicitly for a gate."""
         x, y, z = point
         count, side, style = run
         for i in range(count):
@@ -246,10 +295,41 @@ class Site:
                 x, 4 * z + h, y - (h * (run - 1)) // 4, STAIR if run == 5 else LADDER, z
             )
 
+    def _clear(self):
+        """Reserve the space above tall fittings before cutting open the floor."""
+        conflicts = [
+            f"{name} at {point}"
+            for point, (name, _) in self.crowns.items()
+            if self._crown_conflicts(point)
+        ]
+        if conflicts:
+            raise ValueError("insufficient headroom: " + ", ".join(conflicts))
+        for (x, y, z), (_, levels) in self.crowns.items():
+            self.cut(z, (x, y, x, y))
+            self.scene.fill_box(x, x, 4 * z + 1, 4 * z + levels, y, y, SOLID, z)
+            self.ledges.discard((x, y, z))
+
+    def _crown_conflicts(self, point):
+        """Reject crowns above exits, objectives and occupied cells."""
+        return point in self.exits or point in RESERVED or self.block(*point, 1)
+
+    def _support(self):
+        """Carry the whole plinth into the cutaway when its pivot is visible."""
+        for (x, y, z), bounds in self.plinths.items():
+            if (x, y, z) not in self.ledges:
+                continue
+            cells = {(a, b, z) for a, b in area(bounds)}
+            if cells & self.foreground:
+                raise ValueError(f"cutaway hides part of the plinth at {x, y, z}")
+            self.ledges.update(cells)
+
     def finish(self):
         """Freeze the cut planes and add trim to both near edges of each deck."""
+        self._clear()
+        dress(self, list(area(LIMITS)), SURFACE, (RESERVED, SOLID))
         self.ledges.difference_update(self.foreground)
         self.ledges.update(self.exposed)
+        self._support()
         self.pieces = [
             (
                 ("+" if (x, y, z) in self.ledges and name != "service" else "") + name,
@@ -261,49 +341,7 @@ class Site:
             )
             for name, x, y, z, w, h in self.pieces
         ]
-        self._finish_edges()
-
-    def _finish_edges(self):
-        """Visit exposed sides after the cutaway and placements are final."""
-        for z in (0, 1, 2):
-            for x, y in area(LIMITS):
-                if not self.block(x, y, z):
-                    continue
-                for u, v, sign in [(x + 1, y, "-"), (x, y + 1, "")]:
-                    self._finish_edge((x, y, z), (u, v, z), sign)
-
-    def _finish_edge(self, cell, neighbour, sign):
-        """Choose a lip or rail only when the neighbouring deck permits it."""
-        if cell[2] == 0:
-            self._finish_ground_edge(neighbour, sign)
-        else:
-            self._finish_upper_edge(cell, neighbour, sign)
-
-    def _finish_ground_edge(self, neighbour, sign):
-        """Leave the curved road well open at street level."""
-        u, v, z = neighbour
-        if not self.block(*neighbour) and (u, v) not in self.curves:
-            self.mark(sign + "e." + self.lip, (u, v, z))
-
-    def _finish_upper_edge(self, cell, neighbour, sign):
-        """Close a gallery face only when its support is visible."""
-        x, y, z = cell
-        u, v, _ = neighbour
-        prefix = "+" if cell in self.ledges else ""
-        if self.block(*neighbour):
-            if prefix and neighbour not in self.ledges:
-                self.mark(":" + sign + "e." + self.lip, (u, v, z))
-            return
-        landing = cell in self.exits
-        if not landing:
-            self.mark(prefix + sign + "e." + self.lip, (u, v, z))
-        if landing:
-            return
-        if cell in self.openings:
-            return
-        if self.block(x, y, z, 1):
-            return
-        self.mark(prefix + sign + "r." + self.rail, (u, v, z))
+        finish_edges(self, list(area(LIMITS)))
 
 
 def rows(site):
@@ -320,13 +358,6 @@ def rows(site):
         yield terrain[z, y], solids, y, z
 
 
-def _symbol(material, obstacle):
-    """A landing or shaft occupies the cell immediately above a walking surface."""
-    if obstacle is not None:
-        return obstacle
-    return "-" if material in (None, "harbour") else "."
-
-
 def encode(site):
     """Emit a fixed board then run-length encoded paint, e.g. g.slab 1 2 0 3 1."""
     lines = []
@@ -339,43 +370,3 @@ def encode(site):
         stamps.extend(_paint_runs(site, row, y, z))
     lines.extend(" ".join(map(str, piece)) for piece in stamps + site.pieces)
     return "\n".join(lines)
-
-
-def _encoded_row(row, solids, location, posts):
-    """Write walkability while validating each deployment post."""
-    y, z = location
-    symbols = []
-    for x in range(-14, 15):
-        symbol = _symbol(row.get(x), solids.get((x, y, z)))
-        if z == 0 and (x, y) in posts:
-            if symbol != ".":
-                raise ValueError(f"deployment requires an open tile at {x, y}")
-            symbol = posts[x, y]
-        symbols.append(symbol)
-    return "".join(symbols)
-
-
-def _paint_runs(site, row, y, z):
-    """Combine adjacent surface cells with matching exposure into one stamp."""
-    stamps = []
-    x = -14
-    while x <= 14:
-        end = x + 1
-        exposed = (x, y, z) in site.ledges
-        while _same_paint_run((site, y, z), row, (x, end), exposed):
-            end += 1
-        if x in row:
-            stamps.append((("+g." if exposed else "g.") + row[x], x, y, z, end - x, 1))
-        x = end
-    return stamps
-
-
-def _same_paint_run(level, row, span, exposed):
-    """Stop a paint run at a material or cutaway boundary."""
-    site, y, z = level
-    x, end = span
-    if end > 14:
-        return False
-    if row.get(end) != row.get(x):
-        return False
-    return ((end, y, z) in site.ledges) == exposed

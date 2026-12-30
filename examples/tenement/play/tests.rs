@@ -266,8 +266,12 @@ fn recover_with_controls(#[from(rstest_bdd_harness_context)] scenario: &BevyScen
             Status::Live,
             "collection alone cannot win"
         );
+        game.key(&Key::Named(NamedKey::Enter))
+            .expect("finish movement");
         game.key(&Key::Named(NamedKey::Space))
             .expect("advance enemy phase");
+        game.key(&Key::Named(NamedKey::Enter))
+            .expect("finish defender playback");
         point_and_preview(&mut game, EXIT);
         game.key(&Key::Named(NamedKey::Enter))
             .expect("commit extraction");

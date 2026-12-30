@@ -1,5 +1,5 @@
 //! Fixed film timelines. Both consume real orders and verify the final recording.
-use std::io::Write;
+use std::io::{Read, Write};
 
 use super::{
     Game,
@@ -11,20 +11,44 @@ use super::{
 };
 use crate::Result;
 
+/// Parse one exact board coordinate and require a playable cell.
+fn square(game: &Game, tile: &str) -> Result<Pos> {
+    let mut fields = tile.split(',');
+    let mut coord = || -> Result<i32> { Ok(fields.next().ok_or("missing coordinate")?.parse()?) };
+    let cell = Pos(coord()?, coord()?, coord()?);
+    if fields.next().is_some() || !game.battle.map.board.floor.contains(&cell) {
+        return Err(format!("invalid square {tile}").into());
+    }
+    Ok(cell)
+}
+
 fn input(game: &mut Game, token: &str) -> Result<()> {
     match token {
         "click" => game.click()?,
         "ok" => game.key(&Key::Named(NamedKey::Enter))?,
         "end" => game.key(&Key::Named(NamedKey::Space))?,
         "off" => game.hover = None,
-        tile if tile.contains(',') => {
-            let mut fields = tile.split(',');
-            let mut coord =
-                || -> Result<i32> { Ok(fields.next().ok_or("missing coordinate")?.parse()?) };
-            game.hover = Some(Pos(coord()?, coord()?, coord()?));
+        "home" => game.key(&Key::Named(NamedKey::Home))?,
+        "up" => game.key(&Key::Named(NamedKey::PageUp))?,
+        "down" => game.key(&Key::Named(NamedKey::PageDown))?,
+        tile if tile.contains(',') => game.hover = Some(square(game, tile)?),
+        key if key.len() == 1 && "1234zqwedapgvhls".contains(key) => {
+            game.key(&Key::Character(key.into()))?;
         }
-        key => game.key(&Key::Character(key.into()))?,
+        _ => return Err(format!("unknown camera or game input {token}").into()),
     }
+    Ok(())
+}
+
+/// Reconcile the output sample rate with the simulation clock.
+fn stage_frame(game: &mut Game, out: &mut impl Write, tick: usize) -> Result<()> {
+    let sample = (tick * 12).div_euclid(5);
+    let previous = game.last_tick.unwrap_or(0);
+    for _ in previous + 1..sample {
+        game.advance()?;
+    }
+    game.prepare_frame(sample)?;
+    out.write_all(game.draw(sample)?.as_raw())?;
     Ok(())
 }
 
@@ -32,7 +56,7 @@ fn input(game: &mut Game, token: &str) -> Result<()> {
 pub(crate) fn stage(out: &mut impl Write, diagnostics: &mut impl Write) -> Result<()> {
     let mut game = Game::start(1, 0, false)?;
     game.battle.record();
-    let mut tick = 0;
+    let mut tick = 0_usize;
     for line in include_str!("../../../tools/preview/stage.inputs").lines() {
         let mut fields = line.split_whitespace();
         let count = fields.next().ok_or("missing duration")?.parse::<usize>()?;
@@ -46,8 +70,7 @@ pub(crate) fn stage(out: &mut impl Write, diagnostics: &mut impl Write) -> Resul
             game.battle.unit(game.battle.selected).map(|u| u.ap)
         )?;
         for _ in 0..count {
-            game.prepare_frame(tick)?;
-            out.write_all(game.draw(tick)?.as_raw())?;
+            stage_frame(&mut game, out, tick)?;
             tick += 1;
         }
     }
@@ -78,7 +101,7 @@ fn present_prefix(game: &mut Game, log: &Tape, n: usize, trace: &mut impl Write)
             .as_ref()
             .and_then(|frame| frame.defender_position)
             .unwrap_or(actor.pos);
-        game.camera(focus.0)?;
+        game.camera(focus.0);
     }
     if let Some(frame) = decision {
         describe(n, &frame, trace)?;
@@ -202,3 +225,120 @@ mod tests {
         Ok(())
     }
 }
+
+/// Reject mistimed actions before the camera or battle changes.
+fn valid_input(game: &Game, token: &str, tick: usize) -> Result<()> {
+    if game.playback.playing() && !matches!(token, "ok" | "off") {
+        return Err(format!(
+            "at frame {tick}, let the action finish or skip with ok before {token}"
+        )
+        .into());
+    }
+    if token == "click" && game.hover.is_none() {
+        return Err(format!("at frame {tick}, click requires a target").into());
+    }
+    let idle = !game.playback.playing() && game.confirm.is_none();
+    if token == "ok" && idle {
+        return Err(format!("at frame {tick}, no action to commit or skip").into());
+    }
+
+    Ok(())
+}
+
+/// Fail at the first impossible cut so an invalid timeline cannot look successful.
+fn cue(game: &mut Game, line: &str, tick: usize) -> Result<usize> {
+    let mut words = line.split_whitespace();
+    let count = words
+        .next()
+        .ok_or("missing frame count")?
+        .parse::<usize>()?;
+    if !(1..=5400usize.saturating_sub(tick)).contains(&count) {
+        return Err("clip must contain 1 to 5400 frames".into());
+    }
+    for token in words {
+        valid_input(game, token, tick)?;
+        input(game, token)?;
+        if let super::battle::Notice::Denied(reason) = game.battle.notice {
+            return Err(format!("order denied at frame {tick}: {reason:?}").into());
+        }
+    }
+    Ok(count)
+}
+
+/// A dry run advances the same clock and reports the same audio cues.
+fn city_frame(
+    game: &mut Game,
+    tick: usize,
+    out: &mut Option<&mut dyn Write>,
+    log: &mut impl Write,
+) -> Result<()> {
+    if let Some(cue) = game.tick(tick)? {
+        writeln!(log, "{tick} cue {cue}")?;
+    }
+    if let Some(writer) = out {
+        game.prepare_frame(tick)?;
+        writer.write_all(game.draw(tick)?.as_raw())?;
+    }
+    Ok(())
+}
+
+/// Bound an input stream even when it has no final newline.
+fn read_script(input_file: impl Read) -> Result<String> {
+    let mut script = String::new();
+    if input_file.take(16_385).read_to_string(&mut script)? > 16_384 {
+        return Err("city film input exceeds 16 KiB".into());
+    }
+    Ok(script)
+}
+
+/// Execute a short city input list, e.g. `30 z`. Omit the writer to just check timing.
+pub(crate) fn city(
+    id: usize,
+    seed: u32,
+    input_file: impl Read,
+    mut out: Option<&mut dyn Write>,
+) -> Result<()> {
+    let script = read_script(input_file)?;
+    let mut game = Game::city(id, seed, false)?;
+    game.battle.record();
+    let mut tick = 0usize;
+    let mut log = std::io::stderr().lock();
+    for raw in script.lines() {
+        let line = raw.split('#').next().unwrap_or_default().trim();
+        if line.is_empty() {
+            continue;
+        }
+        let count = cue(&mut game, line, tick)?;
+        writeln!(
+            log,
+            "{tick} {line} {:?} {:?}",
+            game.battle.notice,
+            game.battle
+                .unit(game.battle.selected)
+                .map(|u| (u.pos, u.ap))
+        )?;
+        for _ in 0..count {
+            city_frame(&mut game, tick, &mut out, &mut log)?;
+            tick += 1;
+        }
+    }
+    if tick == 0 {
+        return Err("empty input".into());
+    }
+    let tape = game.battle.tape.as_ref().ok_or("missing city tape")?;
+    let replay = tape.replay()?;
+    writeln!(
+        log,
+        "{tick} verified {} decisions {:?}",
+        tape.len(),
+        replay.status
+    )?;
+    if let Some(writer) = out {
+        writer.flush()?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "capture/city_tests.rs"]
+mod city_tests;

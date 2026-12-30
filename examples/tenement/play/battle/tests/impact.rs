@@ -5,6 +5,7 @@ use super::{Pos, TestResult, Weapon, rstest};
 #[case(6, false)]
 fn baton_notice_follows_damage(#[case] random: u32, #[case] hit: bool) -> TestResult<()> {
     let mut game = crate::play::Game::start(1, 0, false)?;
+    game.feedback.reduced = true;
     let target = Pos(-2, 3, 0);
     game.battle.edit(4, |u| u.pos = target);
     game.battle.output = Weapon::Baton;
@@ -24,13 +25,6 @@ fn baton_notice_follows_damage(#[case] random: u32, #[case] hit: bool) -> TestRe
         "play metal only on contact"
     );
     game.prepare_frame(0)?;
-    let rendered = game.draw(0)?;
-    game.feedback.cancel();
-    assert_eq!(
-        rendered != game.draw(0)?,
-        hit,
-        "only damage earns visible impact brackets"
-    );
     let last = game.battle.notice;
     game.hover = Some(game.battle.unit(1).ok_or("teammate")?.pos);
     game.click()?;
@@ -40,10 +34,11 @@ fn baton_notice_follows_damage(#[case] random: u32, #[case] hit: bool) -> TestRe
     );
     assert_eq!(game.battle.notice, last, "retain the HUD message");
     let selected = game.draw(0)?;
-    game.feedback.cancel();
-    assert!(
-        selected == game.draw(0)?,
-        "selection cannot replay old damage on the teammate"
+    game.feedback.commit(&[], 0);
+    assert_eq!(
+        selected != game.draw(0)?,
+        hit,
+        "selection must preserve a hit and never turn a miss into damage"
     );
     Ok(())
 }

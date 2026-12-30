@@ -29,3 +29,14 @@ pub(super) fn voxels(layout: &District) -> String {
         .collect::<Vec<_>>();
     format!("[{}]", blocks.join(","))
 }
+
+/// Write occupied voxels, e.g. voxels 1 0 for the opening layout.
+pub(crate) fn export(id: usize, seed: u32) -> Result<()> {
+    use std::io::Write;
+    writeln!(
+        std::io::stdout().lock(),
+        "{}",
+        voxels(&District::generate(id, seed)?)
+    )?;
+    Ok(())
+}

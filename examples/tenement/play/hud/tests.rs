@@ -1,38 +1,338 @@
-//! Compare the actual header pixels across a recorded phase boundary.
+//! Keep orders independent of pointer and playback timing.
+use super::{Game, signals::Feedback};
+use crate::play::{
+    Key,
+    NamedKey,
+    Pos,
+    battle::{Action, Aim, Event, Exchange, Weapon},
+};
+#[test]
+fn reverse_mid_slide() {
+    let mut fx = Feedback::default();
+    fx.track(Some((0, 0)));
+    fx.track(Some((56, 28)));
+    assert_eq!(fx.focus, Some((28, 14)), "half a tile per tick");
+    fx.track(Some((0, 0)));
+    assert_eq!(fx.focus, Some((0, 0)), "new input replaces old target");
+    fx.track(None);
+    assert_eq!(fx.focus, None, "no stale pointer");
+}
 
-use image::{Rgba, RgbaImage, imageops};
+#[rstest::rstest]
+#[case::baton(Weapon::Baton)]
+#[case::rifle(Weapon::Standard)]
+fn hit_only(#[case] weapon: Weapon) -> crate::Result<()> {
+    let mut fx = Feedback::default();
+    fx.reduced = true;
+    let sight = crate::play::Battle::new(crate::play::District::generate(1, 0)?)?.sight();
+    let p = sight.unit(0).ok_or("visible operative")?.pos;
+    for damage in [4, 0] {
+        let event = Event {
+            sight,
+            action: Action::Attack(Exchange {
+                origin: Some((4, weapon)),
+                hit: Some((0, Aim::Snap, damage)),
+            }),
+        };
+        fx.commit(&[event], 3);
+        assert_eq!(
+            fx.impact,
+            (damage > 0).then_some((p, 3)),
+            "only positive observed damage from {weapon:?} should show an impact"
+        );
+    }
+    Ok(())
+}
 
-use super::{DARK, GREEN, Game, Status};
-use crate::Result;
-
-/// Render the expected label independently of the header's phase choice.
-fn expected_label(game: &Game, label: &str) -> RgbaImage {
-    let mut expected = RgbaImage::from_pixel(1440, 980, Rgba(DARK));
-    game.hud.text(&mut expected, ((939, 7), 22, GREEN), label);
-    imageops::crop_imm(&expected, 939, 7, 220, 26).to_image()
+#[rstest::rstest]
+#[case(true)]
+#[case(false)]
+fn movement(#[case] reduced: bool) -> crate::Result<()> {
+    let mut game = Game::start(1, 0, false)?;
+    if reduced {
+        game.key(&Key::Character("f".into()))?;
+    }
+    let target = Pos(-3, 4, 0);
+    game.hover = Some(target);
+    game.click()?;
+    assert_eq!(game.confirm, Some(target), "click should only preview");
+    game.key(&Key::Named(NamedKey::Enter))?;
+    let unit = game.battle.unit(0).ok_or("no scout")?;
+    assert_eq!(
+        (unit.pos, unit.ap),
+        (target, 96),
+        "commit before presenting"
+    );
+    let mut frames = Vec::new();
+    while let Some(frame) = game.playback.sample() {
+        frames.push(frame);
+        game.playback.next();
+    }
+    if reduced {
+        assert!(
+            frames.is_empty(),
+            "reduced motion should have no queued frames"
+        );
+    } else {
+        let points = frames
+            .iter()
+            .filter(|f| f.active(0))
+            .filter_map(|f| f.pose(0))
+            .map(|p| p.foot.point)
+            .collect::<Vec<_>>();
+        assert_eq!(points.len(), 8, "one 30 Hz step contains eight samples");
+        assert_eq!(points.get(4), Some(&(372, 444)), "half-step stays attached");
+    }
+    Ok(())
 }
 
 #[test]
-fn replay_header_marks_enemy_then_player_phase() -> Result<()> {
-    let match_state = crate::play::matches::run(2, 0)?;
-    let tape = match_state.tape.as_ref().ok_or("missing recording")?;
-    let mut game = Game::start(2, 0, false)?;
-    for (count, label, is_enemy) in [(7, "ENEMY PHASE", true), (9, "PLAYER PHASE", false)] {
-        game.battle = tape.through(count)?;
-        assert_eq!(
-            game.battle.defender.is_some(),
-            is_enemy,
-            "prefix {count} must cross the phase boundary"
-        );
-        assert_eq!(
-            game.battle.status,
-            Status::Live,
-            "the prefix must remain playable"
-        );
-        let expected = expected_label(&game, label);
-        let image = game.draw(count)?;
-        let actual = imageops::crop_imm(&image, 939, 7, 220, 26).to_image();
-        assert!(actual == expected, "prefix {count} should display {label}");
+fn orders_wait_for_the_presented_state() -> crate::Result<()> {
+    let mut game = Game::start(1, 0, false)?;
+    game.battle.record();
+    game.key(&Key::Character("g".into()))?;
+    let expected = game.battle.sight();
+    assert_eq!(
+        expected.unit(0).map(|u| u.reserve),
+        Some(20),
+        "first reserve must commit"
+    );
+    for key in [
+        Key::Character("g".into()),
+        Key::Character("2".into()),
+        Key::Named(NamedKey::Space),
+    ] {
+        game.key(&key)?;
     }
+    game.hover = Some(Pos(-3, 4, 0));
+    game.click()?;
+    game.click()?;
+    assert_eq!(
+        game.battle.sight(),
+        expected,
+        "button repeats must not enqueue spending or move through a hidden future position"
+    );
+    assert_eq!(game.confirm, None, "no stale order while watching");
+    game.key(&Key::Named(NamedKey::Enter))?;
+    assert!(
+        !game.playback.playing(),
+        "Enter dismisses just the current order"
+    );
+    game.key(&Key::Character("g".into()))?;
+    assert_eq!(
+        game.battle.unit(0).map(|u| u.reserve),
+        Some(0),
+        "next order accepted after skip"
+    );
     Ok(())
+}
+
+#[test]
+fn footer_does_not_announce_the_future() -> crate::Result<()> {
+    let mut game = Game::start(1, 0, false)?;
+    game.prepare_frame(0)?;
+    let before = game.draw(0)?;
+    game.key(&Key::Character("g".into()))?;
+    game.prepare_frame(1)?;
+    let windup = game.draw(1)?;
+    let panel =
+        |im: &image::RgbaImage| image::imageops::crop_imm(im, 195, 790, 245, 135).to_image();
+    assert!(
+        panel(&before) == panel(&windup),
+        "reserve changes only when her stance is set"
+    );
+    game.key(&Key::Named(NamedKey::Enter))?;
+    game.prepare_frame(2)?;
+    let after = game.draw(2)?;
+    assert!(
+        panel(&windup) != panel(&after),
+        "finished action must update the portrait panel"
+    );
+    Ok(())
+}
+
+#[test]
+fn same_hover_reprices_after_weapon_change() -> crate::Result<()> {
+    let mut game = Game::start(1, 0, false)?;
+    game.battle.select(3);
+    game.hover = Some(Pos(4, 2, 0));
+    game.prepare_frame(1)?;
+    game.draw(1)?;
+    let before = game.feedback.preview.clone();
+    assert!(
+        matches!(before, Some((_, super::Order::Shoot { .. }))),
+        "fixture needs an affordable shot"
+    );
+    game.key(&Key::Character("a".into()))?;
+    game.prepare_frame(2)?;
+    game.draw(2)?;
+    assert_ne!(
+        before, game.feedback.preview,
+        "same hit box must now quote the aimed cost"
+    );
+    Ok(())
+}
+
+#[test]
+fn footsteps_hide_the_floor_but_never_cover_the_health_bar() -> crate::Result<()> {
+    let mut game = Game::start(1, 0, false)?;
+    let frame = game.playback.rest(&game.battle.sight());
+    game.feedback.update(&game.battle, &frame, (None, 1));
+    let back = game.backdrop(0)?;
+    let mut marked = back.clone();
+    game.hud.board(&mut marked, &game, &frame);
+    let mut cast = back.clone();
+    game.paint_cast(&mut cast, &frame)?;
+    let (x, y) = frame.pose(0).ok_or("missing scout")?.foot.point;
+    let actual = game.hud.draw(&game, back.clone(), &frame)?;
+    let mut intersections = 0;
+    for u in x - 35..=x + 35 {
+        for v in y - 18..=y + 8 {
+            let point = (u32::try_from(u)?, u32::try_from(v)?);
+            let overlap = marked[point] != back[point] && cast[point] != back[point];
+            if overlap && actual[point] == cast[point] {
+                intersections += 1;
+            }
+        }
+    }
+    assert!(
+        intersections > 10,
+        "opaque soles should completely cover {intersections} illuminated texels"
+    );
+    let hp = (u32::try_from(x)?, u32::try_from(y - 109)?);
+    assert_ne!(
+        cast[hp].0,
+        super::GOLD,
+        "colour precondition for health marker"
+    );
+    assert_eq!(
+        actual[hp].0,
+        super::GOLD,
+        "selection bar must cover the upper silhouette"
+    );
+    Ok(())
+}
+
+#[test]
+fn marker_moves_with_the_boot_through_a_storey_change() -> crate::Result<()> {
+    let mut game = Game::city(1, 0, false)?;
+    game.tick(0)?;
+    game.execute(Pos(-8, -3, 1))?;
+    let mut steps = 0;
+    let mut prev = None;
+    let mut blend = false;
+    for tick in 1..=280 {
+        game.tick(tick)?;
+        let Some(frame) = game.playback.sample() else {
+            break;
+        };
+        game.feedback.update(&game.battle, &frame, (None, tick));
+        if !frame.active(0) {
+            continue;
+        }
+        let pose = frame.pose(0).ok_or("climber missing")?;
+        assert_eq!(
+            game.feedback.selected,
+            Some(pose.foot),
+            "sole drift on tick {tick}"
+        );
+        let (x, y) = game.camera.window.project(pose.foot.point);
+        check_camera_step(prev, (x, y), tick);
+        prev = Some((x, y));
+        if game.level == 1 && (1..255).contains(&game.strength(1)) {
+            blend = true;
+            assert_eq!(
+                game.strength(0) + game.strength(1),
+                255,
+                "floor dissolve lost a layer"
+            );
+            assert_eq!(
+                frame
+                    .people(&game)
+                    .find(|(i, _)| *i == 0)
+                    .map(|(_, p)| p.alpha),
+                Some(255),
+                "climber must stay solid during cut"
+            );
+        }
+        steps += 1;
+    }
+    assert!(
+        steps > 64 && blend,
+        "expected walking and a full flight with an intermediate cut"
+    );
+    assert!(!game.playback.playing(), "arrive on the new deck");
+    assert_eq!(game.level, 1, "camera follows player to the upper floor");
+    Ok(())
+}
+
+#[test]
+fn reduced_baton_hit_survives_the_strike_notice() -> crate::Result<()> {
+    let mut game = Game::start(1, 0, false)?;
+    game.feedback.reduced = true;
+    game.battle.select(3);
+    game.execute(Pos(4, 3, 0))?;
+    game.battle.output = crate::play::battle::Weapon::Baton;
+    let target = Pos(4, 2, 0);
+    let hp = game.battle.unit(5).ok_or("shield missing")?.hp;
+    game.execute(target)?;
+    assert!(
+        matches!(game.battle.notice, crate::play::battle::Notice::Strike),
+        "the baton must resolve: {:?}",
+        game.battle.notice
+    );
+    assert!(
+        game.battle.unit(5).is_some_and(|u| u.hp < hp),
+        "the strike must deal damage"
+    );
+    assert_eq!(
+        game.feedback.impact.map(|(p, _)| p),
+        Some(target),
+        "a damaging baton strike must mark the target"
+    );
+    let impact = game.feedback.impact;
+    game.hover = Some(game.battle.unit(1).ok_or("teammate")?.pos);
+    game.click()?;
+    assert_eq!(
+        game.battle.selected, 1,
+        "a friendly click must select the teammate"
+    );
+    assert_eq!(
+        game.feedback.impact, impact,
+        "selection must preserve the original target and clock"
+    );
+    Ok(())
+}
+
+#[test]
+fn package_drop_keeps_the_lethal_impact() -> crate::Result<()> {
+    let mut game = Game::start(1, 0, false)?;
+    game.feedback.reduced = true;
+    game.battle.watch();
+    let target = game.battle.shoot_courier()?;
+    game.present();
+    assert!(
+        matches!(game.battle.notice, crate::play::battle::Notice::Drop),
+        "the package drop must supersede the fire notice"
+    );
+    assert_eq!(
+        game.battle.map.cache, target,
+        "the package must fall at the courier's feet"
+    );
+    assert_eq!(
+        game.feedback.impact.map(|(p, _)| p),
+        Some(target),
+        "a package drop must not erase the lethal impact"
+    );
+    Ok(())
+}
+
+/// Bound inter-frame camera displacement during a climb.
+fn check_camera_step(prev: Option<(i32, i32)>, (x, y): (i32, i32), tick: usize) {
+    if let Some((a, b)) = prev {
+        assert!(
+            i32::abs(x - a) <= 28 && i32::abs(y - b) <= 24,
+            "camera skipped at {tick} from {a},{b} to {x},{y}"
+        );
+    }
 }

@@ -68,11 +68,30 @@ separate terms of reference.
   floors. Check all 232 views including the compact plans, model downloads and
   narrow displays. Publish atlas version 3 with the approved public audience.
   Pass all eight local gates, 193 game tests and 15 sculpt tests.
-- [ ] M2. Animate the accepted actions of both sides. Drive direction, gait,
+- [x] 2026-12-28 02:15 UTC. Reconcile 862 outputs, pack 51 pages and check
+  3,716 frame borders. Test the order feed, input lock, moving camera and
+  floor, boot and bar composition. Recheck the museum ladder and all other
+  ascents. Publish atlas version 4. Verify the recorded tenement extraction in
+  four rounds and 25 decisions.
+- [x] 2026-12-28 03:50 UTC. Compare 480 configurations of 414 cutouts,
+  128 wall panels and 87 decks with a standing operative, a monitor on a desk
+  and the projected grid. Replace or remount problem art, add local wear,
+  obtain a further independent visual comparison and re-inspect the changes.
+  Check that a gallery never overlaps the museum skeleton, the two grabs or the
+  large waterwheel. Re-export 29,332 accessible cells. Verify the local atlas
+  in a browser including the movable scale comparison.
+- [x] 2026-12-28 03:52 UTC. Publish the fifth atlas with the public
+  audience, the registration tools and the revised models. Keep the two
+  requested films separate from the site.
+- [x] M2. Animate the accepted actions of both sides. Drive direction, gait,
   climbing, weapons, reactions, interaction, utility and hit responses from
   visible events. Interpolate markers and camera. Draw translucent floor
   markings behind actors and overhead information in front. Preserve occlusion
   cues, fog, picking, reduced motion and simulation outcomes.
+- [x] 2026-12-28 04:11 UTC. Deliver Still Here from the live tenement
+  replay. Inspect the 29 cuts, confirm 1,680 decoded pictures, ten radio cues
+  and a complete stereo mix. Upload with subtitles and cover. YouTube confirmed
+  private visibility. Keep identifiers out of the public tree.
 - [ ] M3. Exercise the expanded campaign with distinct squad strategies,
   paired seeds and versioned balance candidates. Record outcomes, pacing,
   failure modes and representative replay traces. Refine and repeat with
@@ -80,8 +99,7 @@ separate terms of reference.
   human review before adopting a new default. Check a small explicit tree of
   choices with Stateright. Retain the complete prefix so different histories
   cannot be merged because their positions happen to match.
-- [ ] At the user's request on 28 December, render two local films. Use
-  the new game for the trailer and show the real DBSP inputs, executable
+- [ ] Complete the second requested film. Show the real DBSP inputs, executable
   behavioural scenarios and checked decision tree in the explainer. Keep the
   masters in scratch and off the atlas. The user subsequently requested
   verified private YouTube uploads via `youtubeuploader`.
@@ -174,7 +192,21 @@ machinery sprites puncturing the carpet. Both now have negative tests against a
 solid slab. See the [workshop](../production/landmarks.md) for the transferable
 procedure.
 
+One ladder left a climber behind the rungs. Sampling only the landings had
+missed it. Moving the rung plane behind the hands exposed a second independent
+failure where the museum hoist blocked the middle of the climb. Reposition the
+hoist and repeat the depth test on the whole flight in both directions.
+
+Even a correctly aligned and reserved plinth could hang over a cutaway. Keep
+its full floor visible or reject the cut if a stair needs the space. The
+comparison of a bare prop against a completed gallery caught four pixels of
+railing across a crane. Recessing a different edge left one isolated cell. The
+reachability check rejected that board before export. Repeat the visual and
+connectivity passes together.
+
 ## Revision note
 
 Added the requested films as local evidence for the animation and balancing
-milestones. Preserve the three-PR stack and the existing access settings.
+milestones. The requested scale, grid and furnishing review forms a separate
+checkpoint before filming. Preserve the three-PR stack and existing access
+settings.

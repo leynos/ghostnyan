@@ -75,7 +75,8 @@ impl Presentation {
     const fn interval(&self) -> u64 {
         match self {
             Self::Single(scene) => scene.interval(),
-            Self::Demo(_) | Self::Game(_) => 80,
+            Self::Demo(_) => 80,
+            Self::Game(_) => 33,
         }
     }
 }
@@ -295,6 +296,12 @@ fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Wri
             args.next().map_or(Ok(0), |s| s.parse())?,
             out,
         ),
+        Some(name @ ("city-film" | "city-check")) => play::capture::city(
+            args.next().ok_or("missing stage")?.parse()?,
+            args.next().ok_or("missing seed")?.parse()?,
+            std::io::stdin().lock(),
+            (name == "city-film").then_some(out as &mut dyn std::io::Write),
+        ),
         Some("stage-film") => play::capture::stage(out, &mut std::io::stderr().lock()),
         Some(name @ ("inference-film" | "trace")) => {
             play::capture::inference(out, &mut std::io::stderr().lock(), name == "inference-film")
@@ -309,38 +316,7 @@ fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Wri
             }
             reports::audit_with(limit, policy, cap, out)
         }
-        Some("review") => {
-            let id = args.next().ok_or("missing mission")?.parse()?;
-            let seed = args.next().ok_or("missing seed")?.parse()?;
-            let decision = args.next().ok_or("missing decision")?.parse()?;
-            let path = args.next().ok_or("missing output path")?;
-            let hold = args.next().map_or(Ok(0), |value| value.parse())?;
-            let budget = args.next().map_or(Ok(9), |value| value.parse())?;
-            let policy = args
-                .next()
-                .map_or(Ok(play::matches::SquadPolicy::Cover), |value| value.parse())?;
-            let decision_cap = args
-                .next()
-                .map_or(Ok(play::matches::DEFAULT_DECISION_CAP), |value| {
-                    value.parse()
-                })?;
-            if args.next().is_some() {
-                return Err("extra review argument".into());
-            }
-            let (mut game, summary, selected) = play::matches::review(
-                (id, seed),
-                decision,
-                play::matches::AuditOptions {
-                    hold,
-                    defender_limit: budget,
-                    policy,
-                    decision_cap,
-                },
-            )?;
-            game.prepare_frame(0)?;
-            game.draw(0)?.save(path)?;
-            reports::review(&summary, selected.as_ref(), out)
-        }
+        Some("review") => reports::inspect(args, out),
         Some("replay-check") => play::verify_demo(),
         Some("self-play") => reports::report(
             args.next().map_or(Ok(1), |v| v.parse())?,

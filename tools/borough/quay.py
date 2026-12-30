@@ -21,13 +21,7 @@ def junction() -> Site:
     s.deck(2, "rust", (-14, -10, 14, -7), (-14, -6, -12, 9), (11, -6, 14, 10))
     s.deck(2, "tread", (-11, 7, 10, 8))
     s.flights(((6, 0), (-10, 4)), ((-12, -2), (12, -6)))
-    for x in (-7, -2, 3):
-        s.mark("d.rail", (x, -10, 0), (1, 21))
-    for x in (-2, 3):
-        s.mark("d.crossing", (x, 4, 0), (1, 3))
-    s.mark("d.points", (0, -5, 0))
-    for x in (-9, 6):
-        s.mark("d.stripe", (x, -10, 0), (1, 21))
+    _junction_tracks(s)
     s.prop("-p.depot", (-7, -1, 0), PropStyle(size=(3, 12), height=3, light="warm"))
     s.prop("traction", (11, -5, 0), PropStyle(size=(6, 6), height=3, light="ice"))
     s.prop("relay", (10, 1, 0), PropStyle(size=(2, 2), height=3, light="ice"))
@@ -37,9 +31,10 @@ def junction() -> Site:
     s.mark("p.railmast", (10, -8, 1))
     for x in (-5, 5):
         s.prop("signaltower", (x, -6, 0), PropStyle(light="cinder"))
-    s.prop("coupler", (3, 8, 0), PropStyle(size=(2, 2)))
-    s.prop("coupler", (-3, 8, 0), PropStyle(size=(2, 2)))
-    _junction_substation(s)
+    s.prop("coupler", (3, 8, 0), PropStyle(size=(3, 3)))
+    s.prop("coupler", (-2, 8, 0), PropStyle(size=(3, 3)))
+    _junction_upper(s)
+    _junction_signals(s)
     return s
 
 
@@ -49,7 +44,7 @@ def bascule() -> Site:
     s.deck(0, "slab", (-14, -2, 14, 10), (-14, -10, 14, -8))
     s.deck(0, "rust", (-9, 0, -4, 10), (4, 0, 8, 10), (-11, -10, 9, -9))
     s.channel((-14, -9, 14, -3))
-    s.wall("monolith", (-14, -9, -1), WallRun(count=9))
+    s.wall("bascule", (-14, -9, -1), WallRun(count=9))
     s.deck(0, "rust", (-13, -9, -10, -9), (-2, -9, 1, -9), (9, -9, 14, -9))
     _mark_bascule_water(s)
     s.deck(0, "grating", (-13, -9, -11, -2), (0, -5, 1, -3), (12, -9, 14, -2))
@@ -65,28 +60,26 @@ def bascule() -> Site:
         (-4, -7, 4, 1),
         (11, -6, 14, 8),
     )
-    s.cut(1, (-11, -1, -9, 1), (10, -1, 11, 1))
+    s.cut(
+        1,
+        (-11, -1, -9, 1),
+        (10, -1, 11, 1),
+        (-8, -6, -6, -3),
+        (2, -6, 4, -3),
+        (0, -6, 0, -5),
+    )
+    s.cut(2, (-4, -6, 4, -3))
+    s.deck(2, "grating", (-3, -6, -2, 0))
     s.flights(((1, 1), (-11, 5)), ((-12, -2), (12, -6)))
-    for x in (-7, 6):
-        s.mark("d.rail", (x, -10, 0))
-        s.mark("d.rail", (x, 0, 0), (1, 11))
-    for x in (-10, 10):
-        s.prop("tower", (x, 0, 0), PropStyle(size=(3, 3), height=3, light="warm"))
-        s.prop(
-            "counterweight",
-            (x + 2, 0, 0),
-            PropStyle(size=(1, 2), height=3, light="warm"),
-        )
-    for x, y in [(-9, 3), (-3, 0), (10, 4)]:
-        s.prop("winch", (x, y, 0), PropStyle(size=(3, 2), height=3, light="warm"))
+    _bascule_towers(s)
     s.prop("raised", (-6, -1, 0), PropStyle(size=(3, 3), height=3))
     s.solid(0, (5, -2, 7, 0), 3)
-    s.mark("p.drawarm", (6, -4, 0))
+    s.mark("p.drawarm@3x9", (6, -4, 0))
     for x in (-9, -5, 0, 4, 9):
         s.mark("glints", (x, -5, -1))
     for x in (-4, -1, 8):
         s.prop("b.street", (x, 3, 0), PropStyle(light="cinder"))
-    _bascule_quays(s)
+    _bascule_upper(s)
     return s
 
 
@@ -140,12 +133,15 @@ def stadium() -> Site:
     s.deck(2, "tread", (6, -6, 9, 9), (-12, 5, -8, 7))
     s.cut(1, (7, 0, 9, 4))
     s.flights(((8, 4), (-11, 5)), ((12, -2), (-11, -6)))
-    for x in (7, 9):
-        s.solid(0, (x, 0, x, 3))
-        s.mark("a.concrete", (x, 3, 0))
-        s.openings.add((x, -1, 1))
-    s.mark("n.silver", (9, 3, 0))
-    _stadium_stands(s)
+    _stadium_shell(s)
+    s.wall("stadium", (2, -10, 2), WallRun(count=4))
+    _stadium_seating(s)
+    s.prop("scoreboard", (-4, -9, 2), PropStyle(size=(4, 2), height=3, light="cinder"))
+    s.prop("dugout", (-6, -7, 0), PropStyle(size=(4, 2), light="warm"))
+    s.prop("referee", (-8, -8, 2))
+    s.prop("pressbox", (9, -6, 1), PropStyle(size=(3, 2), light="warm"))
+    s.prop("ballrack", (8, -4, 1), PropStyle(size=(2, 1)))
+    _stock_stadium_stands(s)
     return s
 
 
@@ -157,10 +153,10 @@ def _stock_stadium_stands(s: Site) -> None:
     for x in (-10, -4, 3, 10):
         s.mark("d.ice", (x, -4, 0))
         s.mark("d.ice", (x, 6, 0))
-    s.shelf(1, (10, -10, 14, -2), (5, -8, 10, -1), (-13, -10, -11, 4))
+    s.shelf(1, (10, -10, 14, -8), (5, -9, 10, -3), (-13, -10, -11, 4))
     s.shelf(2, (6, -10, 14, 10), (-13, -10, -11, 5))
     for x, y, z in [(-12, 3, 2), (12, 0, 1)]:
-        s.prop("jersey", (x, y, z), PropStyle(size=(3, 1), light="warm"))
+        s.prop("jersey", (x, y, z), PropStyle(size=(2, 2), light="warm"))
     for x, y, z in [(-10, -8, 2), (4, -8, 2), (-12, -4, 1)]:
         s.prop("beerbar", (x, y, z), PropStyle(size=(3, 1), light="warm"))
     for x, y, z in [(-11, 6, 2), (6, 5, 2), (2, 8, 1)]:
@@ -170,12 +166,12 @@ def _stock_stadium_stands(s: Site) -> None:
 VENUES = (junction, bascule, stadium)
 
 
-def _junction_substation(s):
-    """Fit the elevated substation and signal gantry."""
+def _junction_upper(s: Site) -> None:
+    """Place the junction upper."""
     for z in (1, 2):
-        s.wall("power", (5, -10, z), WallRun(count=3))
+        s.wall("substation", (5, -10, z), WallRun(count=3))
         s.prop("service", (13, 5, z))
-        s.prop("signaltower", (-13, 5, z), PropStyle(light="cinder"))
+    s.prop("signaltower", (-13, 5, 1), PropStyle(light="cinder"))
     s.shelf(1, (-14, -10, -9, -7), (7, -10, 14, -8))
     s.shelf(2, (-14, -10, 14, -8))
     s.piers(0, "iron", (-11, 3), (9, 4))
@@ -191,16 +187,16 @@ def _junction_substation(s):
     s.mark("d.ice", (4, 1, 0))
     s.mark("d.warm", (-4, -1, 0))
     s.prop("subpower", (-12, -6, 0), PropStyle(size=(3, 3), light="ice"))
-    s.prop("railtrolley", (-2, -8, 0), PropStyle(size=(2, 2), light="warm"))
+    s.prop("railtrolley", (-2, -8, 0), PropStyle(size=(3, 3), light="warm"))
     s.prop("subpower", (8, -8, 2), PropStyle(size=(3, 2), light="ice"))
     s.prop("subpower", (13, 2, 1), PropStyle(size=(2, 2), light="ice"))
-    _junction_breakers(s)
+    s.shelf(1, (-14, 0, -10, 3))
 
 
-def _bascule_quays(s):
-    """Fit the upper quays and counterweight access."""
+def _bascule_upper(s: Site) -> None:
+    """Place the bascule upper."""
     for z in (1, 2):
-        s.wall("loading", (-13, -10, z), WallRun(count=3))
+        s.wall("bascule", (-13, -10, z), WallRun(count=3))
         s.prop("service", (13, 3, z))
         s.prop("winch", (-12, 3, z), PropStyle(size=(2, 2)))
     s.shelf(1, (-14, -10, -11, -8), (11, -10, 14, -8))
@@ -214,17 +210,19 @@ def _bascule_quays(s):
     _fit_bascule_quays(s)
 
 
-def _stadium_stands(s):
-    """Fit the spectator rake, press boxes and scoreboards."""
-    for z in (0, 1):
-        s.wall("lockerroom", (-14, -10, z), WallRun(count=9))
-    s.wall("corporate", (2, -10, 2), WallRun(count=4))
-    _stadium_boxes(s)
+def _junction_tracks(s: Site) -> None:
+    """Place the junction tracks."""
+    for x in (-7, -2, 3):
+        s.mark("d.rail", (x, -10, 0), (1, 21))
+    for x in (-2, 3):
+        s.mark("d.crossing", (x, 4, 0), (1, 3))
+    s.mark("d.points", (0, -5, 0))
+    for x in (-9, 6):
+        s.mark("d.stripe", (x, -10, 0), (1, 21))
 
 
-def _junction_breakers(s):
-    """Place the substation breakers and spares."""
-    s.shelf(1, (-14, 0, -10, 3))
+def _junction_signals(s: Site) -> None:
+    """Place the junction signals."""
     for x, y, z in [(-6, -8, 2), (-2, -8, 2), (12, -3, 1)]:
         s.prop("breakers", (x, y, z), PropStyle(size=(3, 2), light="ice"))
     for x, y, z in [(11, 8, 2), (-9, -8, 1)]:
@@ -233,20 +231,41 @@ def _junction_breakers(s):
         s.prop("spares", (x, y, z), PropStyle(size=(2, 1)))
 
 
-def _stadium_boxes(s):
-    """Fit the upper stadium boxes and press booths."""
+def _bascule_towers(s: Site) -> None:
+    """Place the bascule towers."""
+    for x in (-7, 6):
+        s.mark("d.rail", (x, -10, 0))
+        s.mark("d.rail", (x, -1, 0), (1, 12))
+    for x in (-10, 10):
+        s.prop("tower", (x, 0, 0), PropStyle(size=(3, 3), height=3, light="warm"))
+        s.prop(
+            "counterweight",
+            (x + 2, 0, 0),
+            PropStyle(size=(1, 2), height=3, light="warm"),
+        )
+    for x, y in [(-9, 3), (-3, 0), (10, 4)]:
+        s.prop("winch", (x, y, 0), PropStyle(size=(3, 2), height=3, light="warm"))
+
+
+def _stadium_shell(s: Site) -> None:
+    """Place the stadium shell."""
+    for x in (7, 9):
+        s.solid(0, (x, 0, x, 3))
+        s.mark("a.concrete", (x, 3, 0))
+        s.openings.add((x, -1, 1))
+    s.mark("n.silver", (9, 3, 0))
+    for z in (0, 1):
+        s.wall("stadium", (-14, -10, z), WallRun(count=9))
+
+
+def _stadium_seating(s: Site) -> None:
+    """Place the stadium seating."""
+    for y in (-3, 2, 9):
+        s.prop("redbank", (13, y, 0), PropStyle(size=(3, 4)))
     for y in (-7, -3, 2, 7):
-        x = 7 if y == -7 else 10 if y == -3 else 13
-        s.prop("redbank", (x, 9 if y == 7 else y, 0), PropStyle(size=(3, 4)))
         s.prop("bluebank", (8, y, 2), PropStyle(size=(3, 4)))
-    for x in (-9, -4, 1):
-        s.prop("-p.bluebank", (x, -9, 1), PropStyle(size=(4, 2)))
+    for x in (-9, -4):
+        s.prop("-p.sideline", (x, -9, 1), PropStyle(size=(4, 2)))
     s.prop("home", (-8, 1, 0), PropStyle(size=(1, 5), height=3))
     for x, y in [(-12, -6), (-12, 9), (9, 10)]:
         s.prop("floodlight", (x, y, 0), PropStyle(height=3, light="ice"))
-    s.prop("scoreboard", (-4, -9, 2), PropStyle(size=(4, 2), height=3, light="cinder"))
-    s.prop("dugout", (-6, -7, 0), PropStyle(size=(4, 2), light="warm"))
-    s.prop("referee", (-8, -8, 2))
-    s.prop("pressbox", (10, -4, 1), PropStyle(size=(3, 2), light="warm"))
-    s.prop("pressbox", (10, -2, 1), PropStyle(size=(3, 2), light="ice"))
-    _stock_stadium_stands(s)

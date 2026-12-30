@@ -54,34 +54,16 @@ pub(super) fn anchor(key: &str, w: i64, h: i64) -> Option<(i64, i64)> {
     let left = if key.starts_with('-') { -w } else { 0 };
     let half = w.midpoint(0);
     let name = key.trim_start_matches('-');
-    let bottom = match name {
-        "p.bellmetal" => -28,
-        "p.carving" => 18,
-        "p.packets" | "p.slag" | "p.scrapcan" | "p.scrapframe" => -47,
-        "p.drum" => -100,
-        "p.hook" => -11,
-        "p.suspension" => -614,
-        "p.home" | "p.away" => 107,
-        "p.ferryboat" => 211,
-        "p.railmast" | "p.crossbeam" => 84,
-        "p.pergola" => -84,
-        "p.chandel" => -122,
-        "p.pagodaroof" => -246,
-        "p.skeleton" => -128,
-        "p.theatre" => -110,
-        "p.alabaster" | "p.iron" | "p.concrete" | "p.tile" => 12,
-        _ => w.div_euclid(6).min(h.div_euclid(4)),
-    };
-    match name {
-        "p.cauldron" => return Some((-59, -h - 41)),
-        "p.beam" => return Some((0, -215)),
-        "p.cables" => return Some((-half, -371)),
-        "t.ladder" => return Some((28 - half, -237)),
-        _ => {}
+    let bottom = w.div_euclid(4).min(h.div_euclid(3));
+    if name.starts_with("p.") {
+        return Some(include!("pivots.in"));
+    }
+    if name == "t.ladder" {
+        return Some((28 - half, -237));
     }
     let (category, kind) = name.split_once('.')?;
     Some(match category {
-        "a" | "n" if matches!(kind, "marble" | "glass") => (-156, -376),
+        "a" | "n" if matches!(kind, "marble" | "glass") => (-156, -432),
         "g" => (-56, -28),
         "t" => (-56, -220),
         "a" => (-56, -304),
@@ -91,7 +73,6 @@ pub(super) fn anchor(key: &str, w: i64, h: i64) -> Option<(i64, i64)> {
         "r" => (left, -h),
         "e" => (left, -28),
         "d" | "i" => (-half, -h.midpoint(0)),
-        "p" => (-half, bottom - h),
         _ => return None,
     })
 }
