@@ -53,12 +53,12 @@ diagnostic trace includes privileged information such as the recipient.
 
 Read
 [Disarm a shield without breaking the radio](../examples/tenement/play/extraction.feature)
-beside the [step definitions](../examples/tenement/play/battle/tests.rs). The
-Bevy harness starts with a real shot. It checks that only the weapon breaks,
-that the shield still sees the squad and that the loader acquires a previously
-missing contact. Finally, it replays the orders with the planner disconnected.
-Merely checking for zero shots at the end would also pass the early-disarm
-control.
+beside the [step definitions](../examples/tenement/play/battle/tests/mod.rs).
+The Bevy harness starts with a real shot. It checks that only the weapon
+breaks, that the shield still sees the squad and that the loader acquires a
+previously missing contact. Finally, it replays the orders with the planner
+disconnected. Merely checking for zero shots at the end would also pass the
+early-disarm control.
 
 ## Find the decision that lost an operative
 
@@ -158,9 +158,10 @@ She needs a second phase to finish. Compare the following traces.
 
 ## Read the results
 
-All 2,088 held-out fixed-plan games achieved the mission goal. Every group has
-a median of four rounds. Counting the intact squad at the finish and measuring
-how often the team finishes early separate the plans.
+After the mid-move observation fix at `5aabe90d`, all 2,088 held-out fixed-plan
+games achieved the mission goal. Every group has a median of four rounds.
+Counting the intact squad at the finish and measuring how often the team
+finishes early separate the plans.
 
 | Plan     | Enemy power | All four alive | Won by round four | Both |
 | -------- | ----------: | -------------: | ----------------: | ---: |
@@ -170,13 +171,13 @@ how often the team finishes early separate the plans.
 | Rush     | 32          | 189            | 216               | 174  |
 | Cover    | 32          | 231            | 155               | 154  |
 | Blackout | 32          | 170            | 216               | 162  |
-| Rush     | 45          | 133            | 212               | 124  |
+| Rush     | 45          | 134            | 212               | 125  |
 | Cover    | 45          | 224            | 155               | 149  |
-| Blackout | 45          | 110            | 216               | 107  |
+| Blackout | 45          | 109            | 216               | 106  |
 
 *Table 2. Fixed plans, 232 games per row. Each column counts wins.*
 
-With heavy guns Cover cut hostile shots from 1,321 for Rush to 641. It kept 91
+With heavy guns Cover cut hostile shots from 1,328 for Rush to 643. It kept 90
 more teams intact. Rush won 57 more games by round four. Changing only the
 opening is a way to test whether the delay comes from those early orders.
 

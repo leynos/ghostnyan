@@ -36,3 +36,27 @@ fn replay_header_marks_enemy_then_player_phase() {
         assert!(actual == expected, "prefix {count} should display {label}");
     }
 }
+
+#[rstest::rstest]
+#[case(true, false, 73)]
+#[case(false, false, 0)]
+#[case(true, true, 0)]
+fn moving_highlights_respect_strobe_and_motion(
+    #[case] flashes: bool,
+    #[case] reduced: bool,
+    #[case] expected: i32,
+) {
+    let mut game = Game::start(2, 0, false).expect("start fixture");
+    game.apply(crate::profile::Options {
+        reduced,
+        flashes,
+        ..Default::default()
+    })
+    .expect("apply player preferences");
+    game.last_tick = Some(73);
+    assert_eq!(
+        super::ground::phase(&game),
+        expected,
+        "highlight phase for flashes={flashes} reduced={reduced}"
+    );
+}

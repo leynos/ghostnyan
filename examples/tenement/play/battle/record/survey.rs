@@ -234,6 +234,27 @@ mod tests {
     use super::super::{Battle, District, Intent, Status, Utility};
 
     #[rstest]
+    fn reject_invalid_initial_deployment() {
+        let mut battle =
+            Battle::new(District::tower(1, 0).expect("generate tower")).expect("deploy test squad");
+        battle.record();
+        battle.utility(Utility::Guard).expect("apply guard");
+        let tape = battle.tape.take().expect("recorded guard");
+        let mut initial = tape.through(0).expect("restore deployment");
+        tape.survey_from(&initial).expect("legal deployment");
+        let occupied = initial.unit(1).expect("second operative").pos;
+        initial.edit(0, |unit| unit.pos = occupied);
+        let error = tape
+            .survey_from(&initial)
+            .expect_err("reject overlapping deployment");
+        assert_eq!(
+            error.to_string(),
+            format!("invalid occupancy for 1 at {occupied:?}"),
+            "the initial check must catch the overlapping pair before replay"
+        );
+    }
+
+    #[rstest]
     #[case("overlap")]
     #[case("budget")]
     #[case("cargo")]
