@@ -15,7 +15,7 @@ use std::{
 use pixels::{Pixels, SurfaceTexture};
 use winit::{
     application::ApplicationHandler,
-    dpi::PhysicalSize,
+    dpi::{PhysicalPosition, PhysicalSize},
     event::{ElementState, MouseButton, WindowEvent},
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
     keyboard::{Key, NamedKey},
@@ -77,10 +77,20 @@ impl Presentation {
 
     /// Export the same scene and controls that the window presents.
     pub(crate) fn draw(&mut self, tick: usize, paused: bool) -> Result<image::RgbaImage> {
+        self.draw_at(tick, paused, play::logical_time(tick))
+    }
+
+    /// Use wall time for interactive marker travel without changing the film clock.
+    fn draw_at(
+        &mut self,
+        tick: usize,
+        paused: bool,
+        elapsed: Duration,
+    ) -> Result<image::RgbaImage> {
         match self {
             Self::Single(scene) => Ok(scene.draw(tick)),
             Self::Game(g) => {
-                g.prepare_frame(tick)?;
+                g.prepare_at(tick, elapsed)?;
                 g.draw(tick)
             }
             Self::Campaign(c) => c.draw(tick),
@@ -89,9 +99,9 @@ impl Presentation {
     }
 
     /// Advance campaign commands on the window clock, not on repaint requests.
-    fn tick(&mut self, tick: usize) -> Result<()> {
+    fn tick(&mut self, tick: usize, elapsed: Duration) -> Result<()> {
         if let Self::Campaign(campaign) = self {
-            campaign.tick(tick)?;
+            campaign.tick_at(tick, elapsed)?;
         }
         Ok(())
     }
@@ -124,6 +134,7 @@ struct Viewer {
     error: Option<Box<dyn Error>>,
     tick: usize,
     next: Instant,
+    started: Instant,
     paused: bool,
 }
 
@@ -133,10 +144,18 @@ enum InputOutcome {
     Exit,
 }
 
+/// Convert a scaled window position to the game's native image pixels.
+fn pointer_position(pixels: &Pixels<'_>, position: PhysicalPosition<f64>) -> Option<(i32, i32)> {
+    pixels
+        .window_pos_to_pixel(position.cast::<f32>().into())
+        .ok()
+        .and_then(|(x, y)| Some((i32::try_from(x).ok()?, i32::try_from(y).ok()?)))
+}
+
 impl Viewer {
     /// Create the GPU surface after the event loop becomes active.
     fn open(&mut self, events: &ActiveEventLoop) -> Result<()> {
-        self.scene.tick(self.tick)?;
+        self.scene.tick(self.tick, self.started.elapsed())?;
         let (width, height) = self.scene.dimensions();
         let (title, initial) = match &self.scene {
             Presentation::Single(_) => (
@@ -185,16 +204,14 @@ impl Viewer {
                 window.request_redraw();
             }
             WindowEvent::RedrawRequested => {
-                pixels
-                    .frame_mut()
-                    .copy_from_slice(self.scene.draw(self.tick, self.paused)?.as_raw());
+                let image = self
+                    .scene
+                    .draw_at(self.tick, self.paused, self.started.elapsed())?;
+                pixels.frame_mut().copy_from_slice(image.as_raw());
                 pixels.render()?;
             }
             WindowEvent::CursorMoved { position, .. } => {
-                self.pointer = pixels
-                    .window_pos_to_pixel(position.cast::<f32>().into())
-                    .ok()
-                    .and_then(|(x, y)| Some((i32::try_from(x).ok()?, i32::try_from(y).ok()?)));
+                self.pointer = pointer_position(pixels, *position);
                 self.scene.point(self.pointer)?;
                 window.request_redraw();
             }
@@ -295,7 +312,7 @@ impl ApplicationHandler for Viewer {
         if now >= self.next {
             self.tick = self.tick.wrapping_add(1);
             self.next = now + Duration::from_millis(self.scene.interval());
-            if let Err(error) = self.scene.tick(self.tick) {
+            if let Err(error) = self.scene.tick(self.tick, self.started.elapsed()) {
                 self.error = Some(error);
                 events.exit();
                 return;
@@ -319,6 +336,7 @@ pub(crate) fn show(scene: Presentation) -> Result<()> {
         error: None,
         tick: 0,
         next: Instant::now(),
+        started: Instant::now(),
         paused: false,
     };
     let mut desktop = EventLoop::builder();

@@ -40,9 +40,10 @@ def assert_role_markers(case, pages, art):
                 tuple(rgb) for rgb in original[mask, :3].astype(np.uint8)
             }
             for pose, (x, y, width, height, *_) in enumerate(frames[str(identity)]):
-                sample = np.asarray(
-                    motion.crop((x, y, x + width, y + height)).convert("RGB")
-                ).reshape(-1, 3)
+                tile = motion.crop((x, y, x + width, y + height))
+                case.assertEqual(tile.getchannel("A").getextrema(), (0, 255))
+                rgba = np.asarray(tile)
+                sample = rgba[rgba[:, :, 3] > 0, :3]
                 painted = sum(tuple(rgb) in colours for rgb in sample)
                 case.assertGreaterEqual(
                     painted,

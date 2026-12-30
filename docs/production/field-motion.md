@@ -226,3 +226,12 @@ verify the same decisions.
 
 The [playback decision](../adrs/adr-0012-field-motion.md) explains the page
 lifetime and why stepping through a guide entry never takes a turn.
+
+### Finch before the foundry
+
+Mission Cast and the field use the same steel core in operations 15 and 16. The
+cast module owns the printed pose and two dimmer indicator frames. Only the
+field renderer and mission previews select a beat with `Person::field_pose`.
+The case pivot stays fixed through the pulse. Reduced motion freezes the field
+and allows manual pose changes in the preview. The complete Field Guide retains
+the later chassis.

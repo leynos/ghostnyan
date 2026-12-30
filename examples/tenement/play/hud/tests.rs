@@ -13,10 +13,22 @@ use crate::play::{
 #[case::connected(Some(crate::play::audio::Status::On), "ON")]
 #[case::failed_or_muted(Some(crate::play::audio::Status::Off), "OFF")]
 fn ribbon_sound_label(#[case] status: Option<crate::play::audio::Status>, #[case] expected: &str) {
-    assert_eq!(
-        super::sound_label(status.as_ref()),
-        expected,
-        "ribbon sound status"
+    let mut game = Game::start(2, 0, false).expect("start the ribbon fixture");
+    game.apply(crate::profile::Options::default())
+        .expect("enable campaign controls");
+    let mut actual = image::RgbaImage::new(1440, 980);
+    game.hud.ribbon(&mut actual, &game, status.as_ref());
+    let mut reference = image::RgbaImage::from_pixel(1440, 980, image::Rgba([31, 39, 51, 255]));
+    game.hud.fonts.text(
+        &mut reference,
+        ((205, 951), 17, super::PAPER),
+        &format!("DRAG MIDDLE   M SOUND {expected}   ESC PAUSE"),
+    );
+    let line =
+        |frame: &image::RgbaImage| image::imageops::crop_imm(frame, 205, 951, 700, 24).to_image();
+    assert!(
+        line(&actual) == line(&reference),
+        "campaign ribbon should show M SOUND {expected}"
     );
 }
 #[test]

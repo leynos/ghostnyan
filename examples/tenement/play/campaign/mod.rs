@@ -7,7 +7,7 @@ mod print;
 #[cfg(test)]
 mod tests;
 
-use std::cell::OnceCell;
+use std::{cell::OnceCell, time::Duration};
 
 use image::{
     RgbaImage,
@@ -222,7 +222,13 @@ impl Campaign {
     }
 
     /// Advance the active order and report once, independently of repaints.
+    #[cfg(test)]
     pub(crate) fn tick(&mut self, tick: usize) -> Result<()> {
+        self.tick_at(tick, super::logical_time(tick))
+    }
+
+    /// Advance gameplay before painting, using the window clock for pointer motion.
+    pub(crate) fn tick_at(&mut self, tick: usize, elapsed: Duration) -> Result<()> {
         if let Some(group) = self.screen.guide_mut() {
             group.advance(self.last != Some(tick));
         }
@@ -233,7 +239,7 @@ impl Campaign {
         self.age = self.age.saturating_add(1);
         match &mut self.screen {
             Screen::Sortie(game, panel @ (Field::Live | Field::Finishing)) => {
-                game.prepare_frame(tick)?;
+                game.prepare_at(tick, elapsed)?;
                 if matches!(panel, Field::Finishing) && !game.playback.playing() {
                     self.panel(Field::Report, 0);
                 }

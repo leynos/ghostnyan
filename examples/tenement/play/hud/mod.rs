@@ -5,11 +5,14 @@ mod cast_tests;
 mod compass;
 mod fill;
 pub(super) use fill::bar;
+mod end_turn;
+pub(super) use end_turn::end_turn_at;
 mod floors;
 mod ground;
 mod guidance;
 #[cfg(test)]
 mod guidance_tests;
+mod halo;
 mod labels;
 mod locals;
 mod markers;
@@ -24,7 +27,6 @@ use num_traits::ToPrimitive;
 
 use super::{
     Game,
-    audio::{Audio, Status as SoundStatus},
     battle::{Aim, NAMES, Order, Status},
     district::EXIT,
     motion::Frame,
@@ -38,7 +40,6 @@ pub(super) const GOLD: Ink = [255, 202, 9, 255];
 pub(super) const RED: Ink = [255, 85, 57, 255];
 pub(super) const DARK: Ink = [11, 16, 25, 255];
 pub(super) const GREEN: Ink = [101, 255, 219, 255];
-
 pub(super) struct Fonts {
     title: FontRef<'static>,
     mono: FontRef<'static>,
@@ -72,7 +73,11 @@ impl Fonts {
     pub(super) fn subtitle(&self, im: &mut RgbaImage, line: &str) {
         bar(im, (181, 926), (1259, 54), [22, 33, 46, 255]);
         self.text(im, ((208, 939), 24, GREEN), "RADIO");
-        self.text(im, ((306, 935), 30, PAPER), line);
+        let size = (18..=30)
+            .rev()
+            .find(|&size| self.width(size, line) <= 874)
+            .unwrap_or(18);
+        self.text(im, ((306, 939), size, PAPER), line);
     }
 
     /// Load the film fonts, e.g. for the title before the first deployment.
@@ -252,7 +257,14 @@ impl Hud {
             self.orders(im, g, (frame, hint));
             self.tips(im, &guidance::Guide::new(g, &frame.sight));
         }
-        self.ribbon(im, g);
+        self.ribbon(
+            im,
+            g,
+            g.audio.as_ref().map(super::audio::Audio::status).as_ref(),
+        );
+        if g.can_end_turn() {
+            self.end_turn(im, g);
+        }
         Ok(())
     }
     fn orders(&self, im: &mut RgbaImage, g: &Game, (frame, hint): (&Frame, &str)) {
@@ -283,57 +295,8 @@ impl Hud {
         );
         self.fonts.text(im, ((452, 889), 21, PAPER), hint);
     }
-    fn ribbon(&self, im: &mut RgbaImage, g: &Game) {
-        bar(im, (181, 926), (1259, 54), [31, 39, 51, 255]);
-        let status = g.audio.as_ref().map(Audio::status);
-        let sound = sound_label(status.as_ref());
-        if let Some(line) = g.subtitle() {
-            self.fonts.subtitle(im, line);
-            return;
-        }
-        if let Some(menu) = g.menu() {
-            let help = if menu.has_actions() {
-                "CLICK AN ACTION OR TURN    LEFT / RIGHT TO ROTATE    ENTER CONFIRM    ESC CANCEL"
-            } else {
-                "TURN    LEFT / RIGHT TO PREVIEW    ENTER TO COMMIT    ESC TO CANCEL"
-            };
-            self.fonts.text(im, ((205, 939), 22, PAPER), help);
-            return;
-        }
-        if g.radio.is_some() {
-            self.campaign_controls(im, g, sound);
-            return;
-        }
-        self.fonts.text(
-            im,
-            ((203, 939), 21, PAPER),
-            &format!(
-                "LEFT/RIGHT MISSION   N SEED   Q/E PAN   R RETRY   M SOUND {sound}   F MOTION {}",
-                if g.feedback.reduced { "LOW" } else { "FULL" }
-            ),
-        );
-    }
 
-    /// Show the active line or the controls that replace it between radio cues.
-    fn campaign_controls(&self, im: &mut RgbaImage, g: &Game, sound: &str) {
-        if let Some(line) = g.subtitle() {
-            self.fonts.subtitle(im, line);
-        } else {
-            self.fonts.text(
-                im,
-                ((205, 939), 22, PAPER),
-                &format!(
-                    concat!(
-                        "CLICK PREVIEW  ENTER GO/SKIP  T ORDERS  WHEEL WEAPON  RMB AIM  ",
-                        "M  SOUND {}    ESC  PAUSE"
-                    ),
-                    sound
-                ),
-            );
-        }
-    }
-
-    /// Keep type at native resolution while reducing the survey scene and markers together.
+    /// Paint the current tactical view with the active controls.
     pub fn draw(&self, g: &Game, mut scene: RgbaImage, frame: &Frame) -> crate::Result<RgbaImage> {
         self.board(&mut scene, g, frame);
         g.paint_cast(&mut scene, frame)?;
@@ -342,6 +305,9 @@ impl Hud {
         scale::board(&scene, &mut im)?;
         self.header(&mut im, g, frame);
         self.footer(&mut im, g, (frame, &hint))?;
+        if let Some(menu) = g.menu() {
+            self.halo(&mut im, g, menu);
+        }
         if show_workshop_result(g) {
             bar(&mut im, (0, 302), (1440, 170), GOLD);
             self.fonts.text(
@@ -368,11 +334,11 @@ fn show_workshop_result(game: &Game) -> bool {
 }
 
 /// Label the device state in the command ribbon.
-const fn sound_label(status: Option<&SoundStatus>) -> &'static str {
+const fn sound_label(status: Option<&super::audio::Status>) -> &'static str {
     match status {
-        Some(SoundStatus::Starting) => "...",
-        Some(SoundStatus::On) => "ON",
-        Some(SoundStatus::Off) | None => "OFF",
+        Some(super::audio::Status::Starting) => "...",
+        Some(super::audio::Status::On) => "ON",
+        Some(super::audio::Status::Off) | None => "OFF",
     }
 }
 

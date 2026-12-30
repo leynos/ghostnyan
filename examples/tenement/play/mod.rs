@@ -12,6 +12,8 @@ mod controls;
 mod district;
 mod embedded;
 mod feedback;
+#[cfg(test)]
+mod halo_tests;
 mod hud;
 pub(super) mod matches;
 mod motion;
@@ -22,6 +24,8 @@ mod radio;
 pub(super) mod trials;
 mod view;
 
+use std::time::{Duration, Instant};
+
 use battle::{Aim, Battle, Order, Utility};
 use board::Pos;
 use district::District;
@@ -31,6 +35,8 @@ use winit::keyboard::{Key, NamedKey};
 use crate::{Result, Scene};
 
 pub(super) const CANVAS: (u32, u32) = (1440, 980);
+
+pub(crate) use hud::signals::logical_time;
 
 pub(super) struct Game {
     battle: Battle,
@@ -53,6 +59,7 @@ pub(super) struct Game {
     pointer: Option<motion::Point>,
     hover: Option<Pos>,
     confirm: Option<Pos>,
+    last_end_click: Option<Instant>,
 }
 
 impl Game {
@@ -91,6 +98,7 @@ impl Game {
             pointer: None,
             hover: None,
             confirm: None,
+            last_end_click: None,
         })
     }
 
@@ -109,6 +117,7 @@ impl Game {
         if let Some(audio) = &mut self.audio {
             audio.leave_mission();
         }
+        self.last_end_click = None;
         self.landings = controls::Landings::default();
         self.reset_wheel();
         self.gesture = controls::Gesture::Idle;
@@ -209,9 +218,7 @@ impl Game {
             }
             Key::Named(NamedKey::ArrowRight) => self.restart(id.rem_euclid(29) + 1, seed)?,
             Key::Named(NamedKey::Space) => {
-                self.battle.watch();
-                self.battle.end()?;
-                self.present();
+                self.end_phase()?;
             }
             Key::Named(NamedKey::Enter) => {
                 if let Some(p) = self.confirm {
@@ -330,16 +337,21 @@ impl Game {
 
     /// Advance feedback on the presentation clock, e.g. before drawing frame 12.
     pub fn prepare_frame(&mut self, tick: usize) -> Result<()> {
+        self.prepare_at(tick, logical_time(tick))
+    }
+
+    /// Use elapsed desktop time for the marker even if a frame arrives late.
+    pub(crate) fn prepare_at(&mut self, tick: usize, elapsed: Duration) -> Result<()> {
         self.tick(tick)?;
         let frame = self
             .playback
             .sample()
             .unwrap_or_else(|| motion::Frame::rest(&self.battle.sight()));
-        let target = (!self.playback.playing())
-            .then(|| self.hover.or(self.confirm))
-            .flatten();
+        let focus = self.hover.or(self.confirm);
+        let target = focus.filter(|_| !self.playback.playing());
         self.paint_doors(frame.opening);
-        self.feedback.update(&self.battle, &frame, (target, tick));
+        self.feedback
+            .update_at(&self.battle, &frame, (target, tick, elapsed));
         Ok(())
     }
 
@@ -380,10 +392,8 @@ pub(super) fn verify_demo() -> Result<()> {
 }
 
 #[cfg(test)]
-mod tests;
-
-#[cfg(test)]
 mod control_tests;
-
 #[cfg(test)]
 mod mouse_tests;
+#[cfg(test)]
+mod tests;

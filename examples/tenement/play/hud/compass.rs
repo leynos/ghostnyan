@@ -137,7 +137,7 @@ fn headline(menu: &Menu, unit: Unit) -> (String, Ink) {
     }
 }
 
-fn tile_label(offer: Offer, unit: Unit, width: i32) -> (String, Ink) {
+pub(super) fn tile_label(offer: Offer, unit: Unit, width: i32) -> (String, Ink) {
     let name = action_name(offer.action, unit, width < 210);
     let (price, ink) = match offer.price {
         Ok(cost) => (format!("{cost} AP"), GREEN),
@@ -209,7 +209,7 @@ impl Hud {
         }
     }
 
-    fn button(
+    pub(super) fn button(
         &self,
         im: &mut RgbaImage,
         (bounds, label, colour): (Bounds, &str, Ink),

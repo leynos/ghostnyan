@@ -9,6 +9,8 @@ use crate::district::assemble;
 #[rstest]
 #[case("glass")]
 #[case("r.glass")]
+#[case("r.glass-post")]
+#[case("-r.glass-post")]
 #[case("n.glass")]
 #[case("-r.glass")]
 fn pane_tints_actor_behind_but_not_in_front(#[case] asset: &str) {

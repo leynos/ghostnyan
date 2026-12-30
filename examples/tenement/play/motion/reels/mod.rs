@@ -237,7 +237,13 @@ impl Game {
     /// Return the same frame for paint and picking, e.g. the gap beneath Lou's load.
     pub(in crate::play) fn post_art(&self, actor: &Person) -> Result<Drawing<'_>> {
         if actor.is_precast(self.battle.map.id) {
-            let (sprite, [x, y]) = actor.field_form(self.battle.map.id)?;
+            let tick = self.last_tick.unwrap_or_default();
+            let beat = if self.feedback.reduced {
+                0
+            } else {
+                work_beat(actor.id.0, tick)
+            };
+            let (sprite, [x, y]) = actor.field_pose(self.battle.map.id, beat)?;
             return Ok((sprite, (x, y)));
         }
         if self.feedback.reduced {

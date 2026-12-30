@@ -14,6 +14,7 @@ enum Clock {
 pub(in crate::play) struct Study {
     actor: &'static Person,
     slot: Option<usize>,
+    mission: Option<usize>,
     clock: Clock,
     reels: Reels,
 }
@@ -36,6 +37,7 @@ impl Study {
         Ok(Self {
             actor,
             slot: job.duty.slot(),
+            mission,
             clock: if reduced {
                 Clock::Manual(0)
             } else {
@@ -77,6 +79,10 @@ impl Study {
                 Clock::Manual(i) => i,
                 Clock::Running(t) => work_beat(self.actor.id.0, usize::try_from(t)?),
             };
+            if let Some(id) = self.mission.filter(|&id| self.actor.is_precast(id)) {
+                let (sprite, [x, y]) = self.actor.field_pose(id, image)?;
+                return Ok(("ON SITE", (sprite, (x, y))));
+            }
             return Ok(("ON SITE", self.reels.work(self.actor, image)?));
         };
         let tick = match self.clock {

@@ -125,6 +125,8 @@ class Register(unittest.TestCase):
             }
             for person in self.people
         ]
+        people[6].update(name="Floodlight Kaur", look="forces her into. She used to light")
+        people[9].update(name="Evelyn Quill, acting registrar", look="She has personally certified two of her own")
         colours = [(index * 3, index * 4, index * 2, 255) for index in range(1, 61)]
         plates = [
             [
@@ -137,6 +139,11 @@ class Register(unittest.TestCase):
             output = Path(temporary) / "cast"
             actors.pack(people, [[1, 2], [60]], plates, output)
             library = json.loads((output / "guide.json").read_text(encoding="utf-8"))
+            singh, quill = (library["people"][i] for i in (6, 9))
+            self.assertEqual(singh["name"], "Floodlight Singh")
+            self.assertEqual(singh["look"], "forces him into. He used to light")
+            self.assertEqual(quill["name"], "Albion Quill, acting registrar")
+            self.assertEqual(quill["look"], "He has personally certified two of his own")
             self.assertEqual(library["stages"], [[1, 2], [60]])
             self.assertEqual(len(library["people"]), 60)
             self.assertEqual(len(list(output.glob("plate-*.png"))), 6)

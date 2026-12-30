@@ -288,7 +288,7 @@ fn record_glass(
 ) {
     if matches!(
         name.trim_start_matches('-'),
-        "glass" | "r.glass" | "n.glass"
+        "glass" | "r.glass" | "r.glass-post" | "n.glass"
     ) && alpha < 128
     {
         if glass
