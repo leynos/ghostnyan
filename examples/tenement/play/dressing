@@ -1,0 +1,31 @@
+# Each line gives one mission's scripted edits after the seed pass.
+# A leading ! reserves the occupied cell, other stamps are scenery.
+01 !cabinet:0:-3 !couch:5:1 -van:1:10 -fence:7:0:1:6 pipe:-6:0 gold:-5:3 slick:2:5
+02 !tree:0:-3 !washer:5:1 lit:-4:7 -rail:7:0:1:7 -wires:-6:0 wires:-1:-5 lamp:-6:2 gold:-5:2
+03 basin:-5:-2:3:4 glints:-3:1 basin:6:-4:6:11 -rail:6:0:1:7 ring:6:3 !lockers:0:-4 !bench:5:1
+04 !kiosk:0:-3 !tree:-2:3 -glass:7:1 -glass:7:3 pillar:-6:3 lamp:6:4 gold:6:4 pool:-2:-1
+05 !pallet:-1:-3 !mail:5:1 -steel:7:2 -steel:7:4 cargo:-5:6:4:1 case:0:7:3:1 wires:0:-5
+06 !seat:-1:1 !seat:1:1 !pillar:0:-3 pillar:-6:5 pillar:6:4 plaster:-5:7 plaster:-3:7
+07 !switch:-1:-4 !switch:1:1 !relay:5:1 -wires:-6:0 wires:0:-5 switch:6:1:1:4 ruby:6:3
+08 !lights:0:-3 !coil:-1:3 lights:6:4 ruby:6:4 ramp:0:9 smoke:-4:2 -fence:6:1:1:5
+09 !tree:-1:-4 !tree:5:1 basin:6:-4:5:12 lilies:7:3 tree:-4:7 palm:0:8 lamp:6:4 gold:6:4
+10 !bed:0:-3 !monitor:5:1 -ward:7:0 -ward:7:2 -open:7:4 scanner:-5:6 mint:-4:2 bed:1:7
+11 !auto:0:-3 !barrels:5:1 -steel:7:0 post:6:4 ruby:6:4 auto:-2:8 auto:1:8 auto:4:8
+12 !gate:-1:2 !gate:1:2 train:0:10 -rail:6:1:1:5 wires:0:-5 ice:-5:3 lamp:-6:3
+13 !valves:-1:-4 !turbine:5:1 basin:6:-4:5:11 glints:7:4 -rail:6:1:1:5 pipe:-6:3 smoke:-2:1
+14 !tank:0:-3 !valve:1:2 tank:6:2 tank:6:4 mains:-2:-5 smoke:-4:2 ruby:6:2
+15 !cargo:-1:1 !reels:5:1 ingots:7:4:1:3 -rail:6:0:1:7 mains:-2:-5 lamp:-6:3 gold:-5:3
+16 !ingots:1:2 !coil:5:1 crucible:-3:9 vat:-3:8:6:1 sparks:-3:9 ember:-3:9 smoke:-1:1
+17 !tank:0:-3 !barrels:5:1 pumpjack:0:9 tank:6:4 -fence:6:0:1:6 ruby:6:2 smoke:-3:2
+18 basin:-5:-2:3:4 lilies:-4:1 glints:-3:1 !fern:0:-3 !orchid:5:1 jungle:6:2 tree:6:5 smoke:0:3
+19 !pillar:0:-3 !pillar:-1:3 statue:-3:7 pillar:6:1 pillar:6:4 -plaster:7:1
+20 !seat:-1:-3 !seat:1:1 !seat:5:1 seat:-3:7:5:1 seat:-3:8:5:1 lights:6:3 ruby:6:3
+21 !kiosk:0:-3 !lights:5:1 basin:6:-4:6:12 -rail:6:1:1:6 glints:7:3 lamp:-6:3 gold:-5:3
+22 !cart:-1:-3 !veg:5:1 stall:-3:8 stall:1:8 fruit:-1:7 greens:0:7 -ward:7:2 gold:-4:2
+23 !tree:-1:1 !tree:5:1 fountain:0:9 -glass:7:0 -glass:7:2 -glass:7:4 lamp:-6:3 mint:-5:3
+24 !coil:-1:2 !relay:5:1 train:-2:9 train:4:9 -fence:6:1:1:5 wires:-2:-5 ruby:6:1
+25 !booth:0:-3 !ring:5:1 basin:6:-4:5:11 -rail:6:0:1:6 glints:7:2 wires:0:-5 ruby:6:1
+26 !lights:0:-3 !seat:1:2 seats:0:9 seats:-4:8 -fence:6:0:1:5 gold:6:4
+27 !case:-1:1 !cargo:5:1 freight:-3:9 freight:1:9 -fence:6:1:1:5 ruby:6:2
+28 !gate:-1:2 !gate:1:2 basin:6:-4:6:12 glints:7:3 ring:6:4 -rail:6:1:1:6 ice:-5:3
+29 !turbine:0:-3 !valve:5:1 basin:6:-4:6:12 -rail:6:1:1:6 ring:6:3 gold:6:3 lamp:6:3

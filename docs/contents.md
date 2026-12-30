@@ -35,3 +35,38 @@ documentation set.
 - [Scripting standards](scripting-standards.md) explains the preferred Python
   scripting stack, command execution patterns, and test expectations for helper
   scripts.
+
+## Tactical prototype
+
+- [Play an operation](users-guide.md#play-a-tactical-operation).
+- [Author and check maps](developers-guide.md#playable-operations).
+- [Geometry and combat decision](adrs/adr-0001-operation-geometry.md).
+- [In-memory DBSP](adrs/adr-0008-in-memory-dbsp.md) explains the two
+  stream operations and the [audit plan](execplans/audit-pr8.md).
+- [Playable prototype ExecPlan](execplans/tactics.md).
+
+## Scene artwork
+
+- [Production workshops](production/README.md) cover sprites, animation,
+  materials, staging and video.
+- [Game system design](design-doc.md) describes the proposed tactical rules.
+- [Campaign guide](Ghost-Nyan-Campaign-Guide.md) contains 29 mission briefs.
+- [Location guide](location-guide.md) matches studies to missions and maps.
+- [Production guides ExecPlan](execplans/production-guides.md) records the
+  publication checks.
+- [Tenement viewer](users-guide.md#tenement-viewer) covers layout editing.
+- [PixelLab field notes](pixellab-field-notes.md) record asset production.
+- [Tenement ExecPlan](execplans/tenement.md) tracks the visual example.
+- [Character fidelity ExecPlan](execplans/character-fidelity.md) covers
+  reference registration and the second animation pass.
+- [Modular tenement ExecPlan](execplans/modular-tenement.md) covers the
+  reusable building kit and motion studies.
+- [District depth ExecPlan](execplans/district-depth.md) covers moving
+  occlusion and the two cutaways.
+- [District clearance ExecPlan](execplans/district-clearance.md) covers truck
+  footprints, stairwells and landings.
+- [Location demo ExecPlan](execplans/location-demo.md) covers five live
+  districts and the contact sheet.
+- [Preview ExecPlan](execplans/preview.md) covers the six-operation film.
+- [Film production](developers-guide.md#film-production) explains how to
+  adjust the camera, timing, radio and effects.

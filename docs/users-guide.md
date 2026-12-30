@@ -1,7 +1,62 @@
 # User Guide
 
-This guide explains how to use the generated project after rendering it from
-the template.
+The first playable example adds a tactical operation and an animated gallery.
+Existing library callers can keep using the same API. The example has no
+previous save files or configuration to convert.
+
+## Play a tactical operation
+
+Run this from the checkout with the pinned Rust toolchain. On Linux, install
+pkg-config and the ALSA development package first, such as `libasound2-dev` on
+Debian. The first build fetches the pinned Skyjoust test harness and compiles
+the simulation dependencies.
+
+```sh
+cargo run --locked --example tenement -- play 1 0
+```
+
+![No Hot Water, with rescue markers and the upper gallery](production/operation.jpg)
+
+The two numbers select a [mission](location-guide.md) from 1 to 29 and a seed.
+For a short first run, try `play 2 0`. Press **3** for Copper. Click the gold
+**TAKE** diamond on the upper deck, review the route, then press **Enter**.
+Press **Space** for the enemy phase. Click **EXIT** and confirm. In mission 1,
+also finish moves on both **SAVE** diamonds with any operative. The carrier
+must be at the exit by the end of round ten. A fallen carrier drops the package.
+
+| Input                                   | Effect                                                            |
+| --------------------------------------- | ----------------------------------------------------------------- |
+| 1–4 or click ally                       | Select an operative.                                              |
+| Hover, click, then Enter or click again | Preview, pin and commit a move or attack. Aim at the tile centre. |
+| A                                       | Cycle snapshot, aimed shot, weapon, drive and sensor.             |
+| P                                       | Cycle standard, surge, pistol, baton and quiet.                   |
+| G                                       | Toggle a 20 action point (AP) reserve for one reaction shot.      |
+| V, H, L, S                              | Vent once per turn, use a medkit, reload or deploy smoke.         |
+| Space                                   | Spend unreserved AP on cooling and let defenders act.             |
+| Q, E                                    | Pan the wider maps produced by seeds 1 and 2.                     |
+| Left, Right                             | Start the previous or next operation at the same seed.            |
+| R, N                                    | Restart or start again at the next seed. Progress is discarded.   |
+| M, Escape                               | Toggle audio or close the window.                                 |
+
+A step costs 4 AP, a diagonal 6 and a climb 20. Finishing a move on **POWER**
+adds 40 AP to the preview and shuts down the loader. Each operative begins the
+phase with 100 AP. A snapshot costs 20, aiming costs 30 and targeting equipment
+costs 40. Compare hit probability and damage before committing. Disabling a
+drive stops movement. A broken sensor reduces hostile accuracy. A destroyed gun
+prevents fire.
+
+A shot that reaches 100 heat locks the carbine. Venting helps, but the lock
+clears at the next phase start with heat at 60 or below. Use the pistol or an
+orthogonally adjacent baton strike while locked. The pistol shares the carbine
+magazine in this prototype. The baton consumes no ammunition.
+
+These are stand-alone retrieval encounters. Each enemy moves one step or fires
+once per phase. Visibility uses range, cover and smoke, with shots between
+floors restricted to linked endpoints. The conservatory has shorter sight
+lines. Rescues resolve on arrival. Facing, fog of war, persistent casualties
+and the full [campaign objectives](Ghost-Nyan-Campaign-Guide.md) remain design
+goals. Movement plays back along the accepted route using the existing sprite
+loops. A new command skips the remaining animation.
 
 ## First Steps After Rendering
 
@@ -70,10 +125,12 @@ end-to-end test using `assert_cmd`: `Command::env` and `Command::env_clear`
 configure the isolated child process, not the test harness.
 
 `make lint` builds documentation with Rustdoc warnings denied before running
-Clippy and Whitaker. `make test` exports warning-denial flags to the selected
-test runner and separately runs all-feature workspace doctests with Rustdoc
-warnings denied. A warning from normal tests, the documentation build, or a
-doctest therefore fails the command.
+Clippy. It temporarily skips Whitaker due to a
+[compiler incompatibility](https://github.com/leynos/whitaker/issues/789).
+`make test` exports warning-denial flags to the selected test runner and
+separately runs all-feature workspace doctests with Rustdoc warnings denied. A
+warning from normal tests, the documentation build, or a doctest therefore
+fails the command.
 
 ### Migrate an Existing Project
 
@@ -106,7 +163,7 @@ The generated `Makefile` exposes these public targets:
 - `make check-fmt` verifies Rust formatting and Markdown table formatting.
 - `make fmt` formats Rust and Markdown sources.
 - `make lint` runs the strict YAML, GitHub Actions, and shell gates, then
-  builds documentation and runs Clippy and Whitaker, with every warning denied.
+  builds documentation and runs Clippy with warnings denied.
 - `make lint-yaml` checks every tracked YAML file with strict yamllint.
 - `make lint-actions` runs actionlint, including shellcheck, over rendered
   workflows.
@@ -245,3 +302,229 @@ Surviving mutants and timeouts are informational and leave the run green, so a
 red run means something actually broke — a usage error, an already-failing test
 baseline, or an internal error. Watch for those through GitHub's notifications
 for failed scheduled runs.
+
+## Tenement viewer
+
+Run the preferred example from the repository root with a graphical session and
+a graphics driver supported by `pixels`.
+
+```sh
+cargo run --example tenement
+cargo run --example tenement -- yard
+cargo run --example tenement -- infiltration
+cargo run --example tenement -- raid
+cargo run --example tenement -- service
+```
+
+Space pauses or resumes animation. Escape closes the window. These scenes
+demonstrate artwork and movement. They have no combat or collision simulation.
+
+### Location demo
+
+Run `cargo run --example tenement -- demo`. The viewer prepares the five
+districts before opening the window. Click a tab or press **Left** or **Right**
+to cycle through the scenes. Number keys select a scene directly. Pause with
+**Space** or the playback button. Switching preserves the current tick and
+pause state, so you can compare locations at the same instant.
+
+| Key | Location and map                                        | Look for                          |
+| --- | ------------------------------------------------------- | --------------------------------- |
+| 1   | [Hospital](../examples/tenement/hospital.map)           | Roof beacons and surgery          |
+| 2   | [Conservatory](../examples/tenement/conservatory.map)   | Lily pools and elevated walk      |
+| 3   | [Steel foundry](../examples/tenement/foundry.map)       | Casting line and flying sparks    |
+| 4   | [Telephone exchange](../examples/tenement/exchange.map) | Patch bays and inspection gallery |
+| 5   | [Wholesale market](../examples/tenement/market.map)     | Produce stalls and cold store     |
+
+To open just one location, use its map stem, for example
+`cargo run --example tenement -- foundry`. Use `sheet` with an output path to
+compare all five without a display. Set `scratch` to an existing working
+directory first.
+
+```sh
+cargo run --example tenement -- sheet "$scratch/locations.png"
+cargo run --example tenement -- foundry "$scratch/pour.png" 30
+```
+
+The sheet follows tab order from top to bottom. Columns show ticks 148, 30 and
+68, chosen to catch both landings and the climb between them. The market has a
+level patrol instead of stairs. Use the individual export for native resolution.
+
+The maps use the same placement rules as the tenement. For a sheltered room,
+start the file with `@district dry` to omit rain. Lay `tiles`, `basin` or
+`iron` as floor rectangles and use `ward`, `glass` and `bay` as wall sections.
+Place `pulse` with a `beacon`, `glints` over the water or `sparks` at the
+`crucible` pouring point. Each effect occupies one of the 64 animation slots.
+The furniture and effects are separate pieces. For example, moving the surgical
+table leaves its `mint` light behind unless you move both lines.
+
+### Modular tenement and workshop
+
+The default [tenement](../examples/tenement/tenement.map) builds the street,
+fire escape, registry, flat and boiler room from
+[separate pieces](../examples/tenement/district/art). The
+[yard](../examples/tenement/yard.map) uses the same kit for an open pump
+workshop. Try moving the couch or shortening the mezzanine by editing a copy of
+either map. Pipe the file into the viewer with a dash as the layout name.
+
+This example builds a landing, stairs and a moving scout. Swap `recon` for
+`ascend` to see the other climber. Remove the banister to expose the steps.
+
+```sh
+cargo run --example tenement -- - <<'MAP'
+@district
+asphalt -8 -8 0 16 16
+deck 0 -4 1 3 2
+brick 0 -4 1
+deck 0 1 0 3 2
+stairs 0 1 0
+recon 0 1 0
+banister 0 1 0
+barrels 2 2 0
+MAP
+```
+
+Start with `@district` on its own line. Each placement takes a name, integer
+`x y z` and optional positive rectangle dimensions `width height`. Rectangles
+extend along positive x and y. A hash starts a comment. Each number must be
+between −64 and 64. The limits are 64 KiB of input, 4,096 expanded placements
+and 64 actors. The viewer draws the district by depth. A patrol can move from
+behind a crate to the front of it. A railing masks the parts of a character
+behind its bars.
+
+If you edited an earlier district map, position pieces using the grid.
+Reordering lines only breaks ties between comparable pieces at equal depth. For
+example, a rail at `0 1 0` covers part of a guard at `0 0 0` in either line
+order. Move the rail to `0 0 0` to put it behind the guard. To open a view into
+the basement, shorten the upper floor rectangle. The registered reference view
+still uses file order.
+
+The 1440 by 810 view centres cell zero at (736, 402). A step along x moves 56
+pixels right and 28 down. A step along y moves 56 left and 28 down. A storey
+rises 192 pixels. A minus prefix mirrors a piece and its travel. Leave `plank`
+and `asphalt` unprefixed so their 16 variants align automatically.
+
+- Use `deck` for a grated landing. Place `brick`, `lit`, `broken`, `steel`,
+  `plaster`, `picture`, `open` or `door` at the rear vertex. Each bay runs two
+  cells along x. Repeat at x + 2. A mirrored bay runs two cells along y.
+  `mains` follows the same span. `wires` spans six cells.
+- A `rail`, `fence` or `lip` spans one rear edge. Advance y by one to place it
+  on the near edge. Use `post`, `pipe` and `ladder` at a vertex.
+- Place `stairs` or `flight` at the bottom cell. The upper landing starts four
+  cells towards negative y and one storey up. Use the same coordinates and
+  orientation for the climber and `banister`. Mirror all three for negative x.
+  Leave all four cells above the flight open. Extend the lower deck one cell
+  beyond the foot before adding a rail so the tail clears it.
+- Reserve three cells across and four deep for a truck. For example,
+  `van 2 12 0` occupies x = 0 through 2 and y = 9 through 12. Keep fences on
+  the perimeter and ladders outside the bay. Swap the dimensions for `-van`.
+- Position furniture by its base. Try `dresser`, `heater`, `couch`, `pail`,
+  `case`, `lockers`, `pump`, `tank`, `valve`, `van`, `container` and `cargo`.
+  Combine `bulb`, `flare` and `gold` at the same cell. Add `shade`, `pool`,
+  `slick`, `shine`, `ripples`, `smoke` and `litter` independently.
+- A `patrol` walks two cells along x and returns. Keep its path clear. The
+  `ascend` and `recon` loops climb and back down. The `scope`, `signal` and
+  `lift` gestures stay in place. Stationary choices include `silver`, `onyx`,
+  `indigo`, `copper`, `pearl`, `guard`, `sentry`, `parked` and `walker`.
+
+### Registered reference view
+
+The `infiltration` view places 12 animated figures over the reconstructed empty
+building at the original 1672 by 941 resolution. Select this name explicitly to
+reproduce the former default.
+
+The [infiltration map](../examples/tenement/infiltration.map) starts with
+`@block` on its first line. Each subsequent placement gives a name and the
+screen coordinates of the bottom centre of its canvas, in pixels from the top
+left. Draw order follows file order. Move contact shadows and beams with their
+figures. The last railing and crate overlays restore foreground occlusion. A
+custom map can contain up to 256 such layers. The architecture and its lighting
+stay fixed in this mode.
+
+For example, the following command places just the scout on the landing.
+
+```sh
+printf '@block\nclose-silver 688 264\nbalustrade 680 660\n' | cargo run --example tenement -- -
+```
+
+### Editable grid layouts
+
+The raid shows the street, fire escapes and cutaway building. The service
+layout reuses the kit for a machinery hall. These are visual studies with idle
+loops and rain. The viewer has no tactical simulation.
+
+### Change the smaller grid scenes
+
+Edit a copy of [raid.map](../examples/tenement/raid.map) or
+[service.map](../examples/tenement/service.map). Pass a dash to read the map
+from standard input. The following example needs no new file.
+
+```sh
+cargo run --example tenement -- - <<'MAP'
+boards 5 3 0 8 6
+masonry 5 3 0 8 1
+window 7 3 0
+-steel 5 4 0
+silver 7 6 0
+-guard 10 5 0
+crate 9 6 0 2 1
+MAP
+```
+
+Each line contains a PNG stem from [art](../examples/tenement/art), then
+`x y z` and optionally `width height` in cells. A leading minus on a name
+mirrors the stamp. A hash starts a comment. Rectangles extend along positive x
+and y. Values range from −64 to 64, with positive dimensions. The viewer
+accepts up to 4,096 expanded stamps and 64 KiB of input.
+
+The 864 by 512 grid frame places the centre of cell zero at (408, 78). One x
+step moves 32 pixels right and 16 down. One y step moves 32 left and 16 down.
+Each z level rises 96 pixels. Content outside the frame is clipped. The left
+512 pixels carry a screen-space rain effect.
+
+- Layer `boards`, `mesh`, `paving`, `wet` and `drain` under objects.
+- Run `masonry`, `stucco`, `rail` and fitted panels along x. Mirror them
+  along y. Use `stairs` at the lower landing or `ladder` for a vertical link.
+  Both are decorative.
+- Place `silver`, `onyx`, `indigo`, `copper`, `pearl`, `guard`, `sentry`,
+  `walker`, `parked` and `folded` by their feet. Props and light stamps can be
+  placed independently.
+- Higher levels cover lower levels. Within a level the floor draws first,
+  then objects from back to front. Place overlays after their base when tied.
+  Shorten upper floors to expose rooms below.
+
+For a headless PNG export, append a new output path and optional zero-based
+frame number. The command overwrites the named file.
+
+```sh
+cargo run --example tenement -- raid "$scratch/raid.png" 2
+```
+
+Set `scratch` to an existing task directory before exporting. The viewer uses
+the same compositor for export and display. Art is embedded at build time. No
+PixelLab account is needed to run the example.
+
+The `close-` variants in the infiltration map preserve the original screen
+positions within each 192-pixel frame. Choose the shorter names in the grid
+layouts for a complete silhouette and consistent foot pivot.
+
+## Ghost Nyan video preview
+
+Run the following from the checkout on Linux x86-64 with Bash, the project Rust
+toolchain and uv. Supply a render directory. Contributors can use a task
+directory created with `git scratch create`.
+
+```sh
+bash tools/preview/render.sh ../ghostnyan.scratch/active/trailer
+```
+
+Open `ghost-nyan.mp4` in that directory. The 56-second film has stereo audio
+and optional English subtitles. The first build downloads dependencies
+including Python 3.14, Pillow and an FFmpeg binary. The film uses bundled takes
+and needs no account or generation credits. A successful run replaces the
+previous movie in that directory.
+
+The maps run in the example renderer. The scout's attack and the tactical
+displays illustrate proposed gameplay. The film starts each operation with a
+portrait and a mission title. Skip to 4 seconds for the tenement, 12 for the
+exchange, 20 for the hospital, 28 for the foundry, 36 for the conservatory or
+44 for the market.

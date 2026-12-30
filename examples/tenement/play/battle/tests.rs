@@ -1,0 +1,67 @@
+//! Check resource accounting and compartment damage across phase boundaries.
+use rstest::rstest;
+
+use super::{Aim, Battle, District, Order, Pos, Result, Weapon};
+
+#[rstest]
+#[case(Aim::Rifle)]
+#[case(Aim::Sensor)]
+#[case(Aim::Drive)]
+fn compartment_hit(#[case] aim: Aim) -> Result<()> {
+    let mut b = Battle::new(District::generate(1, 0)?)?;
+    b.aim = aim;
+    let hp = b.unit(4).ok_or("guard")?.hp;
+    let damage = b.forecast(4);
+    b.fire(4, (32, aim.armour(4), 100), aim)?;
+    let mut guard = b.unit(4).ok_or("guard")?;
+    assert_eq!(damage, 30, "preview should account for component armour");
+    assert_eq!(*aim.pool(&mut guard), 0, "standard hit disables {aim:?}");
+    assert_eq!(guard.hp, hp, "excess damage must not spill");
+    Ok(())
+}
+
+#[test]
+fn lock_and_contact() -> Result<()> {
+    let mut b = Battle::new(District::generate(1, 0)?)?;
+    let target = Pos(-2, 3, 0);
+    b.edit(4, |u| u.pos = target);
+    b.edit(0, |u| u.heat = 82);
+    b.act(target)?;
+    b.utility("v");
+    assert!(
+        matches!(b.preview(target), Order::Denied(_)),
+        "vent cannot bypass a lock"
+    );
+    b.output = Weapon::Pistol;
+    b.act(target)?;
+    b.edit(0, |u| u.rounds = 0);
+    b.output = Weapon::Baton;
+    b.act(target)?;
+    let actor = b.unit(0).ok_or("scout")?;
+    assert_eq!(
+        (actor.heat, actor.ap, actor.rounds),
+        (65, 15, 0),
+        "two unpowered attacks during lock"
+    );
+    assert!(actor.locked, "unpowered attacks do not clear a lock");
+    b.end()?;
+    assert!(!b.unit(0).ok_or("scout")?.locked, "cooled under 60");
+    Ok(())
+}
+
+#[test]
+fn reserved_points_cannot_cool() -> Result<()> {
+    let mut b = Battle::new(District::generate(1, 0)?)?;
+    for i in 4..7 {
+        b.edit(i, |u| u.hp = 0);
+    }
+    b.edit(0, |u| u.heat = 80);
+    b.utility("g");
+    b.end()?;
+    assert_eq!(
+        b.unit(0).ok_or("scout")?.heat,
+        45,
+        "only 80 AP for rest, then passive cooling"
+    );
+    Ok(())
+}

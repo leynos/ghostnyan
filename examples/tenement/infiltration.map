@@ -1,0 +1,35 @@
+@block
+# Draw in file order. Positions are bottom centres in image pixels.
+contact 245 359
+contact 169 473
+contact 339 494
+contact 207 636
+close-patrol 249 362
+beam 371 368
+close-watch 166 478
+beam 296 497
+close-walker 338 492
+close-guard 209 636
+beam 330 645
+# Fire escapes
+contact 691 262
+close-silver 688 264
+contact 620 572
+close-onyx 608 556
+balustrade 680 660
+# Registry
+contact 1261 245
+folded 1256 236
+freight 1345 255
+contact 1436 250
+close-sentry 1438 246
+# Flats
+contact 1007 455
+close-copper 1007 465
+contact 1320 588
+close-indigo 1321 587
+contact 1559 477
+close-doorwatch 1560 474
+# Stairwell
+contact 993 842
+close-pearl 987 838

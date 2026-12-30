@@ -1,0 +1,248 @@
+@district
+asphalt -18 -17 0 38 36
+# Basement
+deck 4 -8 0 14 15
+-mains 10 -2 0
+shade 7 4 0
+shade 12 3 0
+-plaster 4 2 0
+-open 4 0 0
+-brick 4 -2 0
+steel 4 -2 0
+broken 6 0 0
+-steel 8 -4 0
+-broken 8 -2 0
+-steel 8 0 0
+-steel 8 2 0
+plank 4 -2 0 4 8
+plank 5 6 0 2 1
+post 4 4 0
+-mains 4 2 0
+mains 4 -2 0
+litter 5 2 0
+valve 4 2 0
+bulb 4 2 0
+flare 4 2 0
+gold 4 2 0
+pool 5 5 0
+flight 5 5 0
+ascend 5 5 0
+banister 5 5 0
+post 7 5 0
+litter 8 5 0
+turbine 8 5 0
+pipe 8 4 0
+-mains 8 0 0
+-mains 8 2 0
+cool 9 4 0
+ripples 9 4 0
+-mains 8 -2 0
+tank 9 1 0
+valve 9 2 0
+panel 10 0 0
+pump 11 2 0
+cool 10 3 0
+smoke 9 2 0
+case 12 3 0
+barrels 12 4 0
+-steel 13 1 0
+pipe 13 1 0
+valves 13 0 0
+-steel 13 -1 0
+valve 12 5 0
+rail 5 7 0 5 1
+valves 10 5 0
+# Flat
+# Open stairwell above the upper treads. Guard the room side.
+plank 4 -8 1 1 12
+plank 5 -8 1 1 10
+plank 6 -8 1 4 12
+lip 4 4 1
+lip 6 4 1 4 1
+-lip 6 2 1 1 2
+-rail 6 2 1 1 2
+-lip 10 -6 1 1 10
+-picture 4 2 1
+-plaster 4 0 1
+picture 4 0 1
+-plaster 6 -1 1
+-door 6 -3 1
+-open 6 -5 1
+shade 4 2 1
+shade 8 -2 1
+litter 4 2 1
+litter 7 2 1
+litter 8 -1 1
+pipe 4 2 1
+dresser 4 1 1
+bulb 5 1 1
+flare 5 1 1
+gold 5 1 1
+pool 4 3 1
+scope 4 3 1
+heater 6 1 1
+couch 7 2 1
+pail 9 1 1
+shade 7 1 1
+case 7 0 1
+bulb 8 -2 1
+flare 8 -2 1
+-pallet 9 -3 1
+bulb 7 0 1
+flare 7 0 1
+gold 7 0 1
+shade 9 3 1
+indigo 9 3 1
+case 9 -4 1
+litter 8 -3 1
+panel 7 -4 1
+ruby 7 -4 1
+signal 8 -2 1
+post 10 4 0
+-post 10 -2 0
+post 4 4 1
+# Registry
+plank 4 -8 2 4 10
+lip 4 2 2 4 1
+-lip 8 -8 2 1 10
+-open 4 2 2
+-picture 4 0 2
+-door 4 -2 2
+-steel 4 -4 2
+-open 4 -6 2
+shade 6 0 2
+litter 6 0 2
+-litter 6 -3 2
+parked 5 0 2
+case 7 1 2
+cabinet 4 1 2
+bulb 5 -1 2
+flare 5 -1 2
+ice 5 -1 2
+signal 7 -1 2
+case 6 -3 2
+lockers 6 -5 2
+ruby 6 -3 2
+-brick 4 2 2
+post 4 2 2
+-lip 4 2 2 1 2
+# Street elevation and return wall
+-brick -2 -4 0
+-lit -2 -2 0
+-broken -2 0 0
+-brick -2 2 0
+-lit -2 -4 1
+-broken -2 -2 1
+-brick -2 0 1
+-lit -2 2 1
+-brick -2 0 2
+-lit -2 2 2
+pipe -2 2 0
+fence -8 -1 0 6 1
+pipe -2 2 1
+pipe -2 2 2
+post -2 4 0
+post -2 4 1
+post -2 4 2
+# Street elevation
+open -2 4 0
+lit 0 4 0
+broken -2 4 1
+lit 0 4 1
+lit -2 4 2
+brick 0 4 2
+broken -2 4 3
+lit 0 4 3
+pipe 0 4 0
+pipe 0 4 1
+pipe 0 4 2
+post 4 4 0
+post 4 4 1
+post 4 4 2
+post 4 4 3
+lit 2 4 0
+lit 2 4 1
+lit 2 4 2
+lit 2 4 3
+pipe 2 4 0
+pipe 2 4 1
+pipe 2 4 2
+# Wet loading zone
+cool -9 1 0
+-fence -14 -3 0 1 10
+fence -14 -3 0 6 1
+shade -10 2 0
+-van -10 2 0
+slick -7 3 0
+slick -5 6 0
+shine -3 6 0
+ripples -6 3 0
+ripples -4 6 0
+litter -5 7 0
+smoke -8 2 0
+pool -8 0 0
+cargo -8 0 0
+cargo -6 -1 0
+lamp -6 0 0
+gold -7 -1 0
+patrol -8 2 0
+pool -6 5 0
+guard -6 5 0
+shade -4 4 0
+lift -4 4 0
+patrol -5 7 0
+smoke -5 6 0
+case -3 9 0
+container -5 9 0
+cargo -4 9 0
+case -4 10 0
+refuse -2 9 0
+-fence -1 5 0 1 9
+fence -1 5 0 4 1
+lamp -2 5 0
+gold -3 4 0
+smoke 0 8 0
+shade 2 12 0
+ripples 1 10 0
+van 2 12 0
+case 0 7 0
+container 6 14 0
+-fence 4 6 0 1 3
+case 5 10 0
+refuse 6 9 0
+cargo 7 8 0
+case 3 7 0
+slick 2 11 0
+cool 3 7 0
+litter 3 6 0
+ripples 2 8 0
+refuse 3 5 0
+barrels 2 6 0
+shade 3 6 0
+# Escape. Lower landing is at y=8.
+wires -2 4 0
+mains 0 4 0
+mains 2 4 0
+wires -2 4 1
+-wires -2 -2 1
+pipe 1 5 0
+ladder 3 10 0
+deck 1 4 1 3 6
+-rail 1 4 1 1 4
+rail 1 10 1 2 1
+-rail 4 4 1 1 6
+deck 1 4 2
+deck -2 4 2 3 2
+deck 2 4 2 2 2
+-rail -2 4 2 1 2
+litter 3 6 1
+pool 3 6 1
+case 3 5 1
+pail 3 6 1
+stairs 1 8 1
+recon 1 8 1
+banister 1 8 1
+-silver 0 5 2
+rail -2 6 2 3 1
+rail 2 6 2 2 1
+-rail 4 4 2 1 2

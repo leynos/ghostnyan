@@ -1,0 +1,177 @@
+@district dry
+asphalt -16 -16 0 33 33
+# Winter garden glass and iron ribs
+-glass -6 -6 0
+-glass -6 -4 0
+-glass -6 -2 0
+-glass -6 0 0
+-glass -6 2 0
+-glass -6 4 0
+-glass -6 6 0
+glass -6 -6 0
+glass -4 -6 0
+glass -2 -6 0
+glass 0 -6 0
+glass 2 -6 0
+glass 4 -6 0
+glass 6 -6 0
+glass 8 -6 0
+post -6 2 0
+post -6 6 0
+post 2 -6 0
+post 6 -6 0
+tree -3 -2 0
+palm -5 6 0
+jungle -5 3 0
+tree 1 -4 0
+palm 3 -5 0
+orchid -2 -3 0
+lamp -4 2 1
+gold -4 2 1
+lamp 2 -3 0
+gold 2 -3 0
+fern -3 2 0
+lift -1 -1 0
+patrol -3 1 0
+scope -1 5 0
+cool -1 2 0
+litter -2 4 0
+# Lily pool, bridge and south basin
+basin 1 -2 0 6 5
+basin 2 5 0 6 6
+basin 1 6 0 1 4
+basin 3 4 0 5 1
+lilies 2 0 0
+lilies 5 -1 0
+lilies 4 1 0
+ripples 3 0 0
+lilies 4 6 0
+lilies 6 8 0
+lilies 2 8 0
+lilies 7 5 0
+ripples 4 7 0
+ripples 7 6 0
+rail 2 5 0 6 1
+-rail 8 5 0
+-rail 1 6 0 1 4
+-rail 1 -2 0 1 5
+lamp 1 4 0
+gold 1 4 0
+orchid 0 4 0
+fern 1 5 0
+tree 0 9 0
+palm -2 9 0
+jungle 0 10 0
+fern 1 11 0
+palm 4 12 0
+jungle 6 12 0
+tree 11 12 0
+fern 10 9 0
+fern 12 7 0
+palm 7 -3 0
+orchid 7 0 0
+gold 7 0 0
+lamp 8 -1 0
+jungle 10 -1 0
+tree 10 1 0
+# Raised walk through the canopy
+deck -5 -2 1 3 9
+-rail -5 -2 1 1 9
+rail -5 7 1 3 1
+-rail -2 0 1 1 7
+-silver -3 5 1
+post -2 6 0
+post -2 3 0
+deck 4 2 1 4 2
+deck 8 2 1
+rail 4 4 1 4 1
+rail 4 2 1 4 1
+post 4 4 0
+post 7 4 0
+indigo 5 3 1
+fern 7 3 1
+flight 8 6 0
+ascend 8 6 0
+banister 8 6 0
+plank 8 3 0 2 6
+fern -4 5 1
+lamp -5 3 1
+gold -5 3 1
+fern 3 10 0
+jungle 7 10 0
+fern 8 1 0
+ice -3 0 0
+cool 3 8 0
+cool 4 1 0
+gold 5 5 0
+lamp 6 4 0
+smoke 3 7 0
+orchid 1 11 0
+post 4 2 0
+fern 10 4 0
+tree 12 3 0
+fern -1 7 0
+tree 5 12 0
+fern 2 -2 0
+-orchid -1 8 0
+jungle 1 9 0
+fern 3 4 0
+lamp 4 3 1
+gold 4 3 1
+ripples 5 8 0
+lilies 6 6 0
+lilies 3 9 0
+smoke 1 6 0
+ice 5 -5 0
+post -5 7 0
+tree 12 6 0
+-glass -6 0 1
+-glass -6 2 1
+-glass -6 4 1
+-glass -6 6 1
+glass 2 -6 1
+glass 4 -6 1
+glass 6 -6 1
+glass 8 -6 1
+glints 5 7 0
+glints 3 8 0
+glints 3 1 0
+# Ground contact
+pool -3 -2 0
+pool -5 6 0
+pool 1 -4 0
+pool 3 -5 0
+pool -2 -3 0
+pool -4 2 1
+pool 2 -3 0
+pool -3 2 0
+pool 1 4 0
+pool 0 4 0
+pool 1 5 0
+pool 0 9 0
+pool -2 9 0
+pool 1 11 0
+pool 4 12 0
+pool 11 12 0
+pool 10 9 0
+pool 12 7 0
+pool 7 -3 0
+pool 7 0 0
+pool 8 -1 0
+pool 10 1 0
+pool 7 3 1
+pool -4 5 1
+pool -5 3 1
+pool 3 10 0
+pool 8 1 0
+pool 6 4 0
+pool 1 11 0
+pool 10 4 0
+pool 12 3 0
+pool -1 7 0
+pool 5 12 0
+pool 2 -2 0
+pool -1 8 0
+pool 3 4 0
+pool 4 3 1
+pool 12 6 0

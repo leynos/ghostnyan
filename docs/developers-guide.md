@@ -6,10 +6,14 @@ This guide explains the contributor workflow for the generated project.
 
 Use `make all` as the public entrypoint for formatting, linting, tests, and
 workflow contracts. `make lint` runs the strict YAML gate, actionlint with
-shellcheck over rendered workflows, shellcheck over tracked scripts, rustdoc,
-Clippy, and Whitaker. `make lint-yaml` checks every tracked YAML file with
-strict yamllint, `make lint-actions` lints rendered GitHub Actions workflows,
-and `make lint-shell` checks the scripts under `scripts/`. `make test` prefers
+shellcheck over rendered workflows, shellcheck over tracked scripts, rustdoc
+and Clippy. The Makefile skips Whitaker while its compiler rejects Polonius
+lookups. [Ghost Nyan issue 9](https://github.com/leynos/ghostnyan/issues/9)
+tracks restoration after
+[Whitaker issue 789](https://github.com/leynos/whitaker/issues/789).
+`make lint-yaml` checks every tracked YAML file with strict yamllint,
+`make lint-actions` lints rendered GitHub Actions workflows, and
+`make lint-shell` checks the scripts under `scripts/`. `make test` prefers
 `cargo nextest run` and falls back to `cargo test` when cargo-nextest is not
 available. `.config/nextest.toml` bounds every run with a slow-test and global
 timeout and serializes compiler-spawning tests in a `nested-cargo` group.
@@ -122,11 +126,11 @@ The development flags live in two places. `.cargo/config.toml` supplies
 into `DEV_RUST_FLAGS` for its recipes. Cargo selects one `rustflags` source
 rather than merging them, so the Linux `cfg` table repeats every flag as well
 as the `mold` link argument, and an assigned `RUSTFLAGS` environment variable
-replaces all of them. Coverage, Whitaker, and release therefore use their own
-composed routes and omit the threading default. The release route clears
-`RUSTFLAGS`: a project that enables the borrow-checker analysis releases on its
-dated nightly, and every other project uses stable Cargo, which cannot parse
-nightly-only flags.
+replaces all of them. Coverage and release therefore use their own composed
+routes and omit the threading default. The release route clears `RUSTFLAGS`: a
+project that enables the borrow-checker analysis releases on its dated nightly,
+and every other project uses stable Cargo, which cannot parse nightly-only
+flags.
 
 Rendered CI installs `rust-analyzer` with `rustup component add rust-analyzer`
 after the toolchain is available, so editors and agents use the same pinned
@@ -263,3 +267,244 @@ as a test assertion on the SHA string. The sole exception is the
 `RUSTFLAGS_PASSTHROUGH_REVISION` boundary above: until an independent probe can
 confirm that `setup-rust` supports `rustflags`, document and assert the first
 capable revision. Remove that literal revision assertion once the probe exists.
+
+## Tenement example
+
+The example owns its map parser, embedded PNG catalogue and compositor. Keep
+presentation dependencies in development dependencies. The `image` crate
+decodes and composites stamps. The `pixels` framebuffer presents the same RGBA
+output exported by the command line. The `winit` event loop owns window and
+surface lifetime. The gallery animates authored routes without battle state.
+Tactical play reads a Bevy-backed battle. Its controller calls `prepare_frame`
+once per redraw to synchronize the cast, consuming at most one travel sample
+per tick. The immutable `draw` method composites the prepared scene and HUD.
+The map format is local to this example.
+
+The controller, voxel exporter and tests use `play::projection`. It borrows
+district data to encode camera-relative scene text or a VoxelForge block list.
+Navigation and combat operate on board cells without parsing either format.
+
+After `cargo build --locked --example tenement`, run
+`tools/preview/check_cli.sh target/debug/examples/tenement "$scratch"` with an
+existing scratch directory. The check needs Bash, GNU coreutils and
+ImageMagick. It verifies a seeded voxel export, the tactical image, a complete
+frame stream, the gallery sheet, standard input and diagnostics. It runs the
+built executable directly without a window or network access.
+
+Run `cargo test --example tenement` to check the layouts and animation strips.
+See the [production notes](pixellab-field-notes.md) for packing and the
+[viewer guide](users-guide.md#tenement-viewer) for projection rules.
+
+### Registered and grid layouts
+
+The example parser selects one coordinate system for the whole input. The
+`@block` header selects bottom-centre placement and explicit layer order over
+the cleaned background. Headerless maps use the original grid and four-frame
+strips. The `@district` format shares rectangle validation with that grid and
+uses a larger set of pieces. The catalogue accepts embedded assets only. Names
+cannot select filesystem paths.
+
+Single scenes request a window up to 1080 by 608. The viewer scales the
+complete frame to fill the surface. PNG export keeps the native dimensions. The
+image compositor owns source-over blending, including railing masks, before the
+resulting frame reaches `pixels`. Scaling applies to the entire rendered frame.
+The sprite strips use no GPU atlas sampling, mipmaps or filtering across frame
+boundaries.
+
+### District composition
+
+Keep `district` local to the viewer. Its asset catalogue selects embedded
+files, including the two sets of 16 material phases. Use the world coordinates
+modulo four, including for negative cells. Bake static artwork into a colour
+buffer and a signed depth buffer. Keep the projection rules in
+`district/depth.rs`. At a cell centre, depth is 56 times the sum of x, y and z.
+Larger values face the viewer. The storey term lets a floor cover the top of
+the wall below. Wall panels and railings vary by column. A mirrored face
+reverses that column. A four-cell flight rises one storey, so the tread, near
+handrail and rider recede by 168 units over the same 224-pixel run.
+
+The static bake groups pieces by storey and surface, then by depth. A pixel
+with alpha of at least 128 writes depth unless it is a decal or glow. This
+approximates the coverage of translucent edges. A prop uses a single foot
+pivot, so avoid intersecting large props. Keep the placement order for equal
+keys. Each frame sorts actors by their current foot depth. Composite all
+contact shadows, then torch beams, then bodies. The beam advances one depth
+unit per column along its direction. The bodies only cover surfaces at or
+behind the actor. Use the guide's grid conventions for the district and retain
+painter order in the registered reference view.
+
+The window requests a new district frame every 80 milliseconds. The other
+layouts retain the 160-millisecond interval. A full actor sequence spans 480
+district ticks. Rain has its own period and stays in the left 512 pixels.
+Verify motion against a dry crop or draw the actor layer directly. The
+`district` tests exercise both paths. Keep map coordinates and animation paths
+separate from any future tactical rules.
+
+### Location gallery
+
+The [location demo](users-guide.md#location-demo) keeps the presentation clock
+in the viewer. Only the selected scene draws a frame. Selecting another scene
+samples that clock, including while paused. The initial bake costs startup time
+and retains five colour and depth buffers. Off-screen stamps still resolve
+their asset names, then skip rasterization if the complete image falls outside
+the canvas.
+
+Keep the ordered location catalogue and controls in
+`examples/tenement/tour.rs`. Single-map lookup, the demo and the contact sheet
+share that order. The demo requests 1152 by 712 and draws its controls below
+the 1440 by 810 scene. The two rows of `art/tour.png` contain normal and
+selected states. Each tab is 240 by 80. The final slot toggles playback. Update
+both rows, the canvas width and the hit tests together when changing the tab
+count. Map physical pointer coordinates to the entire stretched surface.
+Discard hits outside the strip and avoid division when the window is minimized.
+
+The indoor header omits the screen-space rain pass. The 16-frame effects share
+the sprite depth test, use individual vertical anchors and cast no contact
+shadow. Check `district/clearance.rs` when adding a location. Its patrol test
+checks the three cells of each forward route in the bundled gallery. It cannot
+detect a canopy overhanging from another cell. Use the contact sheet and
+inspect both directions of motion in the viewer.
+
+## Film production
+
+Use the [preview command](users-guide.md#ghost-nyan-video-preview) for the
+entire edit. The existing still exporter cannot stream successive ticks. The
+example's `frames` command writes a single district to standard output. For
+instance, `target/debug/examples/tenement frames hospital` produces 100
+headerless 1440 by 810 RGBA frames at 80 milliseconds per tick. Pipe this
+binary data directly to a consumer. Build with the default Cargo development
+profile and the checkout's toolchain, backend and linker. The script sets no
+Rust flags. It uses the FFmpeg executable from imageio-ffmpeg 0.6.0 because
+some distribution builds lack the timed text encoder.
+
+### Changing the edit
+
+Keep these steps together when changing the eight-second shots.
+
+1. Match the district order in `tools/preview/render.sh` to the campaign
+   numbers and action functions in `film.py`. Each native tick feeds two 25 fps
+   frames. Four seconds of titles at either end bring the total to 1,400
+   frames. A short or overlong stream fails before publication.
+2. Set the camera destination in native pixels. Use the same projection
+   for brackets and trajectories. Check the ends of each move and the patrol
+   reversal. The film adds a scout on the clear tenement deck using the recon
+   strip. This overlay has no depth buffer. Check the lane again if moving any
+   rail or prop. Tactical outcomes are authored for the cut.
+3. Edit the radio text in `radio.srt` alongside the voice takes. Match the
+   delay in `mix.ffgraph` in milliseconds. Its input numbers follow the ordered
+   takes in the shell driver. The voice controls the music level. The final
+   limiter bounds the summed signal before encoding.
+4. Run `uv run --script tools/preview/test_film.py`, render and inspect
+   the MP4. Check that the shot hits at 8.6 seconds, the bell follows the rack
+   test and the last reply carries over the rain. Use
+   `ffprobe -v error -show_streams ghost-nyan.mp4` in the render directory to
+   check for H.264 video, stereo AAC audio and English timed text.
+
+The film compositor owns caption and target styles. Pass a `TypeStyle` to
+`label` for size, ink, face and width, and a `Reticle` to `bracket` for target
+clearance. Keep these pixel measurements in the film tools. After warming the
+example with `cargo build --locked --example tenement`, run
+`bash tools/preview/check_render.sh "$scratch"` with an existing scratch
+directory. This opt-in test renders six shots, decodes the streams with
+`ffprobe` and checks timing, frame count and audio and subtitle formats using
+`jq`. It needs GNU `timeout` and leaves the film and stream report for review.
+
+### Source direction and repeatability
+
+The [field guide](https://ghostnyan-srpg-field-guide.leynos.chatgpt.site/)
+inspired the rain, scarf and open target brackets. The
+[print archive](https://snk-print-and-pixels-1999-2003.leynos.chatgpt.site/)
+informed the slanted headlines and portrait strips. The two original image
+generation plates leave space for the typeset title and use three equal
+portrait panels. Oswald and DM Mono ship with their Open Font Licences in
+`tools/preview/media`.
+
+Audiogen supplied the original instrumental score and effects. A request for a
+reel of disparate effects produced repeated clicks. Generate each distinct
+sound separately and measure the onset before placing it. The metal take
+supports two cues by trimming different sections. Fish Audio supplied eight
+short radio takes using one voice and a calm delivery. Keeping the selected
+source takes makes it possible to rebuild the film without repeating stochastic
+generation or retaining service URLs.
+
+## Playable operations
+
+Start with [ADR 0001](adrs/adr-0001-operation-geometry.md) and the
+[controls](users-guide.md#play-a-tactical-operation). The example uses the
+pinned Rust nightly and existing Linux Clang and mold flags. Install the
+Advanced Linux Sound Architecture (ALSA) development headers and pkg-config on
+Linux for Rodio. The pull request and main coverage workflows install
+`libasound2-dev` and `pkg-config` on Ubuntu. Removing Feldera also removes its
+bundled allocator and the need to force GNU C11 for native builds. The Rust
+code generation backend and linker flags are unchanged.
+
+The [in-memory DBSP decision](adrs/adr-0008-in-memory-dbsp.md) explains how to
+specialize the one-event filter. The battle and its tests use the private
+`FireControl` interface to supply one shot at a time. For example,
+`cargo test --locked --example tenement fire_control` checks that a miss after
+a hit deals zero damage. Run `make rust-audit` on the checked-in lockfile after
+dependency changes.
+
+### Edit an operation
+
+1. Pick a [venue](../examples/tenement/play/venues) by campaign line number.
+   The four fields give title, place, pickup and seven art keys. Those keys
+   specify ground, rear wall, alternate bay, landmark, side prop, small prop
+   and lighting. Register new textures in
+   [the asset catalogue](../examples/tenement/district/assets.rs).
+2. Edit the matching [dressing row](../examples/tenement/play/dressing).
+   For example, `!cabinet:0:-3` removes one walkable cell and blocks shots.
+   Bare stamps such as `slick:2:5` are decorative. Optional width and height
+   repeat a decorative stamp. Coordinates with x of four or more move with the
+   far wing. Reserve additional cells for oversized solid props in
+   [District](../examples/tenement/play/district.rs).
+3. Compare seeds 0, 1 and 2. The remainder modulo three adds zero, six or
+   twelve columns. A seeded linear congruential generator places secondary
+   cover before scripted changes. Reproduce a layout with the same revision,
+   mission and unsigned 32-bit seed. Changing the order of draws changes the
+   result. The combat stream starts separately from the same seed.
+4. From the repository root, set `out` to an existing scratch directory and
+   run the commands below. Inspect the landings, residents, vehicle edges and
+   sight lines. Pan to the far end in the interactive build for wide maps.
+
+```sh
+cargo build --locked --example tenement
+target/debug/examples/tenement play 1 0 "$out/tenement.png" 30
+target/debug/examples/tenement voxels 1 0 > "$out/board.json"
+cargo test --locked --example tenement
+```
+
+Pass the JSON text as `blocks_json` to
+[VoxelForge](https://github.com/leynos/voxel-forge)'s `voxelforge_place_many`
+in an empty scene. Each entry holds x, elevation times four, map y and a hex
+colour. Teal is walkable and red is solid. Use this one-way export to inspect a
+blockout. It cannot reconstruct the artwork or import sculpted changes.
+
+### Check the simulation
+
+[Board](../examples/tenement/play/board.rs) forbids corner cutting. Each edge
+costs at least three times its planar Manhattan displacement and at least 20
+times its change in level. A climb spans at most five horizontal steps. Taking
+the larger bound preserves admissibility. Adding both would count a climb
+twice. Static checks ignore actors. Orders recheck with live occupants.
+
+The [property tests](../examples/tenement/play/tests.rs) compare small random
+boards with an independent relaxation algorithm and check seed replay,
+reciprocal links and clear endpoints. This samples inputs. A Verus proof via
+[rust-prover-tools](https://github.com/leynos/rust-prover-tools) would need a
+separate model relating the queue, neighbour function and costs. Revisit that
+investment when the movement contract stabilizes.
+
+The
+[Skyjoust harness](https://github.com/leynos/skyjoust/tree/aaeadfbbbb5e838ae28457042ae578aeff2c7e73)
+runs [the extraction scenario](../examples/tenement/play/extraction.feature)
+with a battle as a non-send resource in the scenario world. The battle owns its
+own Bevy world and shot evaluator. Exercise orders through Battle to keep the
+controller, rendering and tests on the same validation path.
+
+Rodio holds one voice and one effect channel. Fish Audio supplied five short
+radio calls. The selection, impact and shot effects are decoded excerpts from
+the trailer's Audiogen recordings. The HUD uses the film's portrait sheet,
+Oswald and DM Mono, with licences in
+[the film media directory](../tools/preview/media/). No generation service runs
+during play.
