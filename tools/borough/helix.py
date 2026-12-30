@@ -8,7 +8,9 @@ from PIL import Image, ImageDraw
 from .surfaces import swatch
 
 CENTRE = 500
+CORE = 146
 RADIUS = 376
+MIDDLE = (RADIUS + CORE) // 2
 
 
 def point(angle, radius, drop=0):
@@ -94,7 +96,7 @@ def rail(p, curve):
 def lane(art, street, course):
     """Paint from the lowest turn upwards, with a break where the ramp enters."""
     angles = [pi + i * pi / 180 for i in range(361)]
-    inner = [spiral(197, t, course) for t in angles]
+    inner = [spiral(CORE, t, course) for t in angles]
     outer = [spiral(RADIUS, t, course) for t in angles]
     p = ImageDraw.Draw(art)
     _lane_rim(p, inner)
@@ -130,13 +132,13 @@ def _lane_mask(size, inner, outer, course):
 def _lane_marks(p, art, angles, course):
     """Stripe the ramp and light three outer-rail warning beacons."""
     for r, colour, width in [
-        (205, "#9b7840", 5),
-        (216, "#604d36", 2),
+        (CORE + 8, "#9b7840", 5),
+        (CORE + 19, "#604d36", 2),
         (356, "#836541", 4),
     ]:
         p.line([spiral(r, t, course) for t in angles], colour, width)
     for j in range(0, 360, 8):
-        p.line([spiral(280, t, course) for t in angles[j : j + 4]], "#afa386", 3)
+        p.line([spiral(MIDDLE, t, course) for t in angles[j : j + 4]], "#afa386", 3)
     for j in (49, 139, 258):
         _lane_beacon(p, art, angles[j], course)
 
@@ -145,7 +147,7 @@ def _lane_beacon(p, art, angle, course):
     """Place the cool core and paired red edge lamps at one station."""
     x, y = spiral(302, angle, course)
     glow(art, (x, y), (185, 207, 238), 72)
-    for r in (244, 318):
+    for r in (CORE + 50, RADIUS - 50):
         a, b = spiral(r, angle, course, 9)
         glow(art, (a, b), (255, 50, 39), 38)
         p.rectangle((a - 6, b - 3, a + 5, b + 2), "#ff6f48")
@@ -157,7 +159,7 @@ def entrance(image, street):
     mask = Image.new("L", street.size)
     inner, outer = [], []
     for i in range(170):
-        a = CENTRE - 197 - round((i / 15) ** 2)
+        a = CENTRE - CORE - round((i / 15) ** 2)
         b = CENTRE - RADIUS - round((i / 15) ** 2)
         inner.append((a, CENTRE + i))
         outer.append((b, CENTRE + i))
@@ -167,7 +169,7 @@ def entrance(image, street):
     for curve, offset in [(inner, -8), (inner, -19), (outer, 20)]:
         p.line([(x + offset, y) for x, y in curve], "#92703d", 3)
     for i in range(1, 160, 24):
-        p.line([(x - 83, y) for x, y in inner[i : i + 12]], "#afa386", 3)
+        p.line([(x - (MIDDLE - CORE), y) for x, y in inner[i : i + 12]], "#afa386", 3)
     rail(p, inner)
     p.polygon(
         [

@@ -775,6 +775,22 @@ paints a temporary edge only in that view. A minus after either prefix or at
 the start of an unprefixed name reflects the art. The service key selects
 seeded utility equipment. A change of equipment cannot change the reservation.
 
+A suffix such as `@3x2` records the supporting rectangle in world cells,
+separately from the repetition count. `Site.prop` and
+`district/depth/footprint.rs` share this convention. Even spans extend one
+extra cell towards negative coordinates. The painter shifts the object, its
+depth and contact shadow to the centre of the rectangle. An upper cutaway must
+keep the whole support when exposing a prop. Register high parts in
+`borough.headroom` so a gallery cannot pass through them. A conflict with a
+landing, objective or another solid rejects the build.
+
+Use `Site.wall` for three-cell panels. `borough.bays` selects the elevation
+family and varies the run. `borough.wear` selects small marks once per site,
+address and material after the builder reserves the physical volumes.
+`borough.patina` produces the repeatable sheets. These marks cannot change
+movement cost. Use `borough.relief` for generated structures that need the same
+projection as a floor diamond, such as the ferry and booking office.
+
 Use `Site` in a recipe to author decks, links and solid props. Use
 `borough.services.chain` for a connected belt or pipeline. Both writers reserve
 space before emitting paint. Use `Site.mark` for surface details or components
@@ -822,14 +838,22 @@ scale to pointer coordinates before picking. A map export bypasses the lens and
 uses the same cutaway at full resolution.
 
 Use `uv run tools/paint.py` to bake materials, stair parts, utility runs and
-trim from the checked-in inputs. For a new prop alone use
-`uv run tools/paint.py --index` to rebuild the embedded art list. The
+trim from the checked-in inputs. Follow the
+[scale workshop](production/qualification.md) for incoming art and changes to a
+footprint. `borough.fittings` owns the reviewed register. The trial command
+only proposes a row. `borough.mounts` supplies the pivot for both the review
+image and the renderer. Use `uv run tools/paint.py --index` to check the
+register and rebuild the embedded art list without repainting. The
 [landmark workshop](production/landmarks.md) explains the anchors. Rebuild the
 example after either change. Players need neither Python nor a service account.
 
 Run `cargo test --example tenement play::view` to exercise all-stage flood
 fill, size bounds, A* validation and both player ascents. Inspect the atlas at
-each elevation. Reachability alone cannot detect a badly anchored sprite.
+each elevation. Reachability alone cannot detect a badly anchored sprite. The
+test-only `Motion::obscured_in` compares an isolated silhouette with the same
+camera under a gallery. Use it for exhibits that must stay whole. For other
+scenery, test the intended occlusion, such as a belt across the base of a crane.
+`climb_blockers` reports suspect stamps when a flight fails.
 
 The city atlas downsizes each WebP while retaining pins and dimensions in the
 original source canvas coordinates. Place a pin at `(u / width, v / height)` of
@@ -841,3 +865,50 @@ city atlas metadata and image projections. The same suite runs against the
 compiled example under `make test-atlas`. The atlas scales both axes by the
 same factor, rounding to the nearest pixel. The recording remembers the
 deployment type so that even the empty replay prefix selects the right board.
+
+### Present one observed order
+
+The Bevy world commits an order once. Only a viewer requests a transient feed
+with `Battle::watch` and drains it with `take_events`. The feed records visible
+endpoints before removal, so a lethal interrupt has a target and a cancelled
+attack has no muzzle flash. The privileged replay tape remains separate. Do not
+use it as the source of the player's view.
+
+`play/motion` converts those observations into poses, anchors and synchronized
+cues for one order or one opposing phase. The keyboard and mouse ignore new
+orders during playback. An explicit skip clears the queue. The inspected storey
+and the selected actor can then change without spending points. The camera
+caches up to three backing planes. The old and new planes share the same
+world-space crop while they dissolve. All UI layers consume the same foot
+anchor. Resolve terrain depth under the floor wash, put shadows and bodies over
+the wash, then paint health and combat markers.
+
+The window, `city-film` and `city-check` all use the game clock. The older
+`stage-film` samples the 30 Hz simulation at its original 12.5 frames per
+second. Only its authored edits can cut short an unfinished gesture. See the
+[motion workshop](production/motion.md) for regeneration and timing checks. The
+workshop's sheet packer runs with Python 3.14, Pillow 12.3 and NumPy 2.3.5:
+`uv run tools/choreograph.py <local-takes> --output <candidate-dir> --only pace`.
+Run `uv run tools/test_choreograph.py` before replacing the embedded sheets.
+The output directory is a scratch candidate; the source takes remain local. For
+the native game stream, run
+`tools/preview/check_city_cli.sh target/debug/examples/tenement <scratch-dir>`
+after building the example. It checks the dry replay, frame output and invalid
+orders without generating a full edited film. In reduced motion, a baton or
+fire impact still uses observed positive damage; the quieter presentation does
+not change the result of the order.
+
+The new portrait of Indigo uses ImageGen. The two boot contacts and steel rung
+are short cuts from separate original Sound recordings. They share the bounded
+effect channel and leave the radio channel free.
+
+The [field film editor](../tools/preview/dispatch.py) uses the native camera
+stream. Keep capture, cache validation and encoding in `night/stock.py`. A
+`Take` owns the input and expected replay result. The reusable `Cut` in
+`night/edit.py` maps one half-open source interval to a range in the film.
+Retiming a cut must also retime its sound. Share `night/printwork.py` for the
+graphic treatment and `night/sound.py` for timed audio and subtitles. A film
+can select its own cuts and add editorial captions, but it must never
+reconstruct the player's HUD from a privileged trace. See
+[the edit instructions](production/motion.md#edit-still-here) for the release
+build, cache and tests.

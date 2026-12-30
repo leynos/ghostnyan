@@ -782,3 +782,56 @@ the chart table and drinks bar made the difference between a second engine room
 and a passenger deck. Register the largest objects first. Check the remaining
 free space on each floor, including the partial floor visible from below,
 before commissioning the small pieces.
+
+### Test the whole action before accepting a contact sheet
+
+For the [tactical animation workshop](production/motion.md), compare a fixed
+first and last pose with an unconstrained ending. The first works well for a
+reload. On a disabled loader the very same constraint makes the machine bounce
+straight back up. A ten-frame action can return eleven images. Retain the
+endpoint only for a held finish. Check the entire take for clipping, including
+brief muzzle flashes and the highest point of a mechanical stride.
+
+The packer records which opposite angles share a mirrored take. A guard's
+missing left shot uses the opposite profile. Copper and Indigo use their rear
+magazine handling for the missing rear interaction. These three submissions
+lacked acknowledgements. Reusing a matching gesture avoids gambling on a
+duplicate charge. Mirroring can also reverse the side of a sling. Inspect
+adjacent directions together, especially on the shield unit.
+
+Check scale after the glow and alpha threshold. A handful of hot specks on
+otherwise excellent utility poses looked like a shot. Limit the spark mask to
+the affected actions. Apply the same size to each frame in a take, reducing it
+just enough to keep a clear border even in the most extended pose.
+
+### Put the person in the review image
+
+For [scale and alignment](production/qualification.md), ask for a single
+recognizable object on transparency. State which way the long edge runs on
+screen. Reserve the horizontal area first. A canvas of 512 by 512 describes the
+source resolution. It sets neither the axle spacing nor the height of a person
+in the game. For one Pixen route a request over 65,536 pixels failed
+validation. The same route rejected a height indivisible by four. Check the
+model and operation before reusing dimensions from another endpoint.
+
+Judge a luggage cart by its wheels, handle and bags. A beautifully lit
+replacement came back looking like a small locomotive. Reject that image early.
+For a cage, insist on being able to see through the mesh. Check a cutout on a
+contrasting surface before accepting it. A chequerboard can be opaque paint.
+Give the whole crate breathing space on every side and ask for another take if
+straps or wheels run off the canvas.
+
+Inspect the reverse view of a seat before committing dozens of copies. Rows in
+a stadium are a legitimate repeat, but showing the backs from the field turns a
+stand into a barricade. A procedural rake makes the spacing and viewing
+direction explicit. Bake oxide, leather or a small piece of fabric into that
+geometry at the end. The ferry uses the same division of labour. A sampled
+finish handles corrosion. Projected faces put the ramp, vehicle lane and
+passenger bridge at three predictable contact points.
+
+One facade repeated nine times erased the difference between the courtroom and
+the corridor outside. For wall samples, a sheet of flat, straight-on panels
+from ImageGen worked better than projecting an already oblique building twice.
+Give the quiet bays the same palette and sill line as the opening. Save the
+ornament for one or two panels. A pass over the complete floor can then decide
+where a door belongs.

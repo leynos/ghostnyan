@@ -51,6 +51,7 @@ impl Battle {
             return Ok(());
         };
 
+        let before = self.observing();
         let event = match key {
             Utility::Vent => self.care(i, u, Care::Vent),
             Utility::Heal => self.care(i, u, Care::Heal),
@@ -58,6 +59,7 @@ impl Battle {
             Utility::Smoke => self.deploy_smoke(i, u),
             Utility::Guard => self.guard(i, u),
         };
+        self.handling(before.as_ref(), event);
         self.emit(event);
         if let Notice::Use(applied) = event {
             if applied == Utility::Smoke {
@@ -200,7 +202,9 @@ impl Battle {
         if unit.drive <= 0 || !self.map.board.can_step(unit.pos, step, &self.occupied(i)) {
             return Ok(());
         }
+        let start = self.observing();
         self.edit(i, |enemy| enemy.pos = step);
+        self.crossing(i, start.as_ref());
         self.interrupt(i, step)
     }
     pub(super) fn begin(&mut self) -> Result<()> {

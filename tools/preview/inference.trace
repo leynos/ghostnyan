@@ -1,4 +1,4 @@
-Work { input_changes: 177, generated: 1028, expanded: 3, pruned: 12, omitted: 0, regret: 0, candidates: 27, routes: 93 }
+Work { input_changes: 177, generated: 966, expanded: 3, pruned: 12, omitted: 0, regret: 0, candidates: 27, routes: 89 }
 1 Target(0, Pos(-5, 2, 0), Snap, Standard) None [Moved(16), Rescue]
 2 Target(0, Pos(-2, -2, 0), Snap, Standard) None [Moved(34), Rescue]
 3 Target(2, Pos(16, -1, 1), Snap, Standard) None [Moved(86), Pickup]

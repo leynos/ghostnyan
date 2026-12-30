@@ -224,6 +224,34 @@ fn ladder_landings(
     Ok(())
 }
 
+/// Find the first surface to obscure each tread in a registered camera crop.
+/// For example, a shelf too close to the exit reports its paving key.
+pub(crate) fn climb_blockers(map: &str, stairs: bool) -> Result<Vec<String>> {
+    let mut scene = super::prepare(map, (544, 452))?;
+    scene.pieces.sort_by_key(super::Piece::priority);
+    let mut blockers = Vec::new();
+    let mut hidden = 0;
+    for piece in scene.pieces {
+        let key = piece.key(scene.origin);
+        let art = super::sprite(&mut scene.atlas, key)?;
+        piece.paint(
+            art,
+            (
+                &mut scene.base,
+                &mut scene.motion.depth,
+                scene.motion.glass.as_mut(),
+            ),
+            None,
+        );
+        let count = scene.motion.climb_obstructions(stairs);
+        if count > hidden {
+            blockers.push(format!("{} covers {} samples", key.0, count - hidden));
+            hidden = count;
+        }
+    }
+    Ok(blockers)
+}
+
 impl super::Motion {
     /// Sample a flight seen from five cells to the right, e.g. the lower cut of a ladder.
     pub(crate) fn climb_obstructions(&self, stairs: bool) -> usize {
@@ -232,7 +260,7 @@ impl super::Motion {
                 let (col, row, limit) = if stairs {
                     (204 + 14 * step, 388 - 19 * step, -55 - 11 * i64::from(step))
                 } else {
-                    (204, 394 - 13 * step, 0)
+                    (204, 388 - 12 * step, -28)
                 };
                 self.depth
                     .get_pixel(col, row)
@@ -241,5 +269,53 @@ impl super::Motion {
                     .is_some_and(|&actual| actual > limit)
             })
             .count()
+    }
+}
+
+/// Check the projected tops before the floor mask is present. A short export
+/// leaves a horizontal cut along the far handrail despite a correct landing.
+#[rstest]
+#[case("a.glass")]
+#[case("n.glass")]
+#[case("a.marble")]
+#[case("n.marble")]
+fn flight_caps_clear_the_canvas(#[case] asset: &str) -> Result<()> {
+    let image = image::load_from_memory(super::scenery::piece(asset)?)?.into_rgba8();
+    let bounds = super::scenery::anchor(asset, image.width().into(), image.height().into());
+    assert_eq!(
+        bounds,
+        Some((-156, -432)),
+        "stair registration changed for {asset}"
+    );
+    let mut painted = image
+        .enumerate_pixels()
+        .filter(|(_, _, rgba)| rgba.0.last().is_some_and(|&alpha| alpha > 0));
+    assert!(
+        painted.clone().any(|(_, y, _)| y < 100),
+        "missing upper end of {asset}"
+    );
+    assert!(
+        painted.all(|(x, y, _)| x > 0 && y > 0 && x + 1 < image.width() && y + 1 < image.height()),
+        "trimmed export of {asset}"
+    );
+    Ok(())
+}
+
+impl super::Motion {
+    /// Count a single fitting's opaque samples, then those hidden in a second view.
+    /// For example, a projecting gallery can sever a grab above its pedestal.
+    pub(crate) fn obscured_in(&self, site: &Self) -> (usize, usize) {
+        assert_eq!(
+            self.depth.dimensions(),
+            site.depth.dimensions(),
+            "compare the same camera crop"
+        );
+        let silhouette = self
+            .depth
+            .pixels()
+            .zip(site.depth.pixels())
+            .filter(|(a, _)| **a != image::Luma([i64::MIN]));
+        let count = silhouette.clone().count();
+        (count, silhouette.filter(|(a, b)| a != b).count())
     }
 }

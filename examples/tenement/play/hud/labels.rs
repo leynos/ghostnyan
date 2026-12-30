@@ -1,7 +1,7 @@
 //! Choose the active camera label and unit colours for the HUD.
 
-use super::{Battle, GOLD, GREEN, Game, Ink, PAPER, RED};
-use crate::play::battle::{Side, Unit};
+use super::{GOLD, GREEN, Game, Ink, PAPER, RED};
+use crate::play::battle::{Battle, Side, Unit};
 
 /// Distinguish the active operative, allies and disabled defenders.
 pub(super) const fn health_colour(i: usize, selected: usize, unit: Unit, offline: bool) -> Ink {

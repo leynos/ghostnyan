@@ -118,6 +118,7 @@ impl Battle {
 
     pub(super) fn report_to(&mut self, i: usize, n: usize) {
         if self.recipient(i) == Some(n) {
+            self.reporting(i);
             let report = self.direct(i).map(|c| Contact {
                 source: Source::Radio(i),
                 ..c

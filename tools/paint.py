@@ -11,10 +11,15 @@ from pathlib import Path
 from borough import (
     edges,
     effects,
+    fittings,
     helix,
     inlays,
     installations,
+    mounts,
+    patina,
     risers,
+    slip,
+    stands,
     surfaces,
     works,
 )
@@ -42,12 +47,20 @@ def main():
         surfaces.build(TOOLS / "borough/patterns", output)
         edges.build(output)
         helix.build(TOOLS / "borough/patterns", output)
+        slip.build(TOOLS / "borough/patterns", output)
+        stands.build(TOOLS / "borough/patterns", output)
+        patina.build(output)
         works.build(output)
         effects.build(output)
         risers.build(TOOLS / "borough/patterns", output)
         inlays.build(TOOLS / "borough/patterns", output)
         installations.build(TOOLS / "borough/patterns", output)
+    stock = fittings.register()
+    fittings.validate(output, stock)
     names = sorted(art.stem for art in output.glob("*.png"))
+    sites = fittings.reservations(names=set(names))
+    fittings.check_uses(fittings.certificates(stock, sites))
+    mounts.export(stock, DISTRICT / "pivots.in")
     for group in ("furniture", "fittings", "scenery"):
         entries = "".join(
             f'    "{name}",\n' for name in names if catalogue(name) == group

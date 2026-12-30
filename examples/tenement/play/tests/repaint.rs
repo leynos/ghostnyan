@@ -1,42 +1,53 @@
-//! Verify that a redraw without a clock tick cannot consume another move.
-use super::{CREW, Pos, TestResult};
-use crate::play::{Game, board::Route};
+//! A redraw cannot consume a movement sample.
+use super::{Pos, TestResult};
+use crate::play::Game;
 
 #[test]
 fn repaint_reuses_the_current_sample() -> TestResult<()> {
-    let mut game = Game::start(2, 101, false)?;
-    let end = CREW[0];
-    let route = Route {
-        steps: vec![Pos(end.0 - 1, end.1, end.2), end],
-        ap: 4,
-    };
-    game.travel.start(&route, end);
-    let mut presentation = crate::Presentation::Game(Box::new(game));
-    let first = presentation.draw(12, false)?;
-    let crate::Presentation::Game(game) = &presentation else {
-        return Err("lost tactical presentation".into());
-    };
+    let mut game = Game::start(1, 0, false)?;
+    game.execute(Pos(-3, 4, 0))?;
+    game.prepare_frame(12)?;
+    let sample = game.playback.sample().ok_or("missing active movement")?;
+    let frozen = game.draw(12)?;
+    game.prepare_frame(12)?;
     assert_eq!(
-        game.moving,
-        Some((-56, -28, -56)),
-        "the route starts a tile away"
-    );
-    let frozen = game.draw(13)?;
-    assert!(
-        first == presentation.draw(12, false)?,
-        "redrawing tick 12 must preserve all pixels"
+        game.playback.sample(),
+        Some(sample),
+        "duplicate tick consumed motion"
     );
     assert!(
-        frozen != presentation.draw(13, false)?,
-        "travel must change the image even at the same weather tick"
+        game.draw(12)? == frozen,
+        "a redraw must preserve the displayed image"
     );
-    let crate::Presentation::Game(game) = &presentation else {
-        return Err("lost tactical presentation".into());
-    };
+    for tick in 13..=40 {
+        game.prepare_frame(tick)?;
+        if game.playback.sample() != Some(sample) {
+            return Ok(());
+        }
+    }
+    Err("new clock ticks did not advance the motion".into())
+}
+
+#[test]
+fn stairs_have_a_walkable_interior() -> TestResult<()> {
+    let mut game = Game::city(1, 0, false)?;
+    let target = Pos(-8, -3, 1);
+    game.battle.record();
+    game.execute(target)?;
     assert_eq!(
-        game.moving,
-        Some((-28, -14, -28)),
-        "only a new tick advances travel"
+        game.battle.unit(0).map(|u| u.pos),
+        Some(target),
+        "the command must actually reach the upper landing"
+    );
+    assert!(
+        game.playback.playing(),
+        "climbing to another floor must show the steps in between"
+    );
+    let replay = game.battle.tape.ok_or("missing recording")?.replay()?;
+    assert_eq!(
+        replay.unit(0).map(|u| u.pos),
+        Some(target),
+        "the recording must preserve the expanded map"
     );
     Ok(())
 }
@@ -48,17 +59,21 @@ fn command_between_ticks_starts_at_departure() -> TestResult<()> {
     game.hover = Some(Pos(-3, 4, 0));
     game.click()?;
     game.click()?;
-    for (tick, expected) in [
-        (12, Some((56, 28, 56))),
-        (13, Some((56, 28, 56))),
-        (14, Some((28, 14, 28))),
-        (15, None),
-    ] {
-        game.prepare_frame(tick)?;
-        assert_eq!(
-            game.moving, expected,
-            "no jump to the destination at tick {tick}"
-        );
-    }
+    game.prepare_frame(12)?;
+    let start = game
+        .playback
+        .sample()
+        .ok_or("movement missing on same tick")?;
+    assert_eq!(
+        start.sight.unit(0).map(|u| u.pos),
+        Some(crate::play::district::CREW[0]),
+        "departure is visible before the next tick"
+    );
+    game.prepare_frame(13)?;
+    assert_eq!(
+        game.playback.sample(),
+        Some(start),
+        "no snap back from the destination"
+    );
     Ok(())
 }

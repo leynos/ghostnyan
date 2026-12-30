@@ -131,7 +131,7 @@ def register(
     picture = Image.open(stair).convert("RGBA")
     target_axes = np.array([[224, 168], [-304, 84]])
     matrix = np.array([run, width]).T @ np.linalg.inv(target_axes)
-    shift = np.array(origin) - matrix @ np.array([128, 390])
+    shift = np.array(origin) - matrix @ np.array([128, 446])
     transform = np.column_stack((matrix, shift)).flatten().tolist()
     # Split the near balustrade so it can cover boots as the operative passes.
     edge = Image.new("L", picture.size)
@@ -140,7 +140,7 @@ def register(
         layer = Image.new("RGBA", picture.size)
         layer.paste(picture, mask=mask)
         layer.transform(
-            (520, 496), Image.Transform.AFFINE, transform, Image.Resampling.BICUBIC
+            (548, 552), Image.Transform.AFFINE, transform, Image.Resampling.BICUBIC
         ).save(target.with_name(f"{part}.{target.name}.png"))
 
 

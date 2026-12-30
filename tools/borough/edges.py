@@ -1,6 +1,5 @@
 """Continuous lips, rails, structural supports and lighting at isometric seams."""
 
-from itertools import product
 from math import sin
 from random import Random
 
@@ -25,12 +24,14 @@ def parapet(style):
     metal = {"night": "#8c94a9", "brass": "#ffcd77", "mesh": "#878997"}.get(
         style, "#eed897"
     )
-    if style == "mesh":
-        _mesh_face(pen, height)
-    if style == "stone":
-        _stone_face(pen)
-    if style == "glass":
-        _glass_face(pen, height)
+    detail = {
+        "filigree": _filigree,
+        "mesh": _mesh,
+        "stone": _stone,
+        "glass": _glass,
+    }.get(style)
+    if detail:
+        detail(pen, height)
     for y in [2, height - 4] if style in ("stone", "glass", "mesh") else [2, 26, 47]:
         pen.line((0, y, 56, y), "#0d1018", 6 if y == 2 else 4)
         pen.line((0, y - 1, 56, y - 1), metal, 2 if y == 2 else 1)
@@ -39,18 +40,32 @@ def parapet(style):
     return shear(flat)
 
 
-def _mesh_face(pen, height):
-    """Draw the crossed chain mesh and its horizontal ties."""
-    for x, side in product(range(-130, 196, 7), (-1, 1)):
-        end = x + side * height
-        pen.line((x, 0, end, height), "#151720de", 2)
-        pen.line((x, 1, end, height + 1), "#878697b2")
+def _filigree(pen, _height):
+    """Draw the ornamental uprights and inset rings."""
+    for x in (15, 41):
+        pen.line((x, 6, x, 59), "#0c1522", 5)
+        pen.line((x + 1, 9, x + 1, 59), "#6e8e86", 1)
+        for y in (8, 31):
+            pen.ellipse((x - 11, y, x + 11, y + 22), outline="#151825", width=5)
+            pen.ellipse((x - 10, y, x + 10, y + 20), outline="#708b7d", width=1)
+        pen.polygon([(x, 18), (x - 5, 28), (x, 36), (x + 5, 28)], "#534d38", "#be9655")
+    pen.line((29, 4, 29, 58), "#112032", 5)
+    pen.line((29, 5, 29, 58), "#977b55", 1)
+
+
+def _mesh(pen, height):
+    """Lay the opposing wire diagonals before the top braces."""
+    for x in range(-130, 196, 7):
+        for side in (-1, 1):
+            end = x + side * height
+            pen.line((x, 0, end, height), "#151720de", 2)
+            pen.line((x, 1, end, height + 1), "#878697b2")
     for y in (7, 16):
         pen.line((0, y, 56, y - 2), "#9899a5")
 
 
-def _stone_face(pen):
-    """Relieve the masonry rail with nested stone panels."""
+def _stone(pen, _height):
+    """Cut three inset courses into the parapet."""
     pen.rectangle((0, 4, 56, 56), "#454047")
     for i in range(3):
         pen.rectangle(
@@ -61,8 +76,8 @@ def _stone_face(pen):
     pen.line((0, 6, 56, 6), "#958678", 2)
 
 
-def _glass_face(pen, height):
-    """Overlay faint blue reflections on a transparent panel."""
+def _glass(pen, height):
+    """Leave the pane translucent for depth-aware compositing."""
     pen.rectangle((0, 3, 55, height - 4), "#77abc142")
     pen.polygon([(30, 4), (42, 4), (12, 55), (0, 55)], "#bee8ff34")
 
@@ -202,7 +217,7 @@ def reflection(colour):
 
 def build(output):
     """Export the modular trim and decals, e.g. r.mesh.png for one fence bay."""
-    for style in ("night", "stone", "glass", "brass", "mesh"):
+    for style in ("night", "stone", "glass", "brass", "mesh", "filigree"):
         parapet(style).save(output / f"r.{style}.png")
     for style in ("white", "plinth", "girder", "signal"):
         lip(style).save(output / f"e.{style}.png")

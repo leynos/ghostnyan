@@ -1,5 +1,9 @@
 //! Print-style operation masthead, on-map markers and contextual command ribbon.
 
+mod ground;
+mod labels;
+mod overhead;
+mod scale;
 pub(super) mod signals;
 use ab_glyph::{Font, FontRef, ScaleFont, point};
 use image::{Pixel, Rgba, RgbaImage, imageops};
@@ -7,8 +11,9 @@ use num_traits::ToPrimitive;
 
 use super::{
     Game,
-    battle::{Aim, Battle, NAMES, Order, Status},
-    district::{EXIT, SWITCH},
+    battle::{Aim, NAMES, Order, Status},
+    district::EXIT,
+    motion::Frame,
 };
 
 type Ink = [u8; 4];
@@ -17,9 +22,6 @@ const GOLD: Ink = [255, 202, 9, 255];
 const RED: Ink = [255, 85, 57, 255];
 const DARK: Ink = [11, 16, 25, 255];
 const GREEN: Ink = [101, 255, 219, 255];
-
-mod labels;
-use labels::{camera_label, health_colour};
 
 pub(super) struct Hud {
     title: FontRef<'static>,
@@ -62,9 +64,16 @@ impl Hud {
         ))?;
         let unit =
             image::load_from_memory(include_bytes!("../../../../tools/preview/media/unit.png"))?;
-        let faces = unit
-            .resize_exact(540, 360, imageops::FilterType::Lanczos3)
-            .to_rgba8();
+        let indigo =
+            image::load_from_memory(include_bytes!("../../../../tools/preview/media/indigo.png"))?;
+        let mut faces = RgbaImage::new(720, 360);
+        let fit = |portrait: image::DynamicImage, width, height| {
+            portrait
+                .resize_exact(width, height, imageops::FilterType::Lanczos3)
+                .to_rgba8()
+        };
+        imageops::replace(&mut faces, &fit(unit, 540, 360), 0, 0);
+        imageops::replace(&mut faces, &fit(indigo, 180, 270), 540, 26);
         Ok(Self { title, mono, faces })
     }
 
@@ -91,7 +100,7 @@ impl Hud {
             shape.draw(|u, v, alpha| {
                 let row = top + v.to_i32().unwrap_or_default();
                 let shift = i32::from(bold) * (y + i32::from(size) - row).div_euclid(6);
-                let [red, green, blue, _] = colour;
+                let [red, green, blue, strength] = colour;
                 dot(
                     im,
                     left + u.to_i32().unwrap_or_default() + shift,
@@ -100,7 +109,10 @@ impl Hud {
                         red,
                         green,
                         blue,
-                        alpha.mul_add(255., 0.).to_u8().unwrap_or_default(),
+                        alpha
+                            .mul_add(f32::from(strength), 0.)
+                            .to_u8()
+                            .unwrap_or_default(),
                     ],
                 );
             });
@@ -108,7 +120,7 @@ impl Hud {
         }
     }
 
-    fn header(&self, im: &mut RgbaImage, g: &Game) {
+    fn header(&self, im: &mut RgbaImage, g: &Game, frame: &Frame) {
         let b = &g.battle;
         let m = &b.map;
         bar(im, (0, 0), (1440, 76), DARK);
@@ -118,10 +130,10 @@ impl Hud {
         self.text(im, ((18, 4), 62, DARK), &format!("{:02}", m.id));
         self.text(im, ((126, 2), 54, PAPER), m.name);
         self.text(im, ((560, 8), 23, GOLD), &m.area.to_uppercase());
-        self.text(im, ((560, 39), 19, PAPER), &camera_label(g));
-        let phase = if b.defender.is_some() {
+        self.text(im, ((560, 39), 19, PAPER), &labels::camera_label(g));
+        let phase = if b.defender.is_some() || frame.sight.turn != b.turn {
             "ENEMY PHASE"
-        } else if b.status == Status::Live {
+        } else if b.status == Status::Live || g.playback.playing() {
             "PLAYER PHASE"
         } else {
             "DEBRIEF"
@@ -130,129 +142,29 @@ impl Hud {
         self.text(
             im,
             ((939, 36), 24, PAPER),
-            &format!("ROUND {:02} / 10", b.turn.min(10)),
+            &format!("ROUND {:02} / 10", frame.sight.turn.min(10)),
         );
         self.text(im, ((1172, 4), 55, GOLD), "GHOST NYAN");
     }
 
-    fn marker(&self, im: &mut RgbaImage, p: (i32, i32), (name, c): (&str, Ink)) {
-        let (x, y) = p;
-        if !(36..im.width().to_i32().unwrap_or_default() - 40).contains(&x)
-            || !(50..im.height().to_i32().unwrap_or_default() - 28).contains(&y)
-        {
-            return;
-        }
-        for radius in 44..48 {
-            diamond(im, p, radius, c);
-        }
-        let width = 16 + 10 * name.len().to_i32().unwrap_or_default();
-        let left = x - width.div_euclid(2);
-        bar(im, (left, y + 16), (width, 24), DARK);
-        self.text(im, ((left + 8, y + 16), 19, c), name);
-    }
-
-    fn board(&self, im: &mut RgbaImage, g: &Game) {
-        let b = &g.battle;
-        for &p in b.map.board.floor.iter().filter(|p| g.visible(**p)) {
-            diamond(
-                im,
-                g.screen(p),
-                55,
-                [172, 206, 232, if g.battle.map.expanded { 18 } else { 46 }],
-            );
-        }
-        self.objectives(im, g);
-        self.health(im, g);
-    }
-
-    /// Mark visible access points and outstanding objectives.
-    fn objectives(&self, im: &mut RgbaImage, g: &Game) {
-        let b = &g.battle;
-        for (&p, link) in &b.map.board.links {
-            let tag = match link.kind {
-                super::board::LinkKind::Stairs => "STAIR",
-                super::board::LinkKind::Ladder => "LADDER",
-            };
-            self.marker(im, g.screen(p), (tag, PAPER));
-        }
-        if !b.offline {
-            self.marker(im, g.screen(SWITCH), ("POWER", GREEN));
-        }
-        if !b.observed().any(|(_, u)| u.cargo) {
-            self.marker(im, g.screen(b.map.cache), ("TAKE", GOLD));
-        }
-        for p in &b.rescues {
-            self.marker(im, g.screen(*p), ("SAVE", GOLD));
-        }
-        self.marker(im, g.screen(EXIT), ("EXIT", GREEN));
-    }
-    fn health(&self, im: &mut RgbaImage, g: &Game) {
-        let b = &g.battle;
-        for (i, u) in b.observed() {
-            let (mut x, mut y) = g.screen(u.pos);
-            if let Some((dx, dy, _)) = g.moving.filter(|_| i == b.selected) {
-                x += dx;
-                y += dy;
-            }
-            let colour = health_colour(i, b.selected, u, b.offline);
-            bar(im, (x - 24, y - 110), (48, 8), DARK);
-            bar(
-                im,
-                (x - 22, y - 108),
-                ((44 * u.hp).div_euclid(90), 4),
-                colour,
-            );
-            if i == b.selected {
-                signals::selected(im, (x, y));
-            }
-        }
-        if let Some(p) = b.smoke {
-            self.marker(im, g.screen(p), ("SMOKE", PAPER));
-        }
-    }
-
-    fn preview(im: &mut RgbaImage, g: &Game) -> String {
-        let b = &g.battle;
-        let Some(p) = g.confirm.or(g.hover) else {
-            return b.notice.text();
-        };
-        let xy = g.screen(p);
-        signals::focus(im, g, xy);
-        let prefix = if g.confirm.is_some() {
-            "ENTER"
-        } else {
-            "CLICK"
-        };
-        match b.preview(p) {
-            Order::Select(i) => format!("Select {}", NAMES.get(i).unwrap_or(&"")),
-            Order::Denied(reason) => reason.text().into(),
-            Order::Walk(route) => {
-                signals::route(im, g, &route);
-                let ap = b.unit(b.selected).map_or(0, |u| u.ap - route.ap);
-                format!("{prefix}   MOVE   -{} AP    /   {ap} LEFT", route.ap)
-            }
-            Order::Shoot {
-                target,
-                cost,
-                chance,
-            } => {
-                let name = NAMES.get(target).unwrap_or(&"");
-                signals::aim(im, g, xy);
-                let hp = b.unit(target).map_or(0, |mut u| *b.aim.pool(&mut u));
-                let hit = b.forecast(target);
-                format!("{prefix}  {name} {hp} HP  /  {chance}%  {hit} DMG  -{cost} AP")
-            }
-        }
-    }
-
-    fn footer(&self, im: &mut RgbaImage, g: &Game, hint: &str) -> crate::Result<()> {
-        let b = &g.battle;
-        let actor = b.unit(b.selected).ok_or("no operative")?;
-        let name = NAMES.get(b.selected).ok_or("unknown unit")?;
+    fn footer(
+        &self,
+        im: &mut RgbaImage,
+        g: &Game,
+        (frame, hint): (&Frame, &str),
+    ) -> crate::Result<()> {
+        let slot = frame.sight.selected;
+        let actor = frame
+            .sight
+            .unit(slot)
+            .or_else(|| g.battle.unit(slot))
+            .ok_or("no operative")?;
+        let name = NAMES.get(slot).ok_or("unknown unit")?;
         bar(im, (0, 749), (1440, 231), DARK);
-        let column = match b.selected {
+        let column = match slot {
             1 => 360,
             2 => 180,
+            3 => 540,
             _ => 0,
         };
         imageops::overlay(
@@ -278,13 +190,14 @@ impl Hud {
             ((201, 882), 21, GREEN),
             &format!("RESERVE {:02}", actor.reserve),
         );
-        self.orders(im, b, hint);
+        self.orders(im, g, (frame, hint));
         self.controls(im, g)
     }
-    fn orders(&self, im: &mut RgbaImage, b: &Battle, hint: &str) {
-        let order = if b.status != Status::Live {
+    fn orders(&self, im: &mut RgbaImage, g: &Game, (frame, hint): (&Frame, &str)) {
+        let b = &g.battle;
+        let order = if b.status != Status::Live && !g.playback.playing() {
             "OPERATION OVER".into()
-        } else if let Some((i, carrier)) = b.observed().find(|(_, u)| u.cargo) {
+        } else if let Some((i, carrier)) = frame.sight.cast().find(|(_, u)| u.cargo) {
             if carrier.pos == EXIT {
                 "SAVE RESIDENTS".into()
             } else {
@@ -299,8 +212,8 @@ impl Hud {
             ((452, 807), 22, PAPER),
             &format!(
                 "RESCUES LEFT {}   /   POWER {}",
-                b.rescues.len(),
-                if b.offline { "OFF" } else { "ON" }
+                frame.sight.residents.iter().flatten().count(),
+                if frame.sight.offline { "OFF" } else { "ON" }
             ),
         );
         let mode = match b.aim {
@@ -356,20 +269,15 @@ impl Hud {
     }
 
     /// Keep type at native resolution while reducing the survey scene and markers together.
-    pub fn draw(&self, g: &Game, mut scene: RgbaImage) -> crate::Result<RgbaImage> {
-        self.board(&mut scene, g);
-        signals::impact(&mut scene, g);
-        let hint = Self::preview(&mut scene, g);
+    pub fn draw(&self, g: &Game, mut scene: RgbaImage, frame: &Frame) -> crate::Result<RgbaImage> {
+        self.board(&mut scene, g, frame);
+        g.paint_cast(&mut scene, frame)?;
+        let hint = Self::overhead(&mut scene, g, frame);
         let mut im = RgbaImage::new(super::CANVAS.0, super::CANVAS.1);
-        if scene.width() == im.width() {
-            imageops::replace(&mut im, &scene, 0, 0);
-        } else {
-            let smaller = imageops::thumbnail(&scene, 1440, 810);
-            imageops::replace(&mut im, &smaller, 0, 0);
-        }
-        self.header(&mut im, g);
-        self.footer(&mut im, g, &hint)?;
-        if g.battle.status != Status::Live {
+        scale::board(&scene, &mut im)?;
+        self.header(&mut im, g, frame);
+        self.footer(&mut im, g, (frame, &hint))?;
+        if g.battle.status != Status::Live && !g.playback.playing() {
             bar(&mut im, (0, 302), (1440, 170), GOLD);
             self.text(
                 &mut im,
@@ -390,4 +298,4 @@ impl Hud {
 mod tests;
 
 #[cfg(test)]
-mod lens_tests;
+mod phase_tests;

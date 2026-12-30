@@ -1,10 +1,12 @@
 """Join pipes, transfer belts and lamp columns on a square lattice."""
 
 from itertools import combinations
-from math import hypot
+from math import cos, hypot, pi, sin, tau
 
 from PIL import Image, ImageDraw
 
+from .edges import shear
+from .relief import Relief
 from .services import DELTAS
 
 
@@ -62,6 +64,72 @@ def pipe(path):
             (11, "#f1c298", 4),
         ]:
             band(p, path[13:16], (0, level + light), (c, width))
+    return image
+
+
+def rim(centre, tangent, radius, index):
+    """Trace a pipe cross-section in the plane normal to its last straight."""
+    x, y = centre
+    u, v = tangent
+    theta = tau * index / 32
+    return (
+        round(x + radius * u * cos(theta)),
+        round(y + radius * (v * cos(theta) + sin(theta))),
+    )
+
+
+def flange(pen, centre, facing):
+    """Close a cut in two layers of forged steel with eight brass studs."""
+    u, v = facing
+    tangent = (u, -v)
+    x, y = centre
+    for step, colour, r in [
+        (-5, "#1b1a26", 22),
+        (-3, "#66575b", 21),
+        (0, "#231f28", 21),
+        (0, "#957b66", 19),
+        (0, "#3c343a", 15),
+        (0, "#615256", 11),
+    ]:
+        offset = (x + step * u, y + step * v)
+        pen.polygon([rim(offset, tangent, r, i) for i in range(32)], colour)
+    for i in range(0, 32, 4):
+        a, b = rim(centre, tangent, 17, i)
+        pen.rectangle((a - 1, b - 1, a + 1, b + 2), "#211e25")
+        pen.line((a - 1, b - 1, a + 1, b - 1), "#e5c592", 2)
+
+
+def handwheel(pen, centre):
+    """Set a red shut-off on the upper feed, clear of the cheek bolts."""
+    x, y = centre
+    for c, w in [("#1c141e", 9), ("#987341", 6), ("#e8bd80", 2)]:
+        pen.line((x, y, x, y + 31), c, w)
+    for h, c, w in [(3, "#250f20", 5), (0, "#b5332c", 4), (-1, "#ff8561", 1)]:
+        pen.ellipse((x - 16, y + h - 8, x + 16, y + h + 8), outline=c, width=w)
+        pen.line((x - 14, y + h, x + 14, y + h), c, w)
+        pen.line((x, y - 6 + h, x, y + 6 + h), c, w)
+    pen.rectangle((x - 2, y - 2, x + 2, y + 2), "#d8b887", "#3f3337")
+
+
+def terminal(key, joined):
+    """Face a cut towards the empty cell or run a coupling into a tank."""
+    a, b = DELTAS[key]
+    stop = 0.95 if joined else 0.4
+    path = [
+        (a * (0.5 - (stop + 0.5) * i / 28), b * (0.5 - (stop + 0.5) * i / 28), b, -a)
+        for i in range(29)
+    ]
+    image = pipe(path)
+    cap = Image.new("RGBA", image.size)
+    facing = (-(a - b), -(a + b) * 0.5)
+    for h in (50, 95):
+        flange(ImageDraw.Draw(cap), project(-a * 0.4, -b * 0.4, h), facing)
+    if joined or a + b > 0:
+        cap.alpha_composite(image)
+        image = cap
+    else:
+        image.alpha_composite(cap)
+    handwheel(ImageDraw.Draw(image), project(-a * 0.08, -b * 0.08, 139))
     return image
 
 
@@ -144,6 +212,64 @@ def lantern():
     return image
 
 
+def loom():
+    """Hang four cloth-covered lines between an exchange bank and a console."""
+    model = Relief(260, 300, 48)
+    _loom_supports(model)
+    _loom_lines(model)
+    return model.image
+
+
+def _loom_supports(model: Relief) -> None:
+    """Place rails and attachment points before the hanging cloth."""
+    for y, h in [(-1.35, 174), (1.61, 135)]:
+        for x in (-0.29, 0.29):
+            model.line("#111320", 7, (x, y, h - 8), (x, y, 188))
+            model.line("#847969", 2, (x + 0.02, y, h - 8), (x + 0.02, y, 188))
+        for z in (184, 190):
+            model.line("#1c1620", 6, (-0.32, y, z), (0.32, y, z))
+            model.line("#b79b74", 2, (-0.32, y, z + 2), (0.32, y, z + 2))
+
+
+def _loom_lines(model: Relief) -> None:
+    """Drape each cloth strip from the installed support rails."""
+    for k, tone in enumerate(("#765044", "#3b4459", "#bc6c45", "#817059")):
+        x = k * 0.128 - 0.19
+        line = []
+        for i in range(45):
+            t = i / 44
+            y = -1.35 + t * 2.96
+            height = 188 - (29 + k % 3 * 7) * sin(pi * t)
+            line.append((x, y, height))
+        model.line("#121320", 7, *line)
+        model.line(tone, 3, *[(a, b, h + 2) for a, b, h in line])
+        for p in (line[3], line[41]):
+            model.light(p, 3, "#2c2930")
+            model.light(p, 1, "#ffd289")
+
+
+def lattice():
+    """Brace the exposed span over the spillway at each 56 px edge."""
+    flat = Image.new("RGBA", (56, 79))
+    pen = ImageDraw.Draw(flat)
+    for a, b in [(0, 54), (54, 0)]:
+        pen.line((a, 8, b, 73), "#0e1422", 11)
+        pen.line((a, 8, b, 73), "#434f5f", 7)
+        pen.line((a, 5, b, 70), "#6b6866", 2)
+    for x in (1, 55):
+        pen.line((x, 2, x, 74), "#1f2431", 8)
+        pen.line((x - 2, 2, x - 2, 74), "#818894", 1)
+    for y in (5, 26, 71):
+        pen.line((0, y, 56, y), "#1a1a26", 10)
+        pen.line((0, y - 2, 56, y - 2), "#615a51", 4)
+        pen.line((0, y - 3, 56, y - 3), "#cc9e67", 1)
+        for x in (3, 50):
+            pen.ellipse((x - 1, y - 2, x + 2, y + 1), "#151922", "#8e8388")
+    for x in range(0, 56, 14):
+        pen.polygon([(x, 5), (x + 5, 5), (x + 9, 12), (x + 4, 12)], "#c39a53")
+    return shear(flat)
+
+
 def build(output):
     """Bake two straight sections and all four elbows per line type."""
     for pair in combinations(sorted(DELTAS), 2):
@@ -151,4 +277,9 @@ def build(output):
         suffix = "".join(pair)
         pipe(path).save(output / f"b.pipe{suffix}.png")
         conveyor(path).save(output / f"b.belt{suffix}.png")
+    for key in DELTAS:
+        terminal(key, False).save(output / f"b.pipetap{key}.png")
+        terminal(key, True).save(output / f"b.pipejoint{key}.png")
+    loom().save(output / "p.loom.png")
+    lattice().save(output / "e.lattice.png")
     lantern().save(output / "b.street.png")

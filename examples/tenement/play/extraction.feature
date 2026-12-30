@@ -8,6 +8,7 @@ Feature: A squad shares one operation
     Given a wounded guard facing a reserved carbine
     When the guard commits a shot
     Then only the reaction consumes a roll
+    And the cancelled shot is absent from the visible sequence
 
   Scenario: Release a contested step
     Given a guard and a shield sharing one approach

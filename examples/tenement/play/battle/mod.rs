@@ -4,7 +4,7 @@ mod attack;
 #[cfg(test)]
 mod cursor;
 mod phase;
-use attack::Weapon;
+pub(super) use attack::Weapon;
 use bevy_ecs::prelude::{Component, Entity, World};
 
 use super::{
@@ -20,10 +20,12 @@ mod planner;
 mod record;
 mod tactics;
 mod team;
+mod witness;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Side, Status, Unit, Utility};
 use record::Command;
 pub(in crate::play) use record::{CapBlock, PolicyIdentity, Terminal};
 pub(super) use record::{Decision, Tape};
+pub(super) use witness::{Action, Event, Exchange, Sight};
 
 #[derive(Component)]
 struct Actor(Unit);
@@ -50,6 +52,7 @@ pub(super) struct Battle {
     pub notice: Notice,
     pub cue: &'static str,
     pub tape: Option<Tape>,
+    observations: Option<Vec<Event>>,
     contacts: [Option<intel::Contact>; 7],
     seen: Cells,
     pub budget: usize,
@@ -129,6 +132,7 @@ impl Battle {
             notice: Notice::Ready,
             cue: "ready",
             tape: None,
+            observations: None,
         };
         battle.refresh_candidates()?;
         Ok(battle)
@@ -216,17 +220,14 @@ impl Battle {
                 self.emit(Notice::Denied(Rejection::Blocked));
             }
             Order::Walk(route) => {
-                self.remember();
-                for &step in &route.steps {
-                    self.edit(i, |u| u.pos = step);
-                    self.remember();
-                    self.observe();
-                    self.refresh_candidates()?;
-                }
+                let sights = self.cross_route(i, &route.steps)?;
+                self.travelled(i, &route.steps, sights);
                 self.edit(i, |u| u.ap -= route.ap);
                 self.emit(Notice::Moved(route.ap));
+                let arrival = self.observing();
                 self.arrive(p);
                 self.refresh_candidates()?;
+                self.handling(arrival.as_ref(), self.notice);
                 self.checkpoint(command);
                 return Ok(Some(route));
             }
@@ -261,6 +262,22 @@ impl Battle {
         }
         self.checkpoint(command);
         Ok(None)
+    }
+
+    /// Advance a validated route while retaining observations only for watchers.
+    fn cross_route(&mut self, slot: usize, path: &[Pos]) -> Result<Option<Vec<Sight>>> {
+        let mut sights = self.observing().map(|sight| vec![sight]);
+        self.remember();
+        for &step in path.iter().skip(1) {
+            self.edit(slot, |unit| unit.pos = step);
+            self.remember();
+            self.observe();
+            self.refresh_candidates()?;
+            if let Some(history) = &mut sights {
+                history.push(self.sight());
+            }
+        }
+        Ok(sights)
     }
     /// Selection never spends AP or advances the random stream.
     pub fn select(&mut self, i: usize) {
@@ -320,6 +337,7 @@ impl Battle {
         let roll = i32::try_from((next >> 12).rem_euclid(100))?;
         let damage = self.circuit.resolve((power, armour, 4, chance, roll))?;
         self.random = next;
+        self.firing((actor, target), aim, damage);
 
         self.edit(target, |u| {
             let part = aim.pool(u);
@@ -354,6 +372,8 @@ impl Battle {
 }
 
 #[cfg(test)]
+mod perception_tests;
+#[cfg(test)]
 mod tests;
 
 #[cfg(test)]
@@ -361,3 +381,6 @@ mod assessment;
 
 #[cfg(test)]
 mod knowledge;
+
+#[cfg(test)]
+mod baton_tests;

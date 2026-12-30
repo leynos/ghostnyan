@@ -60,9 +60,9 @@ fn long_props_keep_both_ends_on_the_road(#[case] piece: &str) -> Result<()> {
 #[test]
 fn motorway_wheels_meet_the_expected_road_positions() -> Result<()> {
     let art = image::load_from_memory(assets::piece("p.motorway")?)?.into_rgba8();
-    let (street, _) = assemble("@district\ng.asphalt -8 -8 0 17 17\np.motorway 0 0 0")?;
+    let (street, _) = assemble("@district\ng.asphalt -8 -8 0 17 17\np.motorway@3x7 0 0 0")?;
     // These independent world-space contacts bracket the bus's two axles.
-    for (source, screen) in [((180, 245), (686, 405)), ((355, 185), (861, 345))] {
+    for (source, screen) in [((211, 332), (680, 450)), ((415, 224), (884, 342))] {
         let art_patch = imageops::crop_imm(&art, source.0, source.1, 32, 45).to_image();
         let street_patch = imageops::crop_imm(&street, screen.0, screen.1, 32, 45).to_image();
         let matching = art_patch

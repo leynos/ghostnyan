@@ -46,6 +46,9 @@ documentation set.
 - [Behaviour ExecPlan](execplans/behaviour.md) sequences the gameplay stack.
 - [Presentation and stage atlas](execplans/presentation.md).
 - [Full district controls and migration](users-guide.md#explore-the-full-districts).
+
+- [Check a prop against the isometric grid](production/qualification.md).
+- [Animate and film an order](production/motion.md).
 - [Play an operation](users-guide.md#play-a-tactical-operation).
 - [Author and check maps](developers-guide.md#playable-operations).
 - [Geometry and combat decision](adrs/adr-0001-operation-geometry.md).

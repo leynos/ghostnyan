@@ -33,12 +33,12 @@ class RiserArt(unittest.TestCase):
                 far = art.copy()
             with Image.open(root / "n.registered.png") as art:
                 near = art.copy()
-            self.assertEqual(far.size, (520, 496))
-            self.assertEqual(near.size, (520, 496))
-            self.assertGreater(near.getpixel((128, 390))[0], 200)
-            self.assertEqual(far.getpixel((128, 390))[3], 0)
-            self.assertGreater(far.getpixel((330, 390))[1], 200)
-            self.assertEqual(near.getpixel((330, 390))[3], 0)
+            self.assertEqual(far.size, (548, 552))
+            self.assertEqual(near.size, (548, 552))
+            self.assertGreater(near.getpixel((128, 446))[0], 200)
+            self.assertEqual(far.getpixel((128, 446))[3], 0)
+            self.assertGreater(far.getpixel((330, 446))[1], 200)
+            self.assertEqual(near.getpixel((330, 446))[3], 0)
 
     def test_build_exports_complete_material_and_ceremonial_set(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -62,7 +62,7 @@ class RiserArt(unittest.TestCase):
             for name in ("marble", "glass"):
                 for layer in ("a", "n"):
                     image = images[f"{layer}.{name}.png"]
-                    self.assertEqual(image.size, (520, 496))
+                    self.assertEqual(image.size, (548, 552))
                     self.assertIsNotNone(image.getbbox(), "split rail must retain art")
             self.assertEqual(images["t.cap.png"].size, (112, 79))
             self.assertEqual(images["t.ladder.png"].size, (70, 258))

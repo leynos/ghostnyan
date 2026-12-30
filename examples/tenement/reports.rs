@@ -184,3 +184,37 @@ fn audit_case(spec: AuditSpec, out: &mut impl Write) -> Result<()> {
     )?;
     Ok(())
 }
+
+/// Export a verified prefix, e.g. decision zero renders deployment.
+pub(super) fn inspect(args: &mut impl Iterator<Item = String>, out: &mut impl Write) -> Result<()> {
+    let id = args.next().ok_or("missing mission")?.parse()?;
+    let seed = args.next().ok_or("missing seed")?.parse()?;
+    let decision = args.next().ok_or("missing decision")?.parse()?;
+    let path = args.next().ok_or("missing output path")?;
+    let hold = args.next().map_or(Ok(0), |value| value.parse())?;
+    let budget = args.next().map_or(Ok(9), |value| value.parse())?;
+    let policy = args
+        .next()
+        .map_or(Ok(play::matches::SquadPolicy::Cover), |value| value.parse())?;
+    let decision_cap = args
+        .next()
+        .map_or(Ok(play::matches::DEFAULT_DECISION_CAP), |value| {
+            value.parse()
+        })?;
+    if args.next().is_some() {
+        return Err("extra review argument".into());
+    }
+    let (mut game, summary, selected) = play::matches::review(
+        (id, seed),
+        decision,
+        play::matches::AuditOptions {
+            hold,
+            defender_limit: budget,
+            policy,
+            decision_cap,
+        },
+    )?;
+    game.prepare_frame(0)?;
+    game.draw(0)?.save(path)?;
+    review(&summary, selected.as_ref(), out)
+}
