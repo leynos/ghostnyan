@@ -1,0 +1,60 @@
+//! Check generated legal histories before another defender choice can repair the relation.
+
+use proptest::prelude::*;
+
+use super::{Aim, Battle, District, Order, SWITCH, Weapon, assert_replayed_relation};
+use crate::play::battle::Utility;
+
+#[test]
+fn every_defender_phase_transition_publishes_and_replays_current_facts() -> super::Result<()> {
+    let mut battle = Battle::new(District::generate(2, 0)?)?;
+    battle.record();
+    battle.begin()?;
+    assert_replayed_relation(&battle)?;
+    for actor in 4..7 {
+        let intent = battle.coordinated(actor)?;
+        battle.resolve(actor, intent)?;
+        assert_replayed_relation(&battle)?;
+    }
+    Ok(())
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(16))]
+    #[test]
+    fn sensor_and_power_transitions_replay_after_generated_orders(
+        guard_slots in prop::collection::vec(0_usize..2, 1..7),
+    ) {
+        let mut battle = Battle::new(District::generate(2, 0).expect("map"))
+            .expect("deployment");
+        battle.record();
+        for slot in guard_slots {
+            battle.select(slot);
+            let prior_generated = battle.work.generated;
+            battle.utility(Utility::Guard).expect("legal reserve order");
+            prop_assert!(battle.work.generated > prior_generated);
+            assert_replayed_relation(&battle).expect("reserve command relation");
+        }
+
+        battle.select(3);
+        battle.aim = Aim::Sensor;
+        battle.output = Weapon::Surge;
+        let shield = battle.unit(5).expect("shield").pos;
+        let sensor_shot = matches!(battle.preview(shield), Order::Shoot { .. });
+        prop_assert!(sensor_shot, "shield sensor shot must be legal");
+        battle.act(shield).expect("legal sensor shot");
+        prop_assert_eq!(battle.unit(5).expect("shield").sensor, 0);
+        assert_replayed_relation(&battle).expect("sensor command relation");
+
+        battle.select(2);
+        prop_assert!(matches!(battle.preview(SWITCH), Order::Walk(_)));
+        battle.act(SWITCH).expect("legal power command");
+        prop_assert!(battle.offline);
+        assert_replayed_relation(&battle).expect("power command relation");
+        prop_assert!(!battle.tactics.facts.enabled.iter().any(|row| row.0 == 6));
+
+        battle.select(0);
+        battle.utility(Utility::Smoke).expect("legal smoke order");
+        assert_replayed_relation(&battle).expect("smoke command relation");
+    }
+}

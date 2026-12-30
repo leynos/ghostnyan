@@ -3,6 +3,21 @@ use rstest::rstest;
 
 use super::*;
 
+/// Check that match totals include offers generated outside planner calls.
+fn assert_consequence_generation(summary: &Summary, battle: &Battle) -> Result<()> {
+    let tape = battle.tape.as_ref().ok_or("missing tape")?;
+    let decision_generated = tape
+        .evaluations
+        .iter()
+        .map(|evaluation| evaluation.work.generated)
+        .sum::<usize>();
+    assert!(
+        summary.generated > decision_generated,
+        "generated offers include consequence refreshes outside evaluations"
+    );
+    Ok(())
+}
+
 #[test]
 fn isolated_runner_leaves_no_survivors_before_timeout() -> Result<()> {
     let mut battle = Battle::new(District::generate(2, 27)?)?;
@@ -257,14 +272,7 @@ fn named_policy_replays_with_measured_work(#[case] policy: SquadPolicy) -> Resul
         summary.match_routes > summary.routes,
         "count squad routing as well as defender planning"
     );
-    assert_eq!(
-        summary.generated,
-        tape.evaluations
-            .iter()
-            .map(|e| e.work.generated)
-            .sum::<usize>(),
-        "generated rows sum across evaluations"
-    );
+    assert_consequence_generation(&summary, &case.battle)?;
     assert_eq!(
         summary.peak_candidates,
         tape.evaluations

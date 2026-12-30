@@ -86,7 +86,7 @@ fn contested_fallback_is_scored_again() -> Result<()> {
     });
     b.edit(5, |u| u.pos = Pos(3, 0, 0));
     b.record();
-    b.begin();
+    b.begin()?;
     let actual = b.coordinated(4)?;
     let tape = b.tape.as_ref().ok_or("missing tape")?;
     let guard = tape
@@ -223,7 +223,7 @@ fn trial(
         if b.status != super::Status::Live {
             break;
         }
-        b.begin();
+        b.begin()?;
         for i in 4..7 {
             let before = Instant::now();
             let choice = b.coordinated(i)?;

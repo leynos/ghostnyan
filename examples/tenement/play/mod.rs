@@ -141,11 +141,11 @@ impl Game {
             }
             "p" => self.battle.output = self.battle.output.next(),
             k @ ("1" | "2" | "3" | "4") => self.battle.select(k.parse::<usize>()? - 1),
-            "g" => self.battle.utility(Utility::Guard),
-            "s" => self.battle.utility(Utility::Smoke),
-            "h" => self.battle.utility(Utility::Heal),
-            "l" => self.battle.utility(Utility::Reload),
-            "v" => self.battle.utility(Utility::Vent),
+            "g" => self.battle.utility(Utility::Guard)?,
+            "s" => self.battle.utility(Utility::Smoke)?,
+            "h" => self.battle.utility(Utility::Heal)?,
+            "l" => self.battle.utility(Utility::Reload)?,
+            "v" => self.battle.utility(Utility::Vent)?,
             _ => return Ok(false),
         }
         Ok(true)

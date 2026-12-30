@@ -181,7 +181,7 @@ mod tests {
         b.edit(5, |u| u.pos = Pos(-1, -2, 0));
         b.observe();
         assert_eq!(b.recipient(4), Some(5), "shield should lack a contact");
-        b.begin();
+        b.begin()?;
         b.resolve(4, super::super::Intent::Report(5))?;
         let delivered = b.contacts[5].ok_or("no report")?;
         assert_eq!(delivered.source, Source::Radio(4), "retain provenance");
@@ -207,7 +207,7 @@ mod tests {
         let mut battle = Battle::new(District::generate(18, 0)?)?;
         battle.edit(4, |unit| unit.pos = Pos(-2, 3, 0));
         battle.edit(5, |unit| unit.pos = Pos(-1, -2, 0));
-        battle.begin();
+        battle.begin()?;
         assert_eq!(
             battle.recipient(4),
             Some(5),
@@ -262,7 +262,7 @@ mod tests {
         battle.edit(0, |unit| unit.pos = Pos(0, 0, 0));
         battle.edit(4, |unit| unit.pos = Pos(2, 0, 0));
         battle.smoke = Some(Pos(1, 0, 0));
-        battle.begin();
+        battle.begin()?;
         assert_eq!(battle.contacts[4], None, "smoke initially blocks sight");
         for slot in 4..7 {
             battle.resolve(slot, super::super::Intent::Wait)?;
@@ -273,7 +273,7 @@ mod tests {
             Some(Source::Eyes),
             "the defender sees the exposed operative before another order"
         );
-        battle.utility(super::super::Utility::Smoke);
+        battle.utility(super::super::Utility::Smoke)?;
         assert_eq!(
             battle.goal(4),
             Some(Pos(0, 0, 0)),
@@ -296,7 +296,7 @@ mod tests {
         });
         battle.edit(4, |unit| unit.pos = Pos(2, 0, 0));
         battle.edit(5, |unit| unit.pos = Pos(0, 3, 0));
-        battle.begin();
+        battle.begin()?;
         assert_eq!(battle.contacts[5], None, "cover hides the shooter");
         battle.resolve(4, super::super::Intent::Shoot(0))?;
         assert_eq!(

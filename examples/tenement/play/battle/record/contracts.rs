@@ -28,7 +28,7 @@ fn selection_survives_phase_end(recorded: Result<Battle>) -> Result<()> {
 fn replay_preserves_weapon_and_reserve(recorded: Result<Battle>) -> Result<()> {
     let mut battle = recorded?;
     battle.select(3);
-    battle.utility(Utility::Guard);
+    battle.utility(Utility::Guard)?;
     battle.aim = Aim::Aimed;
     battle.output = Weapon::Surge;
     let target = battle.unit(5).ok_or("shield")?;

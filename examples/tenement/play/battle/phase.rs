@@ -42,13 +42,13 @@ impl Care {
 }
 impl Battle {
     /// Use a utility only when it can change the selected unit's state.
-    pub fn utility(&mut self, key: Utility) {
+    pub fn utility(&mut self, key: Utility) -> Result<()> {
         if self.status != Status::Live || self.defender.is_some() {
-            return;
+            return Ok(());
         }
         let i = self.selected;
         let Some(u) = self.unit(i) else {
-            return;
+            return Ok(());
         };
 
         let event = match key {
@@ -59,7 +59,12 @@ impl Battle {
             Utility::Guard => self.guard(i, u),
         };
         self.emit(event);
+        if matches!(event, Notice::Use(Utility::Smoke)) {
+            self.observe();
+        }
+        self.refresh_candidates()?;
         self.checkpoint(Command::Use(i, key));
+        Ok(())
     }
 
     /// Use a self-care kit only when it can change the operative.
@@ -165,6 +170,7 @@ impl Battle {
         if i == 6 {
             self.finish();
         }
+        self.refresh_candidates()?;
         self.checkpoint(Command::Defender(i, intent));
         Ok(())
     }
@@ -195,18 +201,20 @@ impl Battle {
         self.edit(i, |enemy| enemy.pos = step);
         self.interrupt(i, step)
     }
-    pub(super) fn begin(&mut self) {
+    pub(super) fn begin(&mut self) -> Result<()> {
         self.defender = Some(4);
         self.prepare();
         self.seen.clear();
         self.observe();
+        self.refresh_candidates()?;
         self.emit(Notice::Quiet);
         self.checkpoint(Command::End(self.selected));
+        Ok(())
     }
     /// Resolve one choice at a time so a recording can supply each order.
     pub fn end(&mut self) -> Result<()> {
         if self.status == Status::Live && self.defender.is_none() {
-            self.begin();
+            self.begin()?;
             for i in 4..7 {
                 let intent = self.coordinated(i)?;
                 self.resolve(i, intent)?;

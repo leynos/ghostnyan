@@ -61,7 +61,7 @@ fn report(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
     let mut battle = Battle::new(District::generate(18, 0).expect("district")).expect("deployment");
     battle.edit(4, |u| u.pos = Pos(-2, 3, 0));
     battle.edit(5, |u| u.pos = Pos(-1, -2, 0));
-    battle.begin();
+    battle.begin().expect("start reported phase");
     assert_eq!(battle.recipient(4), Some(5), "the shield must be reachable");
     battle.resolve(4, Intent::Report(5)).expect("radio order");
     let delivered = battle.contacts[5].expect("delivered report");
@@ -86,7 +86,7 @@ fn disconnect(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
             .expect("unoccupied switch approach");
         battle.edit(2, |unit| unit.pos = neighbour);
         battle.select(2);
-        battle.utility(Utility::Smoke);
+        battle.utility(Utility::Smoke).expect("deploy smoke");
         battle
             .act(SWITCH)
             .expect("power cut command")
@@ -107,7 +107,7 @@ fn expiry(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
         );
         battle.turn += 3;
         battle.observe();
-        battle.begin();
+        battle.begin().expect("start next phase");
         battle
             .resolve(4, Intent::Report(5))
             .expect("failed radio order");

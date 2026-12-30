@@ -63,7 +63,7 @@ proptest::proptest! {
     ) {
         let mut battle = Battle::new(District::generate(2, 0).expect("valid mission"))
             .expect("battle");
-        battle.begin();
+        battle.begin().expect("start defender phase");
         for (slot, kind) in attempts {
             let expected = battle.defender;
             let intent = match kind {

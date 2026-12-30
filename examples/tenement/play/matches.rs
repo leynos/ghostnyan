@@ -148,7 +148,7 @@ fn squad_with(b: &mut Battle, policy: SquadPolicy, cap: usize) -> Result<bool> {
         return Ok(false);
     }
     if b.status == Status::Live && policy == SquadPolicy::Cover {
-        return Ok(guard_remaining(b, cap));
+        return guard_remaining(b, cap);
     }
     Ok(true)
 }
@@ -165,21 +165,21 @@ fn runner_goal(b: &Battle) -> Option<(usize, Pos)> {
 }
 
 /// Spend spare points on the same defensive policy as interactive play.
-fn guard_remaining(b: &mut Battle, cap: usize) -> bool {
+fn guard_remaining(b: &mut Battle, cap: usize) -> Result<bool> {
     for i in 0..4 {
         let prior = b.selected;
         b.select(i);
         if can_guard(b, i) {
             if !has_room(b, cap, 1) {
                 b.select(prior);
-                return false;
+                return Ok(false);
             }
-            b.utility(Utility::Guard);
+            b.utility(Utility::Guard)?;
         } else {
             b.select(prior);
         }
     }
-    true
+    Ok(true)
 }
 
 /// Only the selected living operative can allocate a guard reserve.

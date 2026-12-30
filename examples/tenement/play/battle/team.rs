@@ -195,7 +195,7 @@ mod tests {
             unit.gun = 0;
         });
         battle.budget = 1;
-        battle.begin();
+        battle.begin()?;
         let shield_bid = battle.choose(5)?;
         assert_ne!(
             shield_bid,

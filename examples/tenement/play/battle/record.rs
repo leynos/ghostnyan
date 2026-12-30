@@ -162,11 +162,11 @@ impl Battle {
             }
             Command::Use(i, key) => {
                 self.select(i);
-                self.utility(key);
+                self.utility(key)?;
             }
             Command::End(actor) => {
                 self.select(actor);
-                self.begin();
+                self.begin()?;
             }
             Command::Defender(i, intent) => self.resolve(i, intent)?,
         }
@@ -229,6 +229,7 @@ impl Tape {
             self.check_terminal(reason, &battle)?;
             if let Some(recording) = &mut battle.tape {
                 recording.terminal = Some(reason);
+                recording.cap_blocked = self.cap_blocked;
             }
         }
         Ok(battle)
@@ -326,14 +327,26 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn short_handover_can_stop_before_reaching_the_cap() -> Result<()> {
-        let mut tape = capped_recording(3)?;
-        tape.finish_capped(CapBlock::Handover)?;
+    #[rstest]
+    #[case::single_order(0, CapBlock::Order)]
+    #[case::short_handover(3, CapBlock::Handover)]
+    fn capped_replay_retains_its_blocked_operation(
+        #[case] cap: usize,
+        #[case] blocked: CapBlock,
+    ) -> Result<()> {
+        let mut tape = capped_recording(cap)?;
+        tape.finish_capped(blocked)?;
+        let first = tape.replay()?;
+        let replayed = first.tape.as_ref().ok_or("missing replayed tape")?;
         assert_eq!(
-            tape.replay()?.status,
+            replayed.cap_blocked,
+            Some(blocked),
+            "the replayed tape must retain its blocked atomic operation"
+        );
+        assert_eq!(
+            replayed.replay()?.status,
             super::Status::Live,
-            "the four-command handover cannot fit under a three-command cap"
+            "a second replay must preserve the valid capped stop"
         );
         Ok(())
     }

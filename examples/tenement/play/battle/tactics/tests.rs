@@ -42,6 +42,20 @@ fn assert_fresh_relation(battle: &Battle) -> Result<()> {
     Ok(())
 }
 
+fn assert_replayed_relation(battle: &Battle) -> Result<()> {
+    assert_fresh_relation(battle)?;
+    let tape = battle.tape.as_ref().ok_or("missing command history")?;
+    let replay = tape.replay()?;
+    assert_fresh_relation(&replay)?;
+    assert_eq!(
+        battle.tactics.active, replay.tactics.active,
+        "the recorded command must reconstruct the same complete relation"
+    );
+    Ok(())
+}
+
+mod commands;
+
 #[test]
 fn committed_sensor_loss_and_power_cut_refresh_all_facts() -> Result<()> {
     let mut battle = Battle::new(District::generate(2, 0)?)?;
@@ -306,25 +320,6 @@ proptest! {
     }
 
     #[test]
-    fn generated_sensor_and_power_histories_rebuild_current_relation(
-        levels in prop::collection::vec(1_u8..25, 4..16),
-    ) {
-        let mut battle = Battle::new(District::generate(18, 0).expect("map"))
-            .expect("deployment");
-        battle.choose(5).expect("initial shield relation");
-        battle.choose(6).expect("initial loader relation");
-        for (index, level) in levels.into_iter().enumerate() {
-            let mode = index % 4;
-            battle.offline = mode == 1 || mode == 2;
-            battle.edit(5, |unit| unit.sensor = if mode >= 2 { 0 } else { i32::from(level) });
-            battle.refresh_candidates().expect("publish equipment and power inputs");
-            assert_fresh_relation(&battle).expect("fresh relation after every transition");
-            prop_assert_eq!(battle.tactics.facts.enabled.contains(&(5, 3)), mode < 2 && !battle.offline);
-            prop_assert_eq!(battle.tactics.facts.enabled.iter().any(|row| row.0 == 6), !battle.offline);
-        }
-    }
-
-    #[test]
     fn legal_command_histories_match_fresh_relations(
             seed in 0_u32..4,
             choices in prop::collection::vec((0_usize..4, any::<u8>()), 2..8),
@@ -348,6 +343,9 @@ proptest! {
                 }
                 let tape = battle.tape.as_ref().expect("recorded history");
                 let mut replay = tape.replay().expect("every committed state must replay");
+                assert_fresh_relation(&battle).expect("immediate relation after command");
+                assert_fresh_relation(&replay).expect("replayed relation before another choice");
+                prop_assert_eq!(&battle.tactics.active, &replay.tactics.active);
                 prop_assert_eq!(replay.status, battle.status);
                 prop_assert_eq!(replay.turn, battle.turn);
                 for actor in 0..7 {

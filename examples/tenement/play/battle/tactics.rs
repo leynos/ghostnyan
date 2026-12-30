@@ -119,18 +119,22 @@ const fn movement_score(hp: i32, delta: i32, follows_route: bool) -> i32 {
 }
 
 impl Battle {
-    /// Publish changed equipment and power facts before the next actor chooses.
+    /// Publish the complete current relation after a world transition.
     pub(super) fn refresh_candidates(&mut self) -> Result<()> {
         let mut enabled = BTreeSet::new();
         let mut offers = BTreeSet::new();
+        let mut generated = 0;
         for actor in (4..7).filter(|&i| self.online(i)) {
             let unit = self.unit(actor).ok_or("missing defender")?;
             enabled.extend(self.capabilities(actor, unit));
-            offers.extend(self.opportunities(actor, unit)?.0);
+            let (rows, ..) = self.opportunities(actor, unit)?;
+            generated += rows.len();
+            offers.extend(rows);
         }
         let changed = self.tactics.input_changes(&enabled, &offers);
         self.tactics.update(enabled, offers)?;
         self.work.input_changes += changed;
+        self.work.generated += generated;
         Ok(())
     }
 

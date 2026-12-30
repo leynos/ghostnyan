@@ -206,10 +206,12 @@ impl Battle {
                     self.edit(i, |u| u.pos = step);
                     self.remember();
                     self.observe();
+                    self.refresh_candidates()?;
                 }
                 self.edit(i, |u| u.ap -= route.ap);
                 self.emit(Notice::Moved(route.ap));
-                self.arrive(p)?;
+                self.arrive(p);
+                self.refresh_candidates()?;
                 self.checkpoint(command);
                 return Ok(Some(route));
             }
@@ -242,6 +244,7 @@ impl Battle {
                 self.refresh_candidates()?;
             }
         }
+        self.refresh_candidates()?;
         self.checkpoint(command);
         Ok(None)
     }
@@ -251,7 +254,7 @@ impl Battle {
             self.selected = i;
         }
     }
-    fn arrive(&mut self, p: Pos) -> Result<()> {
+    fn arrive(&mut self, p: Pos) {
         let i = self.selected;
         if self.rescues.remove(&p) {
             self.emit(Notice::Rescue);
@@ -264,13 +267,11 @@ impl Battle {
             self.offline = true;
             self.emit(Notice::Offline);
             self.observe();
-            self.refresh_candidates()?;
         }
         if self.is_extracted() {
             self.status = Status::Won;
             self.emit(Notice::Win);
         }
-        Ok(())
     }
 
     /// A carried package and all rescued residents must reach the exit.
