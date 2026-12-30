@@ -137,7 +137,7 @@ fn squad_with(b: &mut Battle, policy: SquadPolicy, cap: usize) -> Result<bool> {
     {
         return Ok(false);
     }
-    if policy == SquadPolicy::Cover {
+    if b.status == Status::Live && policy == SquadPolicy::Cover {
         return Ok(guard_remaining(b, cap));
     }
     Ok(true)

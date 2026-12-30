@@ -4,14 +4,37 @@ use rstest::rstest;
 use super::*;
 
 #[test]
-fn early_loss_is_classified_as_defeat() -> Result<()> {
-    let mut battle = Battle::new(District::generate(2, 0)?)?;
-    battle.status = Status::Lost;
-    battle.turn = 3;
+fn isolated_runner_leaves_no_survivors_before_timeout() -> Result<()> {
+    let mut battle = Battle::new(District::generate(2, 27)?)?;
+    battle.record();
+    let cache = battle.map.cache;
+    for _ in 0..9 {
+        advance(&mut battle, 3, cache, usize::MAX)?;
+        battle.end()?;
+    }
     assert_eq!(
-        terminal(&battle),
-        Terminal::Defeat,
-        "loss before round ten is defeat"
+        battle.status,
+        Status::Lost,
+        "squad must fall in the ninth response"
+    );
+    assert_eq!(battle.turn, 10, "loss must precede the round limit");
+    let reason = terminal(&battle);
+    finish(&mut battle, reason)?;
+    let tape = battle.tape.as_ref().ok_or("missing defeat recording")?;
+    assert_eq!(
+        tape.terminal(),
+        Some(Terminal::Defeat),
+        "record early defeat"
+    );
+    let replay = tape.replay()?;
+    assert_eq!(
+        replay.status,
+        Status::Lost,
+        "playback must reproduce defeat"
+    );
+    assert!(
+        !replay.living().any(|(slot, _)| slot < 4),
+        "no surviving squad member"
     );
     Ok(())
 }
@@ -105,6 +128,7 @@ fn command_cap_prevents_partial_phase(#[case] cap: usize, #[case] accepted: usiz
 }
 
 #[rstest]
+#[case((2, 0), 0, 10, Terminal::Extraction)]
 #[case((2, 0), 0, DEFAULT_DECISION_CAP, Terminal::Extraction)]
 #[case((1, 0), 6, DEFAULT_DECISION_CAP, Terminal::RoundCap)]
 #[case((2, 0), 0, 0, Terminal::DecisionCap)]
