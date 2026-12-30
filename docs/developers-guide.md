@@ -573,6 +573,15 @@ short radio takes using one voice and a calm delivery. Keeping the selected
 source takes makes it possible to rebuild the film without repeating stochastic
 generation or retaining service URLs.
 
+Before checking in a voice MP3, follow the
+[voice export procedure](../.agents/skills/fish-audio-game-voice/references/export.md).
+The game embeds six takes, including the film's last reply. A provider
+download can carry multiple ID3 headers with job identifiers. Keep the
+downloaded copy in scratch. Check that the exported stream has the same timing
+and decoded samples. Run `uv run --script tools/preview/test_dispatch.py` to
+check that the campaign and film speech files start with an MPEG audio frame
+and that the radio cues still play in the mix.
+
 ## Playable operations
 
 Start with [ADR 0001](adrs/adr-0001-operation-geometry.md) and the
@@ -777,7 +786,7 @@ compilation and rendering. For performance comparisons build once with
 host. For a paired comparison, run the following from the checkout.
 
 ```sh
-cargo test --release --locked --example tenement paired_latency -- --ignored --nocapture
+cargo test --release --locked --lib paired_latency -- --ignored --nocapture
 ```
 
 The test compares incremental updates and a test-only full scan of enabled
@@ -876,6 +885,11 @@ developer inspection. It exposes replayed commands, preceding contact facts,
 effects and defender positions. The battle owns those facts; callers format the
 trace, choose a camera and write output outside the domain. Do not persist this
 borrowed view as a recording format.
+
+The preview gate runs `tools/preview/test_dispatch.py` after building the
+release example. It checks film selection, camera output and the exported voice
+tracks using the script's pinned dependencies. Run the whole target from a
+clean checkout so the camera tests have their executable.
 
 Run `make test-preview` to check the atlas, trial scorebook, trial atlas,
 explanatory film and both gameplay reel compositors. The target builds the
