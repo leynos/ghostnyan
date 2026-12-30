@@ -1,7 +1,5 @@
 //! Seeded campaign layouts. Render stamps and navigation share one placement pass.
 
-use std::fmt::Write;
-
 use super::board::{Board, Cells, Pos};
 use crate::Result;
 
@@ -19,7 +17,7 @@ pub(super) struct District {
     pub board: Board,
     pub cache: Pos,
     pub extra: i32,
-    stamps: Vec<(&'static str, Pos, i32, i32)>,
+    pub(super) stamps: Vec<(&'static str, Pos, i32, i32)>,
 }
 
 impl District {
@@ -57,28 +55,6 @@ impl District {
         plan.script()?;
         plan.validate()?;
         Ok(plan)
-    }
-
-    /// Emit a camera-relative district for the existing painter.
-    pub fn map(&self, pan: i32) -> Result<String> {
-        let mut text = String::from("@district\n");
-        for (name, Pos(x, y, z), w, h) in &self.stamps {
-            writeln!(text, "{name} {} {y} {z} {w} {h}", x - pan)?;
-        }
-        Ok(text)
-    }
-
-    /// Export a `VoxelForge` `place_many` array with the vertical axis mapped to Y.
-    pub fn voxels(&self) -> String {
-        let blocks = self
-            .board
-            .floor
-            .iter()
-            .map(|p| (p, "#377f82"))
-            .chain(self.board.cover.iter().map(|p| (p, "#e34529")))
-            .map(|(p, c)| format!("[{},{},{},\"{c}\"]", p.0, p.2 * 4, p.1))
-            .collect::<Vec<_>>();
-        format!("[{}]", blocks.join(","))
     }
 
     fn stamp(&mut self, key: &'static str, p: Pos) { self.stamps.push((key, p, 1, 1)); }

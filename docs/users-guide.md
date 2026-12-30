@@ -1,7 +1,8 @@
 # User Guide
 
-This guide explains how to use the generated project after rendering it from
-the template.
+The first playable example adds a tactical operation and an animated gallery.
+Existing library callers can keep using the same API. The example has no
+previous save files or configuration to convert.
 
 ## Play a tactical operation
 

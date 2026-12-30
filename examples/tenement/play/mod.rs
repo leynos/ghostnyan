@@ -6,6 +6,7 @@ mod board;
 mod combat;
 mod district;
 mod hud;
+mod projection;
 mod travel;
 
 use battle::{Aim, Battle, Order};
@@ -38,7 +39,7 @@ impl Game {
     /// Load one mission, e.g. game 1 0 starts the compact tenement.
     pub fn start(id: usize, seed: u32, sound: bool) -> Result<Self> {
         let map = District::generate(id, seed)?;
-        let scene = Scene::parse(&map.map(0)?)?;
+        let scene = Scene::parse(&projection::map(&map, 0)?)?;
         let battle = Battle::new(map)?;
         let mut audio = sound.then(audio::Audio::open);
         if let Some(device) = &mut audio {
@@ -62,7 +63,7 @@ impl Game {
         let next = pan.clamp(0, self.battle.map.extra);
         if next != self.pan {
             self.pan = next;
-            self.scene = Scene::parse(&self.battle.map.map(next)?)?;
+            self.scene = Scene::parse(&projection::map(&self.battle.map, next)?)?;
         }
         self.hover = None;
         self.confirm = None;
@@ -71,7 +72,7 @@ impl Game {
 
     fn restart(&mut self, id: usize, seed: u32) -> Result<()> {
         let map = District::generate(id, seed)?;
-        self.scene = Scene::parse(&map.map(0)?)?;
+        self.scene = Scene::parse(&projection::map(&map, 0)?)?;
         self.pan = 0;
         self.hover = None;
         self.battle = Battle::new(map)?;
@@ -212,8 +213,8 @@ impl Game {
         self.sound()
     }
 
-    /// Draw the board before the overlay so map depth still clips the actors.
-    pub fn draw(&mut self, tick: usize) -> Result<image::RgbaImage> {
+    /// Prepare a frame. Repeating tick 12 preserves its travel sample.
+    pub fn prepare_frame(&mut self, tick: usize) -> Result<()> {
         if self.last_tick != Some(tick) {
             self.moving = self.travel.next();
             self.last_tick = Some(tick);
@@ -238,6 +239,11 @@ impl Game {
         {
             motion.shift(skin, offset);
         }
+        Ok(())
+    }
+
+    /// Composite the prepared frame, e.g. `draw(12)` after `prepare_frame(12)`.
+    pub fn draw(&self, tick: usize) -> Result<image::RgbaImage> {
         self.hud.draw(self, &self.scene.draw(tick))
     }
 }
@@ -248,7 +254,7 @@ pub(super) fn export(id: usize, seed: u32) -> Result<()> {
     writeln!(
         std::io::stdout().lock(),
         "{}",
-        District::generate(id, seed)?.voxels()
+        projection::voxels(&District::generate(id, seed)?)
     )?;
     Ok(())
 }

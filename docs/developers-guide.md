@@ -274,8 +274,22 @@ The example owns its map parser, embedded PNG catalogue and compositor. Keep
 presentation dependencies in development dependencies. The `image` crate
 decodes and composites stamps. The `pixels` framebuffer presents the same RGBA
 output exported by the command line. The `winit` event loop owns window and
-surface lifetime. The example has no dependency on game state. The map format
-is local to this example.
+surface lifetime. The gallery animates authored routes without battle state.
+Tactical play reads a Bevy-backed battle. Its controller calls `prepare_frame`
+once per redraw to synchronize the cast, consuming at most one travel sample
+per tick. The immutable `draw` method composites the prepared scene and HUD.
+The map format is local to this example.
+
+Only the game controller and its tests use `play::projection`. It borrows
+district data to encode camera-relative scene text or a VoxelForge block list.
+Navigation and combat operate on board cells without parsing either format.
+
+After `cargo build --locked --example tenement`, run
+`tools/preview/check_cli.sh target/debug/examples/tenement "$scratch"` with an
+existing scratch directory. The check needs Bash, GNU coreutils and
+ImageMagick. It verifies a seeded voxel export, the tactical image, a complete
+frame stream, the gallery sheet, standard input and diagnostics. It runs the
+built executable directly without a window or network access.
 
 Run `cargo test --example tenement` to check the layouts and animation strips.
 See the [production notes](pixellab-field-notes.md) for packing and the

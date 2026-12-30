@@ -70,7 +70,7 @@ proptest! {
             prop_assert_eq!(board.route(p,q,&Cells::new()).map(|r|r.ap),Some(20));
         }
         let other=District::generate(id,seed).expect("same seed");
-        prop_assert_eq!(map.map(0).ok(),other.map(0).ok());
+        prop_assert_eq!(super::projection::map(&map,0).expect("first scene"),super::projection::map(&other,0).expect("repeated scene"));
     }
 }
 
@@ -254,6 +254,11 @@ fn recover_with_controls(#[from(rstest_bdd_harness_context)] scenario: &BevyScen
             game.battle.unit(2).is_some_and(|u| u.cargo),
             "package was collected"
         );
+        assert_eq!(
+            game.battle.status,
+            Status::Live,
+            "collection alone cannot win"
+        );
         game.key(&Key::Named(NamedKey::Space))
             .expect("advance enemy phase");
         point_and_preview(&mut game, EXIT);
@@ -266,6 +271,11 @@ fn recover_with_controls(#[from(rstest_bdd_harness_context)] scenario: &BevyScen
 fn escaped_with_controls(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
     scenario.with_world(|world| {
         let game = world.non_send::<super::Game>();
+        assert_eq!(
+            game.battle.unit(2).map(|u| u.pos),
+            Some(EXIT),
+            "the carrier must reach the exit"
+        );
         assert_eq!(
             game.battle.status,
             Status::Won,
@@ -348,3 +358,5 @@ fn panel_cannot_order_hidden_move() -> TestResult<()> {
 }
 
 mod patterns;
+
+mod repaint;

@@ -53,7 +53,10 @@ impl Presentation {
     fn draw(&mut self, tick: usize, paused: bool) -> Result<image::RgbaImage> {
         match self {
             Self::Single(scene) => Ok(scene.draw(tick)),
-            Self::Game(g) => g.draw(tick),
+            Self::Game(g) => {
+                g.prepare_frame(tick)?;
+                g.draw(tick)
+            }
             Self::Demo(tour) => tour.draw(tick, paused),
         }
     }
