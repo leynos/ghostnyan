@@ -7,6 +7,7 @@ use std::process::{ExitCode, Termination};
 mod catalogue;
 #[path = "../examples/tenement/commands.rs"]
 mod commands;
+mod diagnostics;
 #[path = "../examples/tenement/district/mod.rs"]
 mod district;
 #[path = "../examples/tenement/play/mod.rs"]
@@ -29,7 +30,10 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 ///
 /// For example, `cargo run --example tenement -- replay-check` returns success
 /// after a verified extraction and never creates a campaign save.
-pub fn viewer() -> ExitCode { commands::run().report() }
+pub fn viewer() -> ExitCode {
+    diagnostics::init();
+    commands::run().report()
+}
 
 /// Start the local player profile and open the campaign.
 ///
@@ -38,6 +42,8 @@ pub fn viewer() -> ExitCode { commands::run().report() }
 pub fn launch() -> ExitCode {
     use cap_std::{ambient_authority, fs::Dir, fs_utf8};
     use play::campaign::Campaign;
+
+    diagnostics::init();
 
     let [data, config] = [dirs::data_local_dir(), dirs::config_dir()].map(|base| {
         let parent = base.ok_or(std::io::ErrorKind::NotFound)?;

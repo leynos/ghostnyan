@@ -13,6 +13,8 @@ use super::{
 };
 use crate::Result as TestResult;
 
+mod audio;
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(48))]
     #[test]

@@ -7,6 +7,8 @@ mod print;
 #[cfg(test)]
 mod tests;
 
+use std::cell::OnceCell;
+
 use image::{
     RgbaImage,
     imageops::{self, FilterType},
@@ -14,7 +16,11 @@ use image::{
 use winit::keyboard::{Key, NamedKey};
 
 use self::{menu::Action, print::Press};
-use super::{Game, audio::Audio, battle::Status};
+use super::{
+    Game,
+    audio::{Audio, Output},
+    battle::Status,
+};
 use crate::{
     Result,
     profile::{Options, Profile, STAGES},
@@ -59,7 +65,7 @@ pub(crate) struct Campaign {
     focus: usize,
     last: Option<usize>,
     age: usize,
-    sound: bool,
+    sound: Option<OnceCell<Output>>,
 }
 
 /// Use the opening camera without pins or actors for the briefing plate.
@@ -90,7 +96,7 @@ impl Campaign {
             focus: 0,
             last: None,
             age: 0,
-            sound,
+            sound: sound.then(OnceCell::new),
         })
     }
 
@@ -104,7 +110,7 @@ impl Campaign {
     /// Switching panels must leave the board, current turn and camera untouched.
     fn panel(&mut self, panel: Field, focus: usize) {
         if let Screen::Sortie(game, field) = &mut self.screen {
-            if let Some(device) = &game.audio {
+            if let Some(device) = &mut game.audio {
                 device.paused(!matches!(
                     panel,
                     Field::Live | Field::Finishing | Field::Report
@@ -139,7 +145,13 @@ impl Campaign {
         Ok(())
     }
 
-    fn deploy(&mut self) -> Result<()> { self.deploy_with(self.sound.then(Audio::open)) }
+    fn deploy(&mut self) -> Result<()> {
+        let audio = self
+            .sound
+            .as_ref()
+            .map(|slot| Audio::new(slot.get_or_init(Output::open).clone()));
+        self.deploy_with(audio)
+    }
 
     /// Supply the output at the campaign boundary, including a test probe.
     fn deploy_with(&mut self, audio: Option<Audio>) -> Result<()> {
@@ -170,9 +182,6 @@ impl Campaign {
         let _save = self.profile.configure(options);
         if let Screen::Sortie(game, Field::Options) = &mut self.screen {
             game.apply(options)?;
-            if let Some(device) = &game.audio {
-                device.paused(true);
-            }
         }
         Ok(())
     }

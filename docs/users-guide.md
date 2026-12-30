@@ -44,6 +44,10 @@ command in a checkout, or replace `cargo run` with the Linux executable.
 env -u WAYLAND_DISPLAY -u WAYLAND_SOCKET cargo run
 ```
 
+That command only changes the display. The original preview can still wait for
+a sound device on **Deploy**. The updated player opens sound in the background
+and can use the PulseAudio server provided by WSLg.
+
 ### Get the registry out
 
 1. Press **1** to select Onyx. Click the centre of a **SAVE** diamond on
@@ -81,7 +85,9 @@ Further orders are ignored until playback ends.
 
 Press **Escape** to pause. Choose **Resume**, **Controls** or **Options**
 without spending AP. **Restart Mission** (also **R** in battle) and **Return to
-Title** ask for confirmation. Cancelling keeps the current battle.
+Title** ask for confirmation. Cancelling keeps the current battle. Playing
+radio lines and effects resume at their interrupted positions when the pause
+menu closes.
 
 ### Turn and aim
 
@@ -123,6 +129,15 @@ immediately and are saved for the next launch.
 restores all sound for this battle only. Turning off strobe effects keeps
 movement animations available. Older settings files keep all four previous
 choices and begin with music enabled.
+
+The map is playable as soon as it appears. The bottom ribbon shows `M ...`
+while the game connects to the sound device, **M ON** when connected and **M
+OFF** when muted or unavailable. Subtitles still follow the action. If sound
+starts late, the score can join in without replaying old footsteps or dialogue.
+If the device fails to open or stops polling for about one second, the ribbon
+changes to **M OFF**. A deliberate menu pause also shows **M OFF** until play
+resumes. Check the desktop output and restart the game to try again. Sound
+preferences remain saved.
 
 ### Continue and replay
 

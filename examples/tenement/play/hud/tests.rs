@@ -6,6 +6,19 @@ use crate::play::{
     Pos,
     battle::{Action, Aim, Event, Exchange, Weapon},
 };
+
+#[rstest::rstest]
+#[case::no_session(None, "OFF")]
+#[case::opening(Some(crate::play::audio::Status::Starting), "...")]
+#[case::connected(Some(crate::play::audio::Status::On), "ON")]
+#[case::failed_or_muted(Some(crate::play::audio::Status::Off), "OFF")]
+fn ribbon_sound_label(#[case] status: Option<crate::play::audio::Status>, #[case] expected: &str) {
+    assert_eq!(
+        super::sound_label(status.as_ref()),
+        expected,
+        "ribbon sound status"
+    );
+}
 #[test]
 fn reverse_mid_slide() {
     let mut fx = Feedback::default();

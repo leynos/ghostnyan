@@ -16,6 +16,7 @@ use num_traits::ToPrimitive;
 
 use super::{
     Game,
+    audio::{Audio, Status as SoundStatus},
     battle::{Aim, NAMES, Order, Status},
     district::EXIT,
     motion::Frame,
@@ -283,11 +284,8 @@ impl Hud {
     }
     fn ribbon(&self, im: &mut RgbaImage, g: &Game) {
         bar(im, (181, 926), (1259, 54), [31, 39, 51, 255]);
-        let sound = if g.audio.as_ref().is_some_and(|a| !a.muted) {
-            "ON"
-        } else {
-            "OFF"
-        };
+        let status = g.audio.as_ref().map(Audio::status);
+        let sound = sound_label(status.as_ref());
         if let Some(line) = g.subtitle() {
             self.fonts.subtitle(im, line);
             return;
@@ -365,6 +363,15 @@ fn show_workshop_result(game: &Game) -> bool {
         return false;
     }
     game.battle.status != Status::Live
+}
+
+/// Label the device state in the command ribbon.
+const fn sound_label(status: Option<&SoundStatus>) -> &'static str {
+    match status {
+        Some(SoundStatus::Starting) => "...",
+        Some(SoundStatus::On) => "ON",
+        Some(SoundStatus::Off) | None => "OFF",
+    }
 }
 
 #[cfg(test)]
