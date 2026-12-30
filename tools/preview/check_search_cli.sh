@@ -47,7 +47,9 @@ timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/decision.png"
 [[ $(identify -format '%wx%h' "$out/decision.png") == 1440x980 ]]
 timeout --kill-after=5s 2m "$binary" self-play 2 0 > "$out/self-play.txt"
 grep -Eq '^mission=2 seed=0 status=Won round=[0-9]+ replay=verified work=Work ' "$out/self-play.txt"
-timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/delayed.png" 6 0
+timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/delayed.png" 6 9
+timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/zero.png" 0 0 > "$out/zero.txt"
+grep -Eq '^match expanded=0 omitted=[1-9][0-9]* regret=[1-9][0-9]*$' "$out/zero.txt"
 [[ $(identify -format '%wx%h' "$out/delayed.png") == 1440x980 ]]
 if cmp -s "$out/decision.png" "$out/delayed.png"; then
     echo 'Delayed decision unexpectedly matched the immediate view' >&2

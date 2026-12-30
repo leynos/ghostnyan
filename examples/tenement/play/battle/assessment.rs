@@ -33,7 +33,9 @@ fn remember_crossing(#[case] stop: bool) -> Result<()> {
 }
 
 #[rstest]
-fn shield_takes_detour() -> Result<()> {
+#[case::detour(false, Pos(0, 1, 0))]
+#[case::upstairs(true, Pos(0, 1, 1))]
+fn shield_takes_detour(#[case] upstairs: bool, #[case] expected: Pos) -> Result<()> {
     let mut b = Battle::new(District::generate(18, 0)?)?;
     b.map.board.floor = [
         Pos(0, 0, 0),
@@ -45,17 +47,25 @@ fn shield_takes_detour() -> Result<()> {
     .into();
     b.map.board.cover.clear();
     b.map.board.links.clear();
+    let guard = if upstairs {
+        let guard = Pos(0, 0, 1);
+        b.map.board.floor = [Pos(0, 0, 0), expected, guard].into();
+        b.map.board.link(Pos(0, 0, 0), expected)?;
+        guard
+    } else {
+        Pos(2, 0, 0)
+    };
     for i in [0, 1, 2, 3, 6] {
         b.edit(i, |u| u.hp = 0);
     }
     b.edit(4, |u| {
-        u.pos = Pos(2, 0, 0);
+        u.pos = guard;
         u.hp = 15;
     });
     b.edit(5, |u| u.pos = Pos(0, 0, 0));
     assert_eq!(
         b.choose(5)?,
-        Intent::Step(Pos(0, 1, 0)),
+        Intent::Step(expected),
         "support must follow the open corridor"
     );
     Ok(())

@@ -292,9 +292,14 @@ fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Wri
             if args.next().is_some() {
                 return Err("extra review argument".into());
             }
-            let mut game = play::matches::review((id, seed), decision, hold, budget)?;
+            let (mut game, summary) = play::matches::review((id, seed), decision, hold, budget)?;
             game.prepare_frame(0)?;
             game.draw(0)?.save(path)?;
+            writeln!(
+                out,
+                "match expanded={} omitted={} regret={}",
+                summary.expanded, summary.omitted, summary.regret
+            )?;
             Ok(())
         }
         Some("replay-check") => play::verify_demo(),

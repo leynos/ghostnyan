@@ -579,7 +579,9 @@ Decision zero shows deployment. The viewer rejects a decision beyond the end of
 the recording. Both commands work without a display. To inspect a particular
 audit row, append its hold and budget after the image path. For example,
 `review 2 0 8 delayed.png 6 0` shows the eighth decision with a six-round hold
-and zero movement search budget. The defaults are zero and nine.
+and zero movement search budget. The defaults are zero and nine. The viewer
+prints expansion, omission and regret totals for the whole match, even when the
+changed decision is outside the camera view.
 
 The audit prints comma-separated rows for 29 locations and seeds zero to two.
 Each case runs once immediately and once after holding for six rounds. Try a

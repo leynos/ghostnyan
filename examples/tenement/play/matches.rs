@@ -174,7 +174,7 @@ pub(crate) fn review(
     decision: usize,
     hold: i32,
     budget: usize,
-) -> Result<super::Game> {
+) -> Result<(super::Game, Summary)> {
     if !matches!(hold, 0 | 6) {
         return Err("hold must be 0 or 6".into());
     }
@@ -186,7 +186,7 @@ pub(crate) fn review(
     if let Some(u) = game.battle.unit(game.battle.selected) {
         game.camera(u.pos.0)?;
     }
-    Ok(game)
+    Ok((game, Summary::from_battle(&case.battle)?))
 }
 
 #[cfg(test)]
