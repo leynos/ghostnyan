@@ -220,7 +220,7 @@ impl Battle {
     pub(super) fn begin(&mut self) {
         self.prepare();
         self.emit(Notice::Quiet);
-        self.checkpoint(Command::End);
+        self.checkpoint(Command::End(self.selected));
     }
     /// Resolve one choice at a time so a recording can supply each order.
     pub fn end(&mut self) -> Result<()> {

@@ -523,6 +523,10 @@ current action. Selecting a friendly unit leaves the HUD notice in place while
 playing the selection cue. A carrier dropping the package retains the shot cue
 while the HUD reports the drop.
 
+A phase boundary records the selected operative. Playback restores that
+selection before handing over, even if the last input only changed focus. Each
+frame checks the resulting selection alongside the tactical state.
+
 Call `Battle::record` at deployment to collect the ordered decisions and
 effects in an [in-memory tape](../examples/tenement/play/battle/record.rs). Its
 frame index gives the sequence. Playback checks exact post-command state and

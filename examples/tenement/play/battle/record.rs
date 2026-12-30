@@ -18,13 +18,14 @@ use super::{
 pub(super) enum Command {
     Target(usize, Pos, Aim, Weapon),
     Use(usize, Utility),
-    End,
+    End(usize),
     Defender(usize, Intent),
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct Frame {
     command: Command,
+    selected: usize,
     units: [Option<Unit>; 7],
     random: u32,
     turn: i32,
@@ -75,6 +76,7 @@ impl Battle {
         if let Some(log) = &mut self.tape {
             log.frames.push(Frame {
                 command,
+                selected: self.selected,
                 units,
                 random: self.random,
                 turn: self.turn,
@@ -102,7 +104,10 @@ impl Battle {
                 self.select(i);
                 self.utility(key);
             }
-            Command::End => self.begin(),
+            Command::End(actor) => {
+                self.select(actor);
+                self.begin();
+            }
             Command::Defender(i, intent) => self.resolve(i, intent)?,
         }
         Ok(())
@@ -154,3 +159,6 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod contracts;
