@@ -44,10 +44,17 @@ containing the authorized
 
 ```sh
 uv run tools/field_cast.py --books "${work}/books" "${work}/candidate"
-for file in "${work}"/candidate/*; do
-    cmp "$file" "examples/tenement/play/cast/art/${file##*/}"
+for file in field.png guide.json plate-1.png plate-2.png plate-3.png \
+    plate-4.png plate-5.png plate-6.png; do
+    cmp "${work}/candidate/$file" "examples/tenement/play/cast/art/$file" ||
+        exit 1
 done
 ```
+
+The game keeps the approved 29 December corrections for entries 7 and 10. The
+importer recognizes Floodlight Kaur and Evelyn Quill by number and name, then
+applies the Floodlight Singh and Albion Quill names and corresponding pronouns.
+Their portraits and mission assignments stay with the same numbers.
 
 The importer reads the guide array as JSON. It never evaluates JavaScript.
 Compare any differences before copying an accepted set into the game. A second
@@ -104,7 +111,7 @@ and body proportions of the new cast.
 
 ## Register eight directions
 
-One cutout tells you little about a soldier's back. Use the same crop at its
+One cutout reveals little about a soldier's back. Use the same crop at its
 original size for every new view. Keep the rifle, shoulder patches and visible
 handles in the description. Regular needs a second set with a physical shield.
 The brief generator pairs each supplied figure with the actual ImageGen prompt

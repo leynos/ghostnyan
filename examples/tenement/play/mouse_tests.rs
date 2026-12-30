@@ -105,6 +105,36 @@ fn commit_local(g: &mut Game) {
 }
 
 #[rstest]
+#[case::landing(Pos(-8,2,0))]
+#[case::door(Pos(7, 5, 0))]
+fn selected_actor_click_cancels_tile_action(mut field: Game, #[case] at: Pos) {
+    let mut map = super::District::tower(1, 0).expect("tenement");
+    map.crew[0] = at;
+    field.battle = super::Battle::new(map).expect("deploy on order tile");
+    field
+        .key(&Key::Named(NamedKey::Home))
+        .expect("centre actor");
+    let before = field.battle.sight();
+    click(&mut field, BODY);
+    assert!(
+        field.menu().expect("local menu").has_actions(),
+        "tile has local orders"
+    );
+    click(&mut field, LOCAL);
+    assert!(field.menu().is_some(), "preview action without committing");
+    click(&mut field, BODY);
+    assert!(
+        field.menu().is_none(),
+        "click body to cancel the local action"
+    );
+    assert_eq!(
+        field.battle.sight(),
+        before,
+        "cancelled action changes no rule state"
+    );
+}
+
+#[rstest]
 #[case::stairs(Pos(-8,2,0),Pos(-8,-3,1))]
 #[case::ladder(Pos(11,-2,0),Pos(11,-3,1))]
 fn take_both_ends_of_a_link(mut field: Game, #[case] bottom: Pos, #[case] top: Pos) {

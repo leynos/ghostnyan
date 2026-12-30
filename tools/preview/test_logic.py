@@ -100,6 +100,28 @@ class Wording(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "historical film evidence"):
             evidence.balance(recorded + b" ")
 
+    def test_reader_checks_live_scores_but_narrates_archived_results(self):
+        recorded = evidence.film_holdout()
+        live = recorded + b" "
+        with (
+            TemporaryDirectory() as folder,
+            patch.object(evidence, "shield"),
+            patch.object(evidence, "histories"),
+            patch.object(evidence, "table", return_value="live scores") as table,
+        ):
+            work = Path(folder)
+            checks = "\n".join(f"test {key} ... ok" for key in evidence.TESTS)
+            (work / "behaviour.log").write_text(checks)
+            (work / "holdout.json").write_bytes(live)
+            (work / "film-holdout.json").write_bytes(recorded)
+            summary = work / "summary.csv"
+            summary.write_text("live scores\n")
+            self.assertEqual(evidence.read(work).scores, evidence.balance(recorded))
+            table.assert_called_once_with(live)
+            summary.write_text("stale")
+            with self.assertRaisesRegex(ValueError, "live scorebook"):
+                evidence.read(work)
+
     def test_exact_behaviours_required(self):
         evidence.verify_checks("\n".join(f"test {k} ... ok" for k in evidence.TESTS))
         for output in [

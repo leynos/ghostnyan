@@ -51,9 +51,9 @@ impl Wheel {
     fn detent(&mut self, delta: &MouseScrollDelta) -> Option<Direction> {
         // Forty device pixels correspond to one wheel detent. Reverse travel
         // starts afresh so a partial detent cannot resist a direction change.
-        let (travel, scale) = match delta {
-            MouseScrollDelta::LineDelta(_, y) => (f64::from(*y), 1.0),
-            MouseScrollDelta::PixelDelta(point) => (point.y, 0.025),
+        let travel = match delta {
+            MouseScrollDelta::LineDelta(_, y) => f64::from(*y).mul_add(40.0, 0.0),
+            MouseScrollDelta::PixelDelta(point) => point.y,
         };
         if !travel.is_finite() || travel == 0.0 {
             return None;
@@ -61,11 +61,11 @@ impl Wheel {
         if self.travel.signum() != travel.signum() {
             self.travel = 0.0;
         }
-        self.travel = travel.mul_add(scale, self.travel);
-        if self.travel.abs() < 1.0 {
+        self.travel = travel.mul_add(1.0, self.travel);
+        if self.travel.abs() < 40.0 {
             return None;
         }
-        self.travel = self.travel.fract();
+        self.travel = self.travel.abs().rem_euclid(40.0).copysign(travel);
         Some(if travel < 0.0 {
             Direction::Next
         } else {
@@ -146,36 +146,53 @@ mod tests {
 
     use super::{Direction, Wheel};
 
+    #[rstest::rstest]
+    #[case(4.0, Direction::Previous)]
+    #[case(-4.0, Direction::Next)]
+    fn ten_small_scrolls_reach_one_detent(#[case] pixels: f64, #[case] expected: Direction) {
+        let mut wheel = Wheel::default();
+        let delta = MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, pixels));
+        for _ in 0..9 {
+            assert_eq!(wheel.detent(&delta), None, "partial gesture changed weapon");
+        }
+        assert_eq!(
+            wheel.detent(&delta),
+            Some(expected),
+            "missed the fortieth pixel"
+        );
+    }
+
     proptest! {
         #[test]
         fn one_choice_per_event_and_reversal_starts_fresh(
-            events in prop::collection::vec((any::<bool>(), -40_i16..=40_i16), 1..128)
+            events in prop::collection::vec((any::<bool>(), -200_i16..=200_i16), 1..128)
         ) {
             let mut wheel = Wheel::default();
             let mut remainder = 0_i16;
-            for (pixels, eighths) in events {
+            for (pixels, amount) in events {
+                let distance = if pixels { amount } else { amount * 5 };
                 let delta = if pixels {
-                    MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, f64::from(eighths * 5)))
+                    MouseScrollDelta::PixelDelta(PhysicalPosition::new(0.0, f64::from(distance)))
                 } else {
-                    MouseScrollDelta::LineDelta(0.0, f32::from(eighths).mul_add(0.125, 0.0))
+                    MouseScrollDelta::LineDelta(0.0, f32::from(amount).mul_add(0.125, 0.0))
                 };
                 let actual = wheel.detent(&delta);
-                if eighths == 0 {
+                if distance == 0 {
                     prop_assert_eq!(actual, None, "zero travel cannot change output");
                     continue;
                 }
-                if remainder.signum() != eighths.signum() {
+                if remainder.signum() != distance.signum() {
                     remainder = 0;
                 }
-                remainder += eighths;
-                let expected = if remainder.abs() >= 8 {
-                    remainder = remainder.signum() * remainder.abs().rem_euclid(8);
-                    Some(if eighths < 0 { Direction::Next } else { Direction::Previous })
+                remainder += distance;
+                let expected = if remainder.abs() >= 40 {
+                    remainder = remainder.signum() * remainder.abs().rem_euclid(40);
+                    Some(if distance < 0 { Direction::Next } else { Direction::Previous })
                 } else {
                     None
                 };
-                prop_assert_eq!(actual, expected, "one event of {} eighth-detents", eighths);
-                prop_assert!(wheel.travel.abs() < 1.0, "remainder must stay below one detent");
+                prop_assert_eq!(actual, expected, "one event of {} pixels", distance);
+                prop_assert!(wheel.travel.abs() < 40.0, "remainder must stay below one detent");
             }
         }
     }

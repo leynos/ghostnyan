@@ -1,4 +1,4 @@
-//! Follow a real climb through the hospital floor cut in both directions.
+//! Check floor cuts and door cues on real crossings.
 use image::{GenericImageView, RgbaImage, imageops};
 
 use super::{Clip, Frame};
@@ -89,4 +89,24 @@ fn stay_on_the_exposed_flight_until_the_last_quarter(#[case] span: i32) {
             "the lower cut must still carry the visible flight at tick {tick}"
         );
     }
+}
+
+#[test]
+fn a_visible_crossing_has_a_latch_at_each_end() {
+    let mut game = Game::city(1, 0, false).expect("load district");
+    let entrance = Pos(8, 5, 0);
+    game.battle.select(3);
+    game.hover = Some(entrance);
+    game.click().expect("pin doorway");
+    game.click().expect("walk");
+    let cues = game.playback.pending_cues().collect::<Vec<_>>();
+    assert!(
+        cues.ends_with(&["open", "boot", "close"]) || cues.ends_with(&["open", "heel", "close"]),
+        "one door should enclose one step, heard {cues:?}"
+    );
+    game.skip().expect("skip");
+    assert!(
+        game.playback.pending_cues().next().is_none(),
+        "skip must discard delayed cues"
+    );
 }

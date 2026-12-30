@@ -289,6 +289,16 @@ def _field_entry(person, mark, span, figure):
     """Keep field identity text and its actual painted footprint together."""
     _, centre, drop = mark
     entry = {key: person[key] for key in ("i", "name", "side", "meta", "look", "line")}
+    if (person["i"], person["name"]) == (7, "Floodlight Kaur"):
+        entry["name"] = "Floodlight Singh"
+        entry["look"] = entry["look"].replace("forces her into", "forces him into").replace(
+            "She used to light", "He used to light"
+        )
+    if (person["i"], person["name"]) == (10, "Evelyn Quill, acting registrar"):
+        entry["name"] = "Albion Quill, acting registrar"
+        entry["look"] = entry["look"].replace("She has personally", "He has personally").replace(
+            "two of her own", "two of his own"
+        )
     if 51 <= person["i"] <= 53:
         entry["meta"] = entry["meta"].replace("pink rosette", "magenta rosette")
     # Heavy Weather's final field is a proposed weapon range. The playable

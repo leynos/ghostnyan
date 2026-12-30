@@ -1,5 +1,7 @@
 """Project Anchor Tenant's two glazed balustrades around the tactical stair."""
 
+from pathlib import Path
+
 from PIL import Image, ImageDraw
 
 # The lower and upper inset foot anchors are (128, 446) and (352, 142).
@@ -72,8 +74,15 @@ def _casing(draw):
     draw.line((158, 463, 382, 351), _EDGE, 5)
 
 
-def export(output):
-    """Write registered layers, for example a.glass.png behind the climber."""
+def export(output: Path) -> None:
+    """Write two registered layers for the Anchor Tenant climb.
+
+    Parameters
+    ----------
+    output : Path
+        Existing scenery directory. For example, export(Path("scenery"))
+        writes a.glass.png behind the rider and n.glass.png in front.
+    """
     back = Image.new("RGBA", _SIZE)
     front = Image.new("RGBA", _SIZE)
     draw = ImageDraw.Draw(back)

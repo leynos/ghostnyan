@@ -354,26 +354,6 @@ fn sound_belongs_to_the_surface(#[case] run: i32, #[case] cue: &str) {
     }
 }
 
-#[test]
-fn a_visible_crossing_has_a_latch_at_each_end() {
-    let mut game = Game::city(1, 0, false).expect("load district");
-    let entrance = Pos(8, 5, 0);
-    game.battle.select(3);
-    game.hover = Some(entrance);
-    game.click().expect("pin doorway");
-    game.click().expect("walk");
-    let cues = game.playback.pending_cues().collect::<Vec<_>>();
-    assert!(
-        cues.ends_with(&["open", "boot", "close"]) || cues.ends_with(&["open", "heel", "close"]),
-        "one door should enclose one step, heard {cues:?}"
-    );
-    game.skip().expect("skip");
-    assert!(
-        game.playback.pending_cues().next().is_none(),
-        "skip must discard delayed cues"
-    );
-}
-
 #[rstest]
 #[case(crate::play::battle::Spin::Anticlockwise, [0,7,6,5,4])]
 #[case(crate::play::battle::Spin::Clockwise, [0,1,2,3,4])]

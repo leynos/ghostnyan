@@ -25,12 +25,30 @@ impl Person {
         &self,
         mission: usize,
     ) -> Result<(SubImage<&'static RgbaImage>, [i32; 2])> {
-        static CORE: OnceLock<RgbaImage> = OnceLock::new();
+        self.field_pose(mission, 0)
+    }
+
+    /// Keep Finch's feet fixed while his indicators pulse, e.g. beat four
+    /// dims the eyes in the press. Beat zero always selects the printed pose.
+    pub(in crate::play) fn field_pose(
+        &self,
+        mission: usize,
+        beat: usize,
+    ) -> Result<(SubImage<&'static RgbaImage>, [i32; 2])> {
+        static CORES: [OnceLock<RgbaImage>; 3] = [const { OnceLock::new() }; 3];
         if !self.is_precast(mission) {
             return Ok((self.figure()?, self.pivot));
         }
         let pip = roster()?.person(PIP)?.figure()?;
-        let art = CORE.get_or_init(|| steel_case(pip));
+        let dim = match beat {
+            3 | 5 => 1,
+            4 => 2,
+            _ => 0,
+        };
+        let art = CORES
+            .get(dim)
+            .ok_or("unknown indicator level")?
+            .get_or_init(|| steel_case(pip, dim));
         Ok((
             imageops::crop_imm(art, 0, 0, art.width(), art.height()),
             CORE_PIVOT,
@@ -38,14 +56,25 @@ impl Person {
     }
 }
 
-/// Give the identical core chassis a steel shell without changing eyes or scarf.
-fn steel_case(source: SubImage<&RgbaImage>) -> RgbaImage {
+/// Dim only the lit amber indicators inside the visor.
+fn pulse(pixel: &mut image::Rgba<u8>, dim: usize) {
+    let [red, green, _, _] = pixel.0;
+    if red > 130 && green > 70 {
+        pixel.0[..3].iter_mut().for_each(|channel| *channel >>= dim);
+    }
+}
+
+/// Give the shared core chassis a steel shell and pulsing indicators.
+fn steel_case(source: SubImage<&RgbaImage>, dim: usize) -> RgbaImage {
     let mut art = source.to_image();
     for (x, y, pixel) in art.enumerate_pixels_mut() {
         let [red, green, blue, alpha] = pixel.0;
         let eyes = (18..30).contains(&x) && (10..19).contains(&y);
-        let shell = alpha > 0 && !eyes;
-        if shell && red > green.max(blue).saturating_add(20) {
+        if eyes {
+            pulse(pixel, dim);
+            continue;
+        }
+        if alpha > 0 && red > green.max(blue).saturating_add(20) {
             let shade = u16::from(red);
             pixel.0[..3].copy_from_slice(&[
                 u8::try_from((shade * 2).div_euclid(5)).unwrap_or_default(),

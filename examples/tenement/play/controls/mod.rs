@@ -2,6 +2,7 @@
 mod menu;
 pub(super) use menu::{Button, Choice, Landings, Local, Menu, Offer};
 mod navigation;
+mod phase;
 pub(super) use navigation::{Direction, FloorButton, Wheel};
 use winit::keyboard::Key;
 
@@ -196,10 +197,7 @@ impl Game {
         if self.playback.playing() || matches!(self.gesture, Gesture::Panning(_)) {
             return Ok(());
         }
-        if let Some(menu) = self.menu() {
-            if let Some(button) = self.pointer.and_then(|at| menu.at(at)) {
-                self.choose(button)?;
-            }
+        if self.click_control()? {
             return Ok(());
         }
         self.click_tile()
@@ -207,11 +205,6 @@ impl Game {
 
     /// Separate ordinary board clicks from the active gesture.
     fn click_tile(&mut self) -> Result<()> {
-        if self.has_floor_buttons()
-            && let Some(button) = self.pointer.and_then(FloorButton::at)
-        {
-            return self.browse(button);
-        }
         let Some(pos) = self.hover else {
             self.confirm = None;
             return Ok(());
@@ -252,6 +245,62 @@ impl Game {
             self.battle.notice = super::battle::Notice::Quiet;
         }
         Ok(())
+    }
+
+    /// Give modal orders, floor controls and phase handover first claim on a click.
+    fn click_control(&mut self) -> Result<bool> {
+        if self.click_menu()? {
+            return Ok(true);
+        }
+        if self.click_floor()? {
+            return Ok(true);
+        }
+        self.click_end_turn()
+    }
+
+    /// The open menu consumes every click, including clicks between actions.
+    fn click_menu(&mut self) -> Result<bool> {
+        let Some(menu) = self.menu() else {
+            return Ok(false);
+        };
+        let chosen = self
+            .pointer
+            .and_then(|at| menu.at(at).or_else(|| menu.halo_at(self, at)))
+            .or_else(|| {
+                self.pointer
+                    .filter(|&at| self.selected_body_at(at))
+                    .map(|_| Button::Cancel)
+            });
+        if let Some(button) = chosen {
+            self.choose(button)?;
+        }
+        Ok(true)
+    }
+
+    fn selected_body_at(&self, at: Point) -> bool {
+        self.battle.operative().is_ok_and(|actor| {
+            let (x, y) = self.camera.window.canvas(at);
+            let (foot_x, foot_y) = self.screen(actor.pos);
+            (x - foot_x).abs() < 26 && (foot_y - 90..=foot_y).contains(&y)
+        })
+    }
+
+    fn click_floor(&mut self) -> Result<bool> {
+        if self.has_floor_buttons()
+            && let Some(button) = self.pointer.and_then(FloorButton::at)
+        {
+            self.browse(button)?;
+            return Ok(true);
+        }
+        Ok(false)
+    }
+
+    fn click_end_turn(&mut self) -> Result<bool> {
+        if self.can_end_turn() && self.pointer.is_some_and(super::hud::end_turn_at) {
+            self.end_phase_click()?;
+            return Ok(true);
+        }
+        Ok(false)
     }
 }
 

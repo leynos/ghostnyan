@@ -99,8 +99,8 @@ fn actual(im: &mut RgbaImage, actor: &Person, group: &menu::Guide) -> Result<&'s
     let (label, (tile, (x, y))) = if let Some(study) = &group.sample {
         study.draw()?
     } else {
-        let [u, v] = actor.pivot;
-        ("", (actor.figure()?, (u, v)))
+        let (sprite, [u, v]) = actor.field_form(group.operation.unwrap_or_default())?;
+        ("", (sprite, (u, v)))
     };
     let (cx, cy) = FIELD_CENTRE;
     imageops::overlay(im, &*tile, i64::from(cx - x), i64::from(cy - y));
@@ -126,12 +126,19 @@ impl Press {
         self.heading(&mut im, (Bounds(49, 73, 422, 97), PAPER), "FIELD GUIDE");
         self.roll(&mut im, (screen, group), focus)?;
         panel(&mut im);
-        let portrait = self.portraits.portrait(actor.id)?;
-        imageops::overlay(&mut im, &*portrait, 521, 177);
+        let mission = group.operation.unwrap_or_default();
+        if actor.is_precast(mission) {
+            let (core, _) = actor.field_form(mission)?;
+            let close = imageops::resize(&*core, 280, 304, imageops::FilterType::Nearest);
+            imageops::overlay(&mut im, &close, 574, 217);
+        } else {
+            let portrait = self.portraits.portrait(actor.id)?;
+            imageops::overlay(&mut im, &*portrait, 521, 177);
+        }
         let label = actual(&mut im, actor, group)?;
         self.byline(&mut im, actor, label);
         self.transport(&mut im, !label.is_empty(), reduced);
-        self.caption(&mut im, actor)?;
+        self.caption(&mut im, actor, mission)?;
         Ok(im)
     }
 
@@ -166,7 +173,7 @@ impl Press {
             let rect = screen.bounds(row);
             self.guide_row(
                 im,
-                actor,
+                (actor, group.operation),
                 (
                     rect,
                     row + start == focus,
@@ -206,7 +213,7 @@ impl Press {
     fn guide_row(
         &self,
         im: &mut RgbaImage,
-        actor: &Person,
+        (actor, mission): (&Person, Option<usize>),
         (rect, selected, role): (Bounds, bool, Option<&str>),
     ) -> Result<()> {
         let Bounds(x, y, w, _) = rect;
@@ -228,7 +235,7 @@ impl Press {
             (Bounds(x + 19, y + 34, w - 93, 48), ink),
             &actor.name.to_uppercase(),
         );
-        let art = actor.figure()?;
+        let (art, _) = actor.field_form(mission.unwrap_or_default())?;
         let extent = art.width().max(art.height()).max(1);
         let thumb = imageops::thumbnail(
             &*art,
@@ -279,7 +286,7 @@ impl Press {
     }
 
     /// Pair the description with an identifying line and every mission number.
-    fn caption(&self, im: &mut RgbaImage, actor: &Person) -> Result<()> {
+    fn caption(&self, im: &mut RgbaImage, actor: &Person, mission: usize) -> Result<()> {
         let missions = cast::roster()?
             .appearances(actor.id)
             .map(|n| format!("{n:02}"))
@@ -287,7 +294,12 @@ impl Press {
             .join("  ");
         bar(im, (527, 591), (854, 2), SLATE);
         self.fonts.text(im, ((537, 609), 24, GOLD), &actor.meta);
-        self.paragraph(im, ((537, 650), 21, PAPER), &actor.look);
+        let description = if actor.is_precast(mission) {
+            "Finch is still in a portable steel case. Watch for the two amber lights."
+        } else {
+            &actor.look
+        };
+        self.paragraph(im, ((537, 650), 21, PAPER), description);
         self.paragraph(im, ((537, 793), 22, GREEN), &actor.line);
         self.fonts.text(
             im,
