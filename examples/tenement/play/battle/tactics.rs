@@ -71,7 +71,7 @@ impl Tactics {
     }
 
     /// Retire all facts for an actor that can no longer take a decision.
-    fn retract_actor(&mut self, actor: usize) -> Result<()> {
+    fn retract_actor(&mut self, actor: usize) -> Result<usize> {
         let enabled = self
             .facts
             .enabled
@@ -86,7 +86,9 @@ impl Tactics {
             .filter(|row| row.0 != actor)
             .copied()
             .collect();
-        self.update(enabled, offers)
+        let changed = self.input_changes(&enabled, &offers);
+        self.update(enabled, offers)?;
+        Ok(changed)
     }
 
     pub(super) fn candidates(&self, i: usize) -> impl Iterator<Item = (i32, Intent)> + '_ {
@@ -117,6 +119,21 @@ const fn movement_score(hp: i32, delta: i32, follows_route: bool) -> i32 {
 }
 
 impl Battle {
+    /// Publish changed equipment and power facts before the next actor chooses.
+    pub(super) fn refresh_candidates(&mut self) -> Result<()> {
+        let mut enabled = BTreeSet::new();
+        let mut offers = BTreeSet::new();
+        for actor in (4..7).filter(|&i| self.online(i)) {
+            let unit = self.unit(actor).ok_or("missing defender")?;
+            enabled.extend(self.capabilities(actor, unit));
+            offers.extend(self.opportunities(actor, unit)?.0);
+        }
+        let changed = self.tactics.input_changes(&enabled, &offers);
+        self.tactics.update(enabled, offers)?;
+        self.work.input_changes += changed;
+        Ok(())
+    }
+
     /// Rank pursuit and retreat steps against the nearest visible opponent.
     fn response_steps<'a>(
         &'a self,
@@ -216,7 +233,7 @@ impl Battle {
     ) -> Result<Intent> {
         let u = self.unit(i).ok_or("unknown defender")?;
         if !self.online(i) {
-            self.tactics.retract_actor(i)?;
+            self.work.input_changes += self.tactics.retract_actor(i)?;
             return Ok(Intent::Wait);
         }
         let Inputs {

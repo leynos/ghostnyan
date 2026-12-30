@@ -46,6 +46,7 @@ pub(in crate::play) struct Tape {
     seed: u32,
     policy: Option<PolicyIdentity>,
     terminal: Option<Terminal>,
+    cap_blocked: Option<CapBlock>,
     length: usize,
     pending: Vec<Notice>,
     pub(in crate::play) evaluations: Vec<Evaluation>,
@@ -59,6 +60,22 @@ pub(crate) enum Terminal {
     Defeat,
     RoundCap,
     DecisionCap,
+}
+
+/// Atomic operation refused before the decision ceiling could be exceeded.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in crate::play) enum CapBlock {
+    Order,
+    Handover,
+}
+
+impl CapBlock {
+    const fn commands(self) -> usize {
+        match self {
+            Self::Order => 1,
+            Self::Handover => 4,
+        }
+    }
 }
 
 /// Experiment identity is metadata; playback still applies recorded commands.
@@ -90,6 +107,7 @@ impl Battle {
             seed: self.map.seed,
             policy: None,
             terminal: None,
+            cap_blocked: None,
             length: 0,
             pending: Vec::new(),
             evaluations: Vec::new(),
@@ -170,7 +188,20 @@ impl Tape {
         if self.terminal.is_some() {
             return Err("match recording already completed".into());
         }
+        if reason == Terminal::DecisionCap {
+            return Err("decision-cap stop requires a blocked operation".into());
+        }
         self.terminal = Some(reason);
+        Ok(())
+    }
+
+    /// Seal the exact prefix before one rejected atomic command or phase.
+    pub(in crate::play) fn finish_capped(&mut self, blocked: CapBlock) -> Result<()> {
+        if self.terminal.is_some() {
+            return Err("match recording already completed".into());
+        }
+        self.cap_blocked = Some(blocked);
+        self.terminal = Some(Terminal::DecisionCap);
         Ok(())
     }
 
@@ -209,17 +240,29 @@ impl Tape {
             Terminal::Extraction => battle.status == Status::Won,
             Terminal::Defeat => battle.status == Status::Lost && battle.turn <= 10,
             Terminal::RoundCap => battle.turn > 10 && battle.status != Status::Won,
-            Terminal::DecisionCap => {
-                battle.status == Status::Live
-                    && self
-                        .policy
-                        .is_some_and(|policy| self.length <= policy.decision_cap)
-            }
+            Terminal::DecisionCap => self.cap_exhausted(battle),
         };
         if !valid {
             return Err("recorded terminal reason disagrees with replay".into());
         }
+        if reason != Terminal::DecisionCap && self.cap_blocked.is_some() {
+            return Err("recorded terminal reason disagrees with replay".into());
+        }
         Ok(())
+    }
+
+    /// A single order needs one slot; the opposing phase needs four together.
+    fn cap_exhausted(&self, battle: &Battle) -> bool {
+        let Some(policy) = self.policy else {
+            return false;
+        };
+        let Some(blocked) = self.cap_blocked else {
+            return false;
+        };
+        battle.status == Status::Live
+            && battle.defender.is_none()
+            && self.length <= policy.decision_cap
+            && policy.decision_cap - self.length < blocked.commands()
     }
 
     /// Verify a prefix for the game viewer. Zero means deployment.
@@ -249,7 +292,51 @@ impl Tape {
 mod tests {
     //! Reject recordings whose length is valid but whose state was altered.
 
-    use super::{Battle, Command, District, Result, Terminal};
+    use rstest::rstest;
+
+    use super::{Battle, CapBlock, Command, District, PolicyIdentity, Result, Terminal};
+
+    fn capped_recording(cap: usize) -> Result<super::Tape> {
+        let mut battle = Battle::new(District::generate(2, 0)?)?;
+        battle.record();
+        let mut tape = battle.tape.take().ok_or("missing recording")?;
+        tape.identify(PolicyIdentity {
+            squad: "cover-v1",
+            hold: 6,
+            defender_limit: 0,
+            decision_cap: cap,
+        });
+        Ok(tape)
+    }
+
+    #[rstest]
+    #[case::single(CapBlock::Order)]
+    #[case::handover(CapBlock::Handover)]
+    fn false_cap_cannot_seal_an_under_cap_prefix(#[case] blocked: CapBlock) -> Result<()> {
+        let mut tape = capped_recording(4096)?;
+        assert!(
+            tape.finish(Terminal::DecisionCap).is_err(),
+            "cap termination requires the blocked operation"
+        );
+        tape.finish_capped(blocked)?;
+        assert!(
+            tape.replay().is_err(),
+            "a large cap cannot block an empty command prefix"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn short_handover_can_stop_before_reaching_the_cap() -> Result<()> {
+        let mut tape = capped_recording(3)?;
+        tape.finish_capped(CapBlock::Handover)?;
+        assert_eq!(
+            tape.replay()?.status,
+            super::Status::Live,
+            "the four-command handover cannot fit under a three-command cap"
+        );
+        Ok(())
+    }
 
     #[test]
     fn replay_rejects_same_length_divergence() -> Result<()> {

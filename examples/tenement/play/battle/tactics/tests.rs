@@ -4,7 +4,115 @@ use proptest::prelude::*;
 use rstest::rstest;
 
 use super::{BTreeSet, Battle, Facts, Intent, Pos, Result, Tactics};
-use crate::play::district::District;
+use crate::play::{
+    battle::{Aim, Order, Weapon},
+    district::{District, SWITCH},
+};
+
+fn expected_facts(battle: &Battle) -> Result<Facts> {
+    let mut facts = Facts::default();
+    for actor in (4..7).filter(|&slot| battle.online(slot)) {
+        let unit = battle.unit(actor).ok_or("missing defender")?;
+        facts.enabled.extend(battle.capabilities(actor, unit));
+        facts.offers.extend(battle.opportunities(actor, unit)?.0);
+    }
+    Ok(facts)
+}
+
+fn assert_fresh_relation(battle: &Battle) -> Result<()> {
+    let facts = expected_facts(battle)?;
+    let expected = facts
+        .offers
+        .iter()
+        .filter(|row| facts.enabled.contains(&(row.0, row.1)))
+        .copied()
+        .collect::<BTreeSet<_>>();
+    assert_eq!(
+        battle.tactics.facts.enabled, facts.enabled,
+        "publish current capabilities"
+    );
+    assert_eq!(
+        battle.tactics.facts.offers, facts.offers,
+        "publish current offers"
+    );
+    assert_eq!(
+        battle.tactics.active, expected,
+        "consequence must refresh complete join"
+    );
+    Ok(())
+}
+
+#[test]
+fn committed_sensor_loss_and_power_cut_refresh_all_facts() -> Result<()> {
+    let mut battle = Battle::new(District::generate(2, 0)?)?;
+    battle.record();
+    battle.choose(5)?;
+    battle.choose(6)?;
+    battle.select(3);
+    battle.aim = Aim::Sensor;
+    battle.output = Weapon::Surge;
+    let shield = battle.unit(5).ok_or("shield")?.pos;
+    assert!(
+        matches!(battle.preview(shield), Order::Shoot { .. }),
+        "sensor is targetable"
+    );
+    battle.act(shield)?;
+    assert_eq!(
+        battle.unit(5).ok_or("shield")?.sensor,
+        0,
+        "surge disables sensor"
+    );
+    assert_fresh_relation(&battle)?;
+    assert_eq!(
+        battle.tape.as_ref().ok_or("tape")?.replay()?.unit(5),
+        battle.unit(5),
+        "sensor order replays"
+    );
+
+    battle.select(2);
+    assert!(
+        matches!(battle.preview(SWITCH), Order::Walk(_)),
+        "switch is reachable"
+    );
+    battle.act(SWITCH)?;
+    assert!(battle.offline, "switch cuts power");
+    assert_fresh_relation(&battle)?;
+    assert!(
+        !battle.tactics.facts.enabled.iter().any(|row| row.0 == 6),
+        "loader inputs retract immediately"
+    );
+    assert!(
+        battle.tape.as_ref().ok_or("tape")?.replay()?.offline,
+        "power order replays"
+    );
+    Ok(())
+}
+
+#[test]
+fn damage_retracts_a_fallen_defender_before_another_choice() -> Result<()> {
+    let mut battle = Battle::new(District::generate(2, 0)?)?;
+    battle.edit(5, |unit| unit.hp = 1);
+    battle.choose(5)?;
+    let previous = battle.work.input_changes;
+    battle.select(3);
+    battle.output = Weapon::Surge;
+    battle.act(battle.unit(5).ok_or("shield")?.pos)?;
+    assert_eq!(
+        battle.unit(5).ok_or("shield")?.hp,
+        0,
+        "shot must down the shield"
+    );
+    assert!(
+        battle.work.input_changes > previous,
+        "count immediate retractions"
+    );
+    assert_fresh_relation(&battle)?;
+    assert!(
+        !battle.tactics.active.iter().any(|row| row.0 == 5),
+        "fallen shield has no row"
+    );
+    Ok(())
+}
 
 /// Isolate one visible target and one guard with configurable retreat means.
 fn exposed_guard(hp: i32, drive: i32) -> Result<Battle> {
@@ -97,6 +205,21 @@ fn inactive_defender_retracts_old_join_rows(
         battle.tactics.active.iter().any(|row| row.0 == actor),
         "positive control needs an active row"
     );
+    let before = battle.work.input_changes;
+    let removed = battle
+        .tactics
+        .facts
+        .enabled
+        .iter()
+        .filter(|row| row.0 == actor)
+        .count()
+        + battle
+            .tactics
+            .facts
+            .offers
+            .iter()
+            .filter(|row| row.0 == actor)
+            .count();
     if power_cut {
         battle.offline = true;
     } else {
@@ -123,6 +246,11 @@ fn inactive_defender_retracts_old_join_rows(
             .iter()
             .any(|row| row.0 == actor),
         "retire stale capabilities"
+    );
+    assert_eq!(
+        battle.work.input_changes,
+        before + removed,
+        "count every retracted input"
     );
     Ok(())
 }
@@ -174,6 +302,25 @@ proptest! {
                 .copied().collect::<BTreeSet<_>>();
             prop_assert_eq!(&circuit.active, &fresh.active);
             prop_assert_eq!(&circuit.active, &expected);
+        }
+    }
+
+    #[test]
+    fn generated_sensor_and_power_histories_rebuild_current_relation(
+        levels in prop::collection::vec(1_u8..25, 4..16),
+    ) {
+        let mut battle = Battle::new(District::generate(18, 0).expect("map"))
+            .expect("deployment");
+        battle.choose(5).expect("initial shield relation");
+        battle.choose(6).expect("initial loader relation");
+        for (index, level) in levels.into_iter().enumerate() {
+            let mode = index % 4;
+            battle.offline = mode == 1 || mode == 2;
+            battle.edit(5, |unit| unit.sensor = if mode >= 2 { 0 } else { i32::from(level) });
+            battle.refresh_candidates().expect("publish equipment and power inputs");
+            assert_fresh_relation(&battle).expect("fresh relation after every transition");
+            prop_assert_eq!(battle.tactics.facts.enabled.contains(&(5, 3)), mode < 2 && !battle.offline);
+            prop_assert_eq!(battle.tactics.facts.enabled.iter().any(|row| row.0 == 6), !battle.offline);
         }
     }
 

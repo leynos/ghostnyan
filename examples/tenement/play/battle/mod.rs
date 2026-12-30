@@ -21,8 +21,8 @@ mod record;
 mod tactics;
 mod team;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility};
+pub(in crate::play) use record::{CapBlock, PolicyIdentity, Terminal};
 use record::{Command, Tape};
-pub(in crate::play) use record::{PolicyIdentity, Terminal};
 
 #[derive(Component)]
 struct Actor(Unit);
@@ -209,7 +209,7 @@ impl Battle {
                 }
                 self.edit(i, |u| u.ap -= route.ap);
                 self.emit(Notice::Moved(route.ap));
-                self.arrive(p);
+                self.arrive(p)?;
                 self.checkpoint(command);
                 return Ok(Some(route));
             }
@@ -239,6 +239,7 @@ impl Battle {
                     u.locked |= u.heat == 100;
                     u.rounds -= i32::from(weapon != Weapon::Baton);
                 });
+                self.refresh_candidates()?;
             }
         }
         self.checkpoint(command);
@@ -250,7 +251,7 @@ impl Battle {
             self.selected = i;
         }
     }
-    fn arrive(&mut self, p: Pos) {
+    fn arrive(&mut self, p: Pos) -> Result<()> {
         let i = self.selected;
         if self.rescues.remove(&p) {
             self.emit(Notice::Rescue);
@@ -262,11 +263,14 @@ impl Battle {
         if p == SWITCH && !self.offline {
             self.offline = true;
             self.emit(Notice::Offline);
+            self.observe();
+            self.refresh_candidates()?;
         }
         if self.is_extracted() {
             self.status = Status::Won;
             self.emit(Notice::Win);
         }
+        Ok(())
     }
 
     /// A carried package and all rescued residents must reach the exit.
@@ -310,6 +314,8 @@ impl Battle {
             self.emit(Notice::Drop);
             self.edit(target, |v| v.cargo = false);
         }
+        self.observe();
+        self.refresh_candidates()?;
         Ok(())
     }
 

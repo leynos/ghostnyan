@@ -3,6 +3,7 @@
 use std::{
     cmp::Reverse,
     collections::{BTreeMap, BTreeSet, BinaryHeap},
+    sync::atomic::{AtomicUsize, Ordering},
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd)]
@@ -27,6 +28,7 @@ impl Pos {
 
 #[derive(Debug, Default)]
 pub(super) struct Board {
+    searches: Option<AtomicUsize>,
     pub floor: Cells,
     pub cover: Cells,
     pub links: BTreeMap<Pos, Pos>,
@@ -39,6 +41,16 @@ pub(super) struct Route {
 }
 
 impl Board {
+    /// Begin a match-local workload sample after deployment, before any orders.
+    pub const fn start_sample(&mut self) { self.searches = Some(AtomicUsize::new(0)); }
+
+    /// Count calls including failed routes, for example an occupied destination.
+    pub fn attempts(&self) -> usize {
+        self.searches
+            .as_ref()
+            .map_or(0, |count| count.load(Ordering::Relaxed))
+    }
+
     /// Reserve both landings together, e.g. a ladder costs 20 AP either way.
     pub fn link(&mut self, a: Pos, b: Pos) -> crate::Result<()> {
         let open = [a, b]
@@ -81,8 +93,16 @@ impl Board {
         self.edges(from, occupied).any(|(p, _)| p == to)
     }
 
+    /// Include rejected requests in the match workload.
+    fn count_attempt(&self) {
+        if let Some(count) = &self.searches {
+            count.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
     /// Return the cheapest legal route. A diagonal over open ground costs six.
     pub fn route(&self, start: Pos, end: Pos, occupied: &Cells) -> Option<Route> {
+        self.count_attempt();
         if !self.floor.contains(&start) || !self.floor.contains(&end) {
             return None;
         }

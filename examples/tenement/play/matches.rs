@@ -1,6 +1,6 @@
 //! Fixed-size, display-free encounters using the same commands as interactive play.
 use super::{
-    battle::{Battle, PolicyIdentity, Status, Terminal, Utility},
+    battle::{Battle, CapBlock, PolicyIdentity, Status, Terminal, Utility},
     board::Pos,
     district::{District, EXIT},
 };
@@ -83,6 +83,7 @@ pub(super) fn run(id: usize, seed: u32) -> Result<Battle> {
 }
 
 fn encounter(b: &mut Battle, hold: i32, policy: SquadPolicy, cap: usize) -> Result<Terminal> {
+    b.map.board.start_sample();
     b.record();
     b.tape
         .as_mut()
@@ -98,13 +99,13 @@ fn encounter(b: &mut Battle, hold: i32, policy: SquadPolicy, cap: usize) -> Resu
             break;
         }
         if b.turn > hold && !squad_with(b, policy, cap)? {
-            return finish(b, Terminal::DecisionCap);
+            return finish_cap(b, CapBlock::Order);
         }
         if b.status != Status::Live {
             break;
         }
         if !has_room(b, cap, 4) {
-            return finish(b, Terminal::DecisionCap);
+            return finish_cap(b, CapBlock::Handover);
         }
         b.end()?;
     }
@@ -118,6 +119,15 @@ fn finish(b: &mut Battle, reason: Terminal) -> Result<Terminal> {
         .ok_or("recording disabled")?
         .finish(reason)?;
     Ok(reason)
+}
+
+/// Record the command size that the ceiling refused before any partial effect.
+fn finish_cap(b: &mut Battle, blocked: CapBlock) -> Result<Terminal> {
+    b.tape
+        .as_mut()
+        .ok_or("recording disabled")?
+        .finish_capped(blocked)?;
+    Ok(Terminal::DecisionCap)
 }
 
 #[cfg(test)]
@@ -211,6 +221,7 @@ pub(crate) struct Summary {
     pub candidates: usize,
     pub peak_candidates: usize,
     pub routes: usize,
+    pub match_routes: usize,
     pub expanded: usize,
     pub pruned: usize,
     pub omitted: usize,
@@ -260,6 +271,7 @@ impl Summary {
                 .max()
                 .unwrap_or(0),
             routes: work.routes,
+            match_routes: battle.map.board.attempts(),
             expanded: work.expanded,
             pruned: work.pruned,
             omitted: work.omitted,

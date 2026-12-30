@@ -134,6 +134,7 @@ impl Battle {
                 u.rounds -= 1;
             });
             self.noise(shooter_pos);
+            self.refresh_candidates()?;
         }
         Ok(())
     }

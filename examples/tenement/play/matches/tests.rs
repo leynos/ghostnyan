@@ -239,13 +239,14 @@ fn named_policy_replays_with_measured_work(#[case] policy: SquadPolicy) -> Resul
         policy.name(),
         "recorded policy must identify run"
     );
-    assert_eq!(
-        summary.input_changes,
-        tape.evaluations
-            .iter()
-            .map(|e| e.work.input_changes)
-            .sum::<usize>(),
-        "input changes sum across evaluations"
+    let decision_changes = tape
+        .evaluations
+        .iter()
+        .map(|e| e.work.input_changes)
+        .sum::<usize>();
+    assert!(
+        summary.input_changes > decision_changes,
+        "equipment and power consequences add input changes outside decisions"
     );
     assert_eq!(
         summary.generated,

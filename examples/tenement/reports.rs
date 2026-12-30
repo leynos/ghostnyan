@@ -95,7 +95,7 @@ pub(super) fn audit_with(
             "mission,seed,budget,outcome,setup_us,play_us,replay_us,candidates,routes,",
             "expanded,pruned,omitted,regret,hold,decisions,policy,defender_policy,",
             "decision_cap,terminal,input_changes,generated,peak_candidates,",
-            "mean_regret_milli,worst_regret,missed_decisive"
+            "mean_regret_milli,worst_regret,missed_decisive,match_routes"
         )
     )?;
     for (id, hold) in (1..=29).flat_map(|i| [(i, 0), (i, 6)]) {
@@ -170,7 +170,7 @@ fn audit_case(spec: AuditSpec, out: &mut impl Write) -> Result<()> {
     );
     writeln!(
         out,
-        "{initial},{},bounded-v1,{},{:?},{},{},{},{},{},{}",
+        "{initial},{},bounded-v1,{},{:?},{},{},{},{},{},{},{}",
         result.policy.name(),
         result.decision_cap,
         result.terminal,
@@ -179,7 +179,8 @@ fn audit_case(spec: AuditSpec, out: &mut impl Write) -> Result<()> {
         result.peak_candidates,
         result.mean_regret_milli,
         result.worst_regret,
-        result.missed_decisive
+        result.missed_decisive,
+        result.match_routes
     )?;
     Ok(())
 }

@@ -33,11 +33,12 @@ assert rows[0] == [
     'replay_us', 'candidates', 'routes', 'expanded', 'pruned',
     'omitted', 'regret', 'hold', 'decisions', 'policy', 'defender_policy',
     'decision_cap', 'terminal', 'input_changes', 'generated',
-    'peak_candidates', 'mean_regret_milli', 'worst_regret', 'missed_decisive',
+    'peak_candidates', 'mean_regret_milli', 'worst_regret', 'missed_decisive', 'match_routes',
 ], rows[0]
 assert len(rows) == 175, len(rows)
+assert any(int(row[25]) > int(row[8]) for row in rows[1:]), "missing squad travel"
 assert all(
-    len(row) == 25 and row[2] == '1' and row[15] == 'cover-v1'
+    len(row) == 26 and int(row[25]) >= int(row[8]) and row[2] == '1' and row[15] == 'cover-v1'
     and row[16] == 'bounded-v1' and row[17] == '4096'
     for row in rows[1:]
 )
