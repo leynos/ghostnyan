@@ -38,10 +38,15 @@ last entries. The yellow card shows a close-up. The diamonds beside it show the
 next to a person.
 
 Click **Watch** or press **Space**. The figure on the diamonds moves and the
-gold label names the action. Try entry 22 to see Regular sling a shield on a
-ladder, then entry 40 to see Bandstand turn its dish. **Stop**, **Space** or a
-change of entry ends the preview. With **Reduced motion** on, use **Next pose**
-or **Space** to step through twelve stills. One more press restores the card.
+gold label names the action. Try entry 19 to see Longshore Lou hoist a small
+freight box. All four wheel sets stay on the twelve marked squares. In
+*Household Effects*, plan a route around that whole base. The gap under the
+load is too low to walk through.
+
+Entry 22 shows Regular sling a shield on a ladder. In entry 40, Bandstand turns
+its dish. **Stop**, **Space** or a change of entry ends the preview. With
+**Reduced motion** on, use **Next pose** or **Space** to step through twelve
+stills. One more press restores the card.
 
 Choose **Mission Cast** on a briefing to see just that operation's entries. In
 *No Hot Water*, look for Desmond's cactus and Carmen's biscuit tin. **Back** or
@@ -70,10 +75,10 @@ On a standard WSLg desktop the game uses X11 through XWayland. This avoids a
 close the game and other windows with a broken pipe error. No changes to the
 desktop settings or saved campaign are needed.
 
-If your own compositor also calls its socket `wayland-0`, set `XDG_RUNTIME_DIR`
+If another compositor also calls its socket `wayland-0`, set `XDG_RUNTIME_DIR`
 to its directory. The game keeps native Wayland when that socket differs from
-WSLg's. You can also run `GHOSTNYAN_NATIVE_WAYLAND=1 cargo run` to disable the
-workaround for that launch. Avoid it on the affected WSLg desktop.
+WSLg's. Run `GHOSTNYAN_NATIVE_WAYLAND=1 cargo run` to disable the workaround
+for that launch. Avoid it on the affected WSLg desktop.
 
 For the original 28 December preview, select X11 for just one launch. Run this
 command in a checkout, or replace `cargo run` with the Linux executable.
@@ -138,6 +143,10 @@ through costs 8 AP including the 4 AP opening charge. Check **INCL DOOR**
 before committing. The door shuts behind the traveller. A closed door blocks a
 shot even when another operative sees the target. The **POWER** square shuts
 down the loader for an extra 40 AP.
+
+After one click, move the pointer to compare another order. The white centre
+and price follow the pointer. **Enter** still commits the square marked in
+gold. Click the new destination once to move the pin for free.
 
 ### Move the view and pause
 
@@ -912,14 +921,15 @@ new `trial-*` commands when you need a comparable replay or score.
 
 ### Read the movement and attack overlays
 
-Gold light follows an affordable route. The white rim and centre square slide
-towards the destination. A click always uses the square under the pointer. Red
-brackets frame a visible target and tighten on confirmation preview. A white
-impact mark means damage. Press **F** to alternate full and reduced motion.
-Reduced motion skips travel, changing operative poses, edge jitter and moving
-highlights while preserving the preview and impact fade. Selecting a teammate
-leaves the hit marker on the original target until it fades. Press **M**
-independently to mute audio.
+Gold light follows an affordable route. The white centre square marks the
+destination priced in the command ribbon. The thin rim glides into place even
+when the pointer sweeps across the whole street. Click as soon as the centre
+moves. The first click pins the order. Red brackets frame a visible target and
+tighten on confirmation preview. A white impact mark means damage. Press **F**
+to alternate full and reduced motion. Reduced motion skips travel, operative
+pose changes, edge jitter and moving highlights while preserving the preview
+and impact fade. Selecting a teammate leaves the hit marker on the original
+target until it fades. Press **M** independently to mute audio.
 
 Both sides now turn, walk, climb and respond to contact. An order takes effect
 once when confirmed. Wait for the action to finish or press **Enter** during

@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 import numpy as np
 from cast_motion.firing import raised, southwest_guard
-from cast_motion.pages import MOVES, Atlas
+from cast_motion.pages import MOVES, Atlas, indexed
 from cast_motion.paint import board, point
 from cast_motion.patrol import CYCLES, LINKS, perform
 from cast_motion.rungs import climb, grip, harness
@@ -22,9 +22,9 @@ from cast_motion.slings import attach
 from cast_motion.stride import THIGH, TRACKS, Camera, legs, step
 from cast_motion.supports import BASES, floor_contact
 from cast_motion.wardrobe import SUITS, source
-from cast_motion.workshop import BOOKS, STEPS, performance, routines, stock
+from cast_motion.workshop import BOOKS, STEPS, local, performance, routines, stock
 from field_cast import ART, field_page
-from field_motion import build
+from field_motion import build, station_grid
 from field_turns import STANCES
 from PIL import Image
 from scipy.ndimage import label
@@ -181,6 +181,82 @@ def connected(image, rect):
 
 class PackedArt(unittest.TestCase):
     """Treat the material the renderer actually decodes as the test fixture."""
+
+    def test_crane_shares_the_reviewed_night_people_colours(self):
+        source = Path(__file__).parent / "cast_motion" / "night.hex"
+        palette = bytes.fromhex(source.read_text(encoding="ascii"))
+        self.assertEqual(len(palette), 255 * 3)
+        with Image.open(PAGES / "night.png") as page:
+            self.assertEqual(page.info["transparency"], 255)
+            self.assertEqual(bytes(page.getpalette()[:765]), palette)
+        sample = Image.new("RGBA", (4, 4))
+        sample.putpixel((2, 2), (108, 71, 42, 255))
+        built = indexed(sample, "night")
+        self.assertEqual(built.info["transparency"], 255)
+        self.assertEqual(bytes(built.getpalette()[:765]), palette)
+        self.assertEqual(
+            built.getpixel((0, 0)), 255, "clear pixel uses the reserved index"
+        )
+        self.assertNotEqual(built.getpixel((2, 2)), 255, "opaque ink survives indexing")
+
+    def test_inspection_grid_clears_offset_loads_and_shadows(self):
+        poses = [(0, 0, 350, 423, 175, 354), (2, 2, 412, 462, 216, 380)]
+        shadow = (0, 0, 440, 170, 209, 48)
+        width, height, below = station_grid([shadow, *poses])
+        for _, _, w, h, x, y in [shadow, *poses]:
+            self.assertGreaterEqual(width // 2 - max(x, w - x), 8)
+            self.assertGreaterEqual(height - below - y, 22)
+            self.assertGreaterEqual(below - (h - y), 8)
+
+    def test_lou_raises_the_box_without_lifting_a_wheel(self):
+        seq = json.loads((PAGES / "night.json").read_bytes())["19"]
+        self.assertEqual(len(seq), 12)
+        with Image.open(PAGES / "night.png") as page:
+            frames = []
+            for x, y, w, h, u, v in seq:
+                self.assertEqual((w, h, u, v), (350, 423, 175, 354))
+                frames.append(page.crop((x, y, x + w, y + h)).convert("RGBA"))
+        self.assertEqual(len(BASES[19]), 4)
+        for px, py, _ in BASES[19]:
+            dx, dy = px - 175, py - 354
+            self.assertLessEqual(abs(dx + 2 * dy), 4 * 56)
+            self.assertLessEqual(abs(2 * dy - dx), 3 * 56)
+            tyre = (px - 2, py - 2, px + 3, py + 3)
+            for frame in frames:
+                self.assertEqual(frame.crop(tyre), frames[0].crop(tyre))
+        panel = (92, 213, 171, 265)
+        self.assertNotEqual(frames[0].crop(panel), frames[6].crop(panel))
+        self.assertEqual(frames[0].crop(panel), frames[6].crop((92, 199, 171, 251)))
+
+    def test_lou_renderer_moves_the_load_and_keeps_the_supports(self):
+        first, pivot = performance(19, 0)
+        raised, next_pivot = performance(19, 6)
+        self.assertEqual(pivot, next_pivot, "hoisting keeps the ground pivot")
+        for px, py, _ in BASES[19]:
+            x, y = local(px, py)
+            wheel = (x - 2, y - 2, x + 3, y + 3)
+            self.assertEqual(
+                first.crop(wheel), raised.crop(wheel), "support stays planted"
+            )
+        panel = (*local(92, 213), *local(171, 265))
+        lifted = (*local(92, 199), *local(171, 251))
+        self.assertNotEqual(first.crop(panel), raised.crop(panel), "load moves upward")
+        self.assertEqual(
+            first.crop(panel), raised.crop(lifted), "load moves fourteen pixels"
+        )
+
+    def test_lou_contact_entry_aligns_all_four_supports(self):
+        x, y, width, height, pivot_x, pivot_y = json.loads(
+            (PAGES / "contact.json").read_bytes()
+        )["19"][0]
+        with Image.open(PAGES / "contact.png") as page:
+            shadow = page.crop((x, y, x + width, y + height)).convert("RGBA")
+        _, (source_x, source_y) = stock()[19]
+        for px, py, _ in BASES[19]:
+            target = (pivot_x + px - source_x, pivot_y + py - source_y)
+            self.assertGreater(
+                shadow.getpixel(target)[3], 150, f"support at {px},{py} has a shadow"
+            )
 
     def test_reject_clipped_and_empty_parts(self):
         atlas = Atlas()

@@ -3,6 +3,8 @@
 #[cfg(test)]
 mod cast_tests;
 mod compass;
+mod fill;
+pub(super) use fill::bar;
 mod floors;
 mod ground;
 mod guidance;
@@ -12,6 +14,8 @@ mod labels;
 mod locals;
 mod markers;
 mod overhead;
+#[cfg(test)]
+mod pointer_tests;
 mod scale;
 pub(super) mod signals;
 use ab_glyph::{Font, FontRef, ScaleFont, point};
@@ -27,6 +31,8 @@ use super::{
 };
 
 pub(super) type Ink = [u8; 4];
+/// Canvas rows shared by the lens, picking and camera drag. Row 748 is the gold rule.
+pub(super) const MAP_ROWS: std::ops::Range<i32> = 76..748;
 pub(super) const PAPER: Ink = [255, 249, 231, 255];
 pub(super) const GOLD: Ink = [255, 202, 9, 255];
 pub(super) const RED: Ink = [255, 85, 57, 255];
@@ -49,20 +55,6 @@ pub(super) fn dot(im: &mut RgbaImage, x: i32, y: i32, c: Ink) {
         && let Some(p) = im.get_pixel_mut_checked(a, b)
     {
         p.blend(&Rgba(c));
-    }
-}
-
-/// Fill a clipped rectangle, e.g. a title stripe.
-pub(super) fn bar(
-    im: &mut RgbaImage,
-    (x, y): (i32, i32),
-    (width, height): (i32, i32),
-    colour: Ink,
-) {
-    for j in y..y + height {
-        for i in x..x + width {
-            dot(im, i, j, colour);
-        }
     }
 }
 
@@ -180,8 +172,8 @@ impl Hud {
     fn header(&self, im: &mut RgbaImage, g: &Game, frame: &Frame) {
         let b = &g.battle;
         let m = &b.map;
-        bar(im, (0, 0), (1440, 76), DARK);
-        for y in 0..76 {
+        bar(im, (0, 0), (1440, MAP_ROWS.start), DARK);
+        for y in 0..MAP_ROWS.start {
             bar(im, (0, y), (115 - y.div_euclid(4), 1), GOLD);
         }
         self.fonts
@@ -237,7 +229,7 @@ impl Hud {
             0,
             752,
         );
-        bar(im, (0, 748), (1440, 5), GOLD);
+        bar(im, (0, MAP_ROWS.end), (1440, 5), GOLD);
         self.fonts.text(im, ((200, 755), 52, GOLD), name);
         self.fonts.text(
             im,

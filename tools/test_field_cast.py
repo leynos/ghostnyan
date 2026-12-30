@@ -40,6 +40,40 @@ class Register(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "footprint"):
             actors.check_people(self.people)
 
+    def test_lou_keeps_the_printed_source_and_uses_a_larger_berth(self):
+        self.assertEqual(self.people[18]["size"], "3×2")
+        actors.check_people(self.people)
+        lou = json.loads((actors.ART / "guide.json").read_text())["people"][18]
+        self.assertEqual(lou["span"], [4, 3])
+        self.assertEqual(lou["frame"][3], 423)
+        self.assertIn("freight box", lou["look"])
+        self.people[18]["size"] = "4×3"
+        with self.assertRaisesRegex(ValueError, "footprint"):
+            actors.check_people(self.people)
+
+    def test_pack_expands_lou_without_changing_the_source_book(self):
+        people = [
+            {
+                **person,
+                "side": "Ally",
+                "meta": "work",
+                "look": "blue container",
+                "line": "ready",
+            }
+            for person in self.people
+        ]
+        plates = [
+            [Image.new("RGBA", (12, 20), "red") for _ in range(10)] for _ in range(6)
+        ]
+        actors.check_people(people)
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            actors.pack(people, [[19]], plates, output)
+            guide = json.loads((output / "guide.json").read_text(encoding="utf-8"))
+        self.assertEqual(people[18]["size"], "3×2", "source footprint remains printed")
+        self.assertEqual(guide["people"][18]["span"], [4, 3], "field berth grows")
+        self.assertIn("small blue freight box", guide["people"][18]["look"])
+
     def test_clipped_accessory(self):
         page = Image.new("RGB", (360, 300), (85, 100, 132))
         ink = ImageDraw.Draw(page)
@@ -75,7 +109,8 @@ class Register(unittest.TestCase):
                 image = page.crop((x - 1, y - 1, x + w + 1, y + h + 1))
                 self.assertEqual(image.getbbox(), (1, 1, w + 1, h + 1), row["name"])
                 self.assertEqual(row["i"], index)
-                self.assertEqual(tuple(row["span"]), actors.SPANS[index - 1])
+                expected = (4, 3) if index == 19 else actors.SPANS[index - 1]
+                self.assertEqual(tuple(row["span"]), expected)
             self.assertEqual(len(library["people"]), 60)
             self.assertFalse(np.asarray(page)[~occupied, 3].any(), "orphan pixel")
 
@@ -90,11 +125,12 @@ class Register(unittest.TestCase):
             }
             for person in self.people
         ]
-        colours = [
-            (index * 3, index * 4, index * 2, 255) for index in range(1, 61)
-        ]
+        colours = [(index * 3, index * 4, index * 2, 255) for index in range(1, 61)]
         plates = [
-            [Image.new("RGBA", (12, 20), colour) for colour in colours[start : start + 10]]
+            [
+                Image.new("RGBA", (12, 20), colour)
+                for colour in colours[start : start + 10]
+            ]
             for start in range(0, 60, 10)
         ]
         with tempfile.TemporaryDirectory() as temporary:

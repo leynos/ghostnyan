@@ -20,11 +20,19 @@ pub(in crate::play) struct Feedback {
     last: Option<usize>,
 }
 
+/// Undo the two-to-one foreshortening of the floor diamonds.
+fn distance((a, b): Point, (x, y): Point) -> i32 { (x - a).abs().max(2 * (y - b).abs()) }
+
 /// Approach an anchor in projected ground units, avoiding overshoot on reversal.
 fn slide((a, b): Point, (x, y): Point, speed: i32) -> Point {
-    let span = (x - a).abs().max(2 * (y - b).abs()).max(speed);
+    let span = distance((a, b), (x, y)).max(speed);
     let step = |change: i32| (change * speed).div_euclid(span);
     (a + step(x - a), b + step(y - b))
+}
+
+/// A missing target clears its trail even on a repeated presentation tick.
+const fn should_refresh_path(changed: bool, advance: bool, target: Option<Pos>) -> bool {
+    changed || advance || target.is_none()
 }
 
 impl Feedback {
@@ -39,10 +47,14 @@ impl Feedback {
     /// A resource or aim change can invalidate a preview without moving the cursor.
     pub fn invalidate(&mut self) { self.preview = None; }
 
-    /// Move the rim while the hit box remains on the current target.
+    /// Keep at most half a tile of travel after a sweep across the entire screen.
     pub(super) fn track(&mut self, target: Option<Point>) {
+        const HALF_TILE: i32 = 28;
         self.focus = match (self.focus, target) {
-            (Some(a), Some(b)) if !self.reduced => Some(slide(a, b, 28)),
+            (Some(from), Some(to)) if !self.reduced => {
+                let remaining = distance(from, to) - HALF_TILE;
+                Some(slide(from, to, remaining.max(HALF_TILE)))
+            }
             _ => target,
         };
     }
@@ -63,43 +75,59 @@ impl Feedback {
         self.selected = Some(foot);
     }
 
-    /// Fade only changed edges. Shared route prefixes remain fully illuminated.
-    fn light_path(&mut self) {
-        let segments = match &self.preview {
-            Some((_, Order::Walk(path))) => path.steps.as_slice(),
-            _ => &[],
-        };
-        for segment in &mut self.trails {
-            segment.2 = if self.reduced {
-                0
-            } else {
-                segment.2.saturating_sub(40)
-            };
+    /// Fade old edges or retain only those shared with the new preview.
+    fn reconcile_trails(&mut self, advance: bool, edges: &[(Pos, Pos)]) {
+        if self.reduced {
+            self.trails.clear();
+        } else if advance {
+            for segment in &mut self.trails {
+                segment.2 = segment.2.saturating_sub(40);
+            }
+        } else {
+            // Several new routes can arrive in one tick. Keep only their common light.
+            self.trails.retain(|&(a, b, _)| edges.contains(&(a, b)));
         }
+    }
+
+    /// Fade only changed edges. Shared route prefixes remain fully illuminated.
+    fn light_path(&mut self, advance: bool) {
+        let Some((_, Order::Walk(path))) = &self.preview else {
+            self.trails.clear();
+            return;
+        };
+        let edges: Vec<_> = path
+            .steps
+            .iter()
+            .copied()
+            .zip(path.steps.iter().copied().skip(1))
+            .collect();
+        self.reconcile_trails(advance, &edges);
         let initial = if self.reduced { 255 } else { 69 };
-        for (&a, &b) in segments.iter().zip(segments.iter().skip(1)) {
+        for (a, b) in edges {
             let Some(edge) = self.trails.iter_mut().find(|p| (p.0, p.1) == (a, b)) else {
                 self.trails.push((a, b, initial));
                 continue;
             };
-            edge.2 = if self.reduced {
-                255
-            } else {
-                edge.2.saturating_add(109)
-            };
+            if advance {
+                edge.2 = edge.2.saturating_add(109);
+            }
         }
         self.trails.retain(|p| p.2 > 0);
     }
 
     /// Resolve the preview only on new input, independent of the render rate.
     pub fn update(&mut self, battle: &Battle, frame: &Frame, (target, tick): (Option<Pos>, usize)) {
-        if self.preview.as_ref().map(|(p, _)| *p) != target {
+        let changed = self.preview.as_ref().map(|(p, _)| *p) != target;
+        let advance = self.last != Some(tick);
+        if changed {
             self.preview = target.map(|p| (p, battle.preview(p)));
         }
-        if self.last != Some(tick) {
+        if should_refresh_path(changed, advance, target) {
             self.track(target.map(|p| p.screen(0)));
+            self.light_path(advance);
+        }
+        if advance {
             self.selection(frame);
-            self.light_path();
             self.last = Some(tick);
         }
     }

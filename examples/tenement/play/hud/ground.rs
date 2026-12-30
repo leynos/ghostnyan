@@ -71,7 +71,25 @@ impl<'a> Tile<'a> {
         dot(im, x, y, tint(tint(c, self.strength), strength));
     }
 
+    /// Skip depth lookups for diamonds wholly outside the moving camera.
     fn ring(&self, im: &mut RgbaImage, radius: i32, c: Ink) {
+        if !self.ring_visible(im, radius) {
+            return;
+        }
+        self.ring_edges(im, radius, c);
+    }
+
+    /// Cull a diamond before sampling the camera depth at each edge pixel.
+    fn ring_visible(&self, im: &RgbaImage, radius: i32) -> bool {
+        let outside = |centre: i32, half: i32, limit: u32| {
+            centre < -half || i64::from(centre - half) >= i64::from(limit)
+        };
+        !outside(self.point.0, radius, im.width())
+            && !outside(self.point.1, radius.div_euclid(2), im.height())
+    }
+
+    /// Trace both projected edges against the same occlusion mask.
+    fn ring_edges(&self, im: &mut RgbaImage, radius: i32, c: Ink) {
         for dx in -radius..=radius {
             let h = (radius - dx.abs()).div_euclid(2);
             self.ink(im, (dx, h), c);
@@ -225,12 +243,14 @@ fn preview(im: &mut RgbaImage, g: &Game) {
     let cursor = Tile::at(g, Anchor { point, depth }, g.strength(p.2));
     cursor.ring(im, 52, PAPER);
     cursor.ring(im, 51, tint(PAPER, 160));
+    // The centre and fire tint identify the priced cell even during the rim's glide.
+    let destination = Tile::level(g, *p);
     if matches!(order, Order::Shoot { .. }) {
-        cursor.wash(im, RED);
+        destination.wash(im, RED);
     }
     for x in -3..=3 {
         for y in -3..=3 {
-            cursor.ink(im, (x, y), PAPER);
+            destination.ink(im, (x, y), PAPER);
         }
     }
 }

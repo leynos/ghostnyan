@@ -23,7 +23,7 @@ impl Game {
             self.hover = None;
             return;
         };
-        if !(76..748).contains(&y) {
+        if !super::hud::MAP_ROWS.contains(&y) {
             self.hover = None;
             return;
         }

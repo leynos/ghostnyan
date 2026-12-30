@@ -233,7 +233,17 @@ fn silent_consumer_stall_turns_indicator_off_until_polling_resumes() {
     output
         .channels()
         .expect("published channels")
-        .poll_at_for_test(stalled_at);
+        .freeze_mixer_time(stalled_at);
+    assert_eq!(
+        game.status_at(stalled_at),
+        Status::Off,
+        "clock alone cannot recover audio"
+    );
+    assert_eq!(
+        samples.by_ref().take(8).count(),
+        8,
+        "poll four stereo frames"
+    );
     assert_eq!(
         game.status_at(stalled_at),
         Status::On,

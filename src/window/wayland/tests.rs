@@ -9,6 +9,7 @@ use super::{same_socket, wslg_prefers_x11};
 
 #[rstest]
 #[case::default_displays(&[], true)]
+#[case::standard_opt_out(&[("GHOSTNYAN_NATIVE_WAYLAND", "1")], false)]
 #[case::absolute_socket(&[("WAYLAND_DISPLAY", "/mnt/wslg/runtime-dir/wayland-0")], true)]
 #[case::interop_only(&[("WSL_DISTRO_NAME", ""), ("WSL_INTEROP", "/run/WSL/1_interop")], true)]
 #[case::ordinary_linux(&[("WSL_DISTRO_NAME", "")], false)]
