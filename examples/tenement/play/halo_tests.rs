@@ -198,3 +198,39 @@ fn end_turn_button_cannot_steal_an_open_order() {
         "the outside click leaves the order open"
     );
 }
+
+#[test]
+fn end_turn_button_discards_a_pending_walk_without_playback() {
+    let mut game = focused();
+    let Pos(x, y, z) = game.battle.operative().expect("Onyx deployed").pos;
+    let destination = [
+        Pos(x + 1, y, z),
+        Pos(x - 1, y, z),
+        Pos(x, y + 1, z),
+        Pos(x, y - 1, z),
+    ]
+    .into_iter()
+    .find(|&p| matches!(game.battle.preview(p), super::Order::Walk(_)))
+    .expect("a neighbouring tile accepts a walk");
+    game.hover = Some(destination);
+    game.click().expect("pin the walk");
+    assert_eq!(
+        game.confirm,
+        Some(destination),
+        "a walk awaits confirmation"
+    );
+    click(&mut game, 1300, 953);
+    assert!(!game.playback.playing(), "reduced motion skips playback");
+    assert!(
+        matches!(game.battle.preview(destination), super::Order::Walk(_)),
+        "the pinned walk is still legal"
+    );
+    let next = game.battle.sight();
+    pressed(&mut game, NamedKey::Enter);
+    assert_eq!(
+        game.battle.sight(),
+        next,
+        "Enter cannot carry a walk across phases"
+    );
+    assert_eq!(game.confirm, None, "phase handover disarms the walk");
+}

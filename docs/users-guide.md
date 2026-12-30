@@ -139,16 +139,17 @@ down the loader for an extra 40 AP.
 selected operative. Use **Q** and **E** to pan left and right, **W** and **D**
 to pan up and down, and **Z** to change zoom. A dim lower floor is visible for
 context. Only the active floor accepts orders. **Enter** skips playback of a
-committed order. Further orders are ignored until playback ends. When you
-switch operatives, the gold selection marker reaches the new operative within
-220 milliseconds, even across the map. A rapid second switch redirects it from
-its current position. Reduced motion places it immediately.
+committed order. Further orders are ignored until playback ends. After a
+switch, the gold selection marker reaches the new operative within 220
+milliseconds, even across the map. A rapid second switch redirects it from its
+current position. Reduced motion places it immediately.
 
 Press **Escape** to pause. Choose **Resume**, **Controls** or **Options**
 without spending AP. **Restart Mission** (also **R** in battle) and **Return to
 Title** ask for confirmation. Cancelling keeps the current battle. Click **End
 Turn** in the lower-right command ribbon or press **Space** to finish the
-player phase. The button is unavailable while an order plays.
+player phase. Both discard any unconfirmed route. The button is unavailable
+while an order plays.
 
 ### Turn and aim
 
