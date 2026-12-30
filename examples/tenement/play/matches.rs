@@ -17,7 +17,7 @@ fn advance(b: &mut Battle, slot: usize, goal: Pos, cap: usize) -> Result<bool> {
     let occupied = b.known(slot);
     let prior = b.selected;
     b.select(slot);
-    if let Some(path) = b.map.board.route(actor.pos, goal, &occupied) {
+    if let Some(path) = b.map.board.sample_route(actor.pos, goal, &occupied) {
         let destination = path
             .steps
             .iter()

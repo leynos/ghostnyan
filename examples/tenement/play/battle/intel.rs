@@ -161,7 +161,7 @@ impl Battle {
         let step = self
             .map
             .board
-            .route(from, *goal, known)
+            .sample_route(from, *goal, known)
             .and_then(|route| route.steps.get(1).copied());
         (step, true)
     }

@@ -596,7 +596,11 @@ review command prints the policy, decision cap and recorded terminal reason for
 non-default policy or cap inputs. For a defender order it also prints the
 selected search result and work counters. The `routes` counter counts defender
 route attempts in those searches. It does not count the squad policy's travel
-to objectives or mouse hover previews.
+to objectives or mouse hover previews. The audit CSV appends a `match_routes`
+column that includes squad travel, previews made by the squad policy, defender
+routing and failed requests. For example, a squad that reaches the exit before
+any defender moves can have positive `match_routes` and zero `routes`. Read
+columns by name if importing an earlier CSV.
 
 The audit prints comma-separated rows for 29 locations and seeds zero to two.
 Each case runs once immediately and once after holding for six rounds. Try a

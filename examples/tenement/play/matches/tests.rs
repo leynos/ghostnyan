@@ -249,6 +249,15 @@ fn named_policy_replays_with_measured_work(#[case] policy: SquadPolicy) -> Resul
         "equipment and power consequences add input changes outside decisions"
     );
     assert_eq!(
+        summary.match_routes,
+        case.battle.map.board.attempts(),
+        "the audit reads the active board"
+    );
+    assert!(
+        summary.match_routes > summary.routes,
+        "count squad routing as well as defender planning"
+    );
+    assert_eq!(
         summary.generated,
         tape.evaluations
             .iter()
@@ -294,4 +303,40 @@ fn policy_changes_onyx_reserve(#[case] policy: SquadPolicy, #[case] reserve: i32
     );
     assert_eq!(onyx.ap, 100, "reserving points must not deduct them twice");
     Ok(())
+}
+
+#[rstest]
+fn measurement_is_opt_in_and_counts_rejections() {
+    use crate::play::board::{Board, Cells};
+    let mut board = Board::default();
+    let a = Pos(0, 0, 0);
+    let b = Pos(0, 1, 0);
+    board.floor.extend([a, b]);
+    let open = Cells::new();
+    assert!(
+        board.sample_route(a, b, &open).is_some(),
+        "ordinary route should succeed"
+    );
+    assert_eq!(
+        board.attempts(),
+        0,
+        "ordinary play must leave the counter off"
+    );
+    board.start_sample();
+    assert!(
+        board.route(a, b, &open).is_some(),
+        "the pure query must still route"
+    );
+    assert_eq!(board.attempts(), 0, "pure queries must not contribute");
+    assert!(
+        board.sample_route(a, b, &open).is_some(),
+        "sampling must preserve the route"
+    );
+    assert!(
+        board.sample_route(a, b, &Cells::from([b])).is_none(),
+        "occupied destination must fail"
+    );
+    assert_eq!(board.attempts(), 2, "include rejected requests");
+    board.start_sample();
+    assert_eq!(board.attempts(), 0, "a new match must start at zero");
 }

@@ -605,15 +605,17 @@ planner call includes changes to its input sets, generated offers and eligible
 candidates. Equipment damage and power changes also refresh the join and add
 their input retractions before the next decision. Count speculative bids and
 fallbacks independently. The `routes` field counts defender planning attempts.
-The appended `match_routes` column counts every call to the board's A* router
-from the start of play through termination, including squad previews, failed
-requests and consequence processing. The match opts its own board into a fresh
-counter after deployment. Replay uses a separate board and interactive play
-leaves sampling disabled. The peak is the largest eligible set in one search.
-Mean regret uses thousandths of a utility point. A missed decisive choice means
-strictly positive local regret. It need not change the mission outcome. The
-Bevy scenarios in `examples/tenement/play/battle/knowledge.feature` check both
-a broken sight line and a report surviving a power cut.
+Match code calls `Board::sample_route` to count a request before delegating to
+the pure `Board::route` query used by map validation. The appended
+`match_routes` column counts every call to the board's A* router from the start
+of play through termination, including squad previews, failed requests and
+consequence processing. The match opts its own board into a fresh counter after
+deployment. Replay uses a separate board and interactive play leaves sampling
+disabled. The peak is the largest eligible set in one search. Mean regret uses
+thousandths of a utility point. A missed decisive choice means strictly
+positive local regret. It need not change the mission outcome. The Bevy
+scenarios in `examples/tenement/play/battle/knowledge.feature` check both a
+broken sight line and a report surviving a power cut.
 
 Playback verifies state without running the planner. Timings in microseconds
 separate deployment, recorded play with the oracle and replay. They exclude

@@ -93,16 +93,17 @@ impl Board {
         self.edges(from, occupied).any(|(p, _)| p == to)
     }
 
-    /// Include rejected requests in the match workload.
-    fn count_attempt(&self) {
+    /// Record match work before routing, including a blocked target. Generation
+    /// and other callers outside the simulation use the pure `route` query.
+    pub fn sample_route(&self, start: Pos, end: Pos, occupied: &Cells) -> Option<Route> {
         if let Some(count) = &self.searches {
             count.fetch_add(1, Ordering::Relaxed);
         }
+        self.route(start, end, occupied)
     }
 
     /// Return the cheapest legal route. A diagonal over open ground costs six.
     pub fn route(&self, start: Pos, end: Pos, occupied: &Cells) -> Option<Route> {
-        self.count_attempt();
         if !self.floor.contains(&start) || !self.floor.contains(&end) {
             return None;
         }

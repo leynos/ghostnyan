@@ -174,7 +174,7 @@ impl Battle {
         match self
             .map
             .board
-            .route(actor.pos, p, &self.known(self.selected))
+            .sample_route(actor.pos, p, &self.known(self.selected))
             .map(|mut route| {
                 if p == SWITCH && !self.offline {
                     route.ap += 40;

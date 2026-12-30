@@ -289,7 +289,7 @@ impl Battle {
         let step = self
             .map
             .board
-            .route(unit.pos, target, &obstacles)
+            .sample_route(unit.pos, target, &obstacles)
             .and_then(|route| route.steps.get(1).copied())
             .filter(|step| *step != target);
         (step, true)
