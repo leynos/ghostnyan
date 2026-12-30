@@ -1,0 +1,189 @@
+name: Qualify the 30 December campaign preview
+
+on:
+  push:
+    branches: [build-preview-20261230]
+
+permissions:
+  contents: read
+
+env:
+  SOURCE: 97b84cd16fa06f3364ca4f684b065d85399877f9
+  CARGO_BUILD_JOBS: '3'
+  RUSTFLAGS: ''
+
+jobs:
+  campaign:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            ext: ''
+          - runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            ext: ''
+          - runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            ext: '.exe'
+          - runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            ext: '.exe'
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      EXT: ${{ matrix.ext }}
+    steps:
+      - name: Check out the exact tip of the application stack
+        uses: actions/checkout@900f2210b1d28bbbd0bd22d17926b9e224e8f231
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Install Linux audio headers and linker
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -o Acquire::Retries=3 update
+          sudo apt-get -o Acquire::Retries=3 install --no-install-recommends -y libasound2-dev pkg-config clang
+      - name: Match the native compiler to the pin
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          pin=$(awk -F'"' '/^channel = / {print $2; exit}' rust-toolchain.toml)
+          test -n "$pin"
+          toolchain="$pin-$TARGET"
+          rustup toolchain install "$toolchain" --profile minimal --no-self-update --force-non-host
+          rustc "+$toolchain" -vV | tr -d '\r' | tee compiler.txt
+          grep -Fx "host: $TARGET" compiler.txt
+          echo "RUSTUP_TOOLCHAIN=$toolchain" >> "$GITHUB_ENV"
+      - name: Build the campaign and replay driver
+        run: cargo build --release --locked --bin ghostnyan --example tenement
+      - name: Check the Linux runtime dependencies
+        if: runner.os == 'Linux'
+        run: |
+          readelf -Wd target/release/ghostnyan | grep NEEDED | tee libraries.txt
+          if grep -q 'libbz2' libraries.txt; then
+            echo 'The preview still needs a distribution-specific bzip2 library.' >&2
+            exit 1
+          fi
+      - name: Verify in-memory DBSP and compare the selected adapter
+        run: |
+          cargo test --locked --release --lib -- play::combat:: | tee evaluator.log
+          grep -F '12 passed; 0 failed' evaluator.log
+          grep -F 'selected_join_handles_an_incomplete_previous_result ... ok' evaluator.log
+          grep -F 'equipment_changes_preserve_every_actors_candidates ... ok' evaluator.log
+          grep -F 'successive_hits_and_misses_match ... ok' evaluator.log
+      - name: Check sound startup and mission retries
+        run: |
+          cargo test --locked --release --lib -- play::audio:: retry_reuses_the_open_attempt | tee audio.log
+          grep -F '22 passed; 0 failed' audio.log
+      - name: Check immediate targeting, field guide and cast placement
+        run: |
+          cargo test --locked --release --lib -- pointer_tests play::campaign::tests::guide:: field_card_matches_the_character heavy_equipment opening_cast_stays_legible the_crane_does_not_erase | tee field.log
+          grep -F '28 passed; 0 failed' field.log
+          grep -F 'pointer_crosses_the_street ... ok' field.log
+          grep -F 'lou_has_room_for_the_hoist_and_its_labels ... ok' field.log
+          grep -F 'browsing_keeps_the_playback_choice::case_1_playing ... ok' field.log
+          grep -F 'browsing_keeps_the_playback_choice::case_2_stopped ... ok' field.log
+          grep -F 'reduced_motion_leaves_poses_on_their_own_row ... ok' field.log
+          grep -F 'field_card_matches_the_character::case_1_baths ... ok' field.log
+          grep -F 'field_card_matches_the_character::case_2_registry ... ok' field.log
+      - name: Check mouse orders, landing hints and persistent door states
+        run: |
+          cargo test --locked --release --lib -- mouse_tests manual_door_tests hinge_and_restore first_arrival a_missing_open_side switching_operatives_arrives_within_the_budget halo_ end_turn_button clicking_the_selected_operative_cancels_the_menu | tee controls.log
+          grep -F '54 passed; 0 failed' controls.log
+          grep -F 'halo_uses_the_same_order_as_the_text_panel ... ok' controls.log
+          grep -F 'switching_operatives_arrives_within_the_budget ... ok' controls.log
+          grep -F 'end_turn_button_matches_space_and_ignores_double_clicks ... ok' controls.log
+          grep -F 'selected_actor_click_cancels_tile_action::case_1_landing ... ok' controls.log
+      - name: Check Linux display selection and X11 wheel releases
+        if: runner.os == 'Linux'
+        run: |
+          cargo test --locked --release --lib -- window::tests::display_selection window::x11::tests | tee display.log
+          grep -F '13 passed; 0 failed' display.log
+      - name: Check campaign progress and replay a complete extraction
+        run: |
+          cargo test --locked --release --lib -- play::campaign::tests::journey | tee journey.log
+          grep -F '2 passed; 0 failed' journey.log
+          cargo test --locked --release --lib -- play::embedded::tests | tee checkout.log
+          grep -F '5 passed; 0 failed' checkout.log
+          driver="target/release/examples/tenement$EXT"
+          "$driver" replay-check
+          "$driver" trace
+          "$driver" city-check 1 0 < tools/preview/night/tenement.inputs 2>&1 | tee night.log
+          grep -F '2634 verified 25 decisions Won' night.log
+          "$driver" trial-series pilot > pilot.json
+      - name: Compare all 783 outcomes with the reviewed build
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+
+          pilot = Path("pilot.json").read_bytes().replace(b"\r\n", b"\n")
+          digest = hashlib.sha256(pilot).hexdigest()
+          print(f"Pilot with decisions and trace hashes: {digest}")
+          if digest != "e3ff1cf1c9ec56b502f1dd4129737e4594afd1a2b7bd24c245cc1af1d09f3ce8":
+              raise SystemExit("Pilot diverged from the direct reference")
+          rows = json.loads(pilot)["rows"]
+          fields = ("stage", "seed", "plan", "pack", "result")
+          data = [{field: row[field] for field in fields} for row in rows]
+          digest = hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+          print(f"{len(rows)} pilot results: {digest}")
+          if len(rows) != 783 or digest != "f0a8e40778dfa0200c31d267ca8bfdddc3356a37deb12b8575f5f0984c0e34cb":
+              raise SystemExit("Pilot outcomes differ from the reviewed campaign")
+          PY
+      - name: Open the campaign on interactive Windows runners
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not [Environment]::UserInteractive) {
+              Write-Output 'The runner has no interactive Windows desktop.'
+              exit 0
+          }
+          $exe = (Resolve-Path 'target/release/ghostnyan.exe').Path
+          $game = Start-Process -FilePath $exe -WorkingDirectory $env:RUNNER_TEMP -PassThru -NoNewWindow
+          try {
+              $limit = [DateTime]::UtcNow.AddSeconds(30)
+              do {
+                  if ($game.WaitForExit(250)) {
+                      throw "The game exited during launch with code $($game.ExitCode)."
+                  }
+                  $game.Refresh()
+                  if ([DateTime]::UtcNow -gt $limit) {
+                      throw 'The Ghost Nyan window did not open within 30 seconds.'
+                  }
+              } until ($game.MainWindowTitle -eq 'Ghost Nyan')
+              if ($game.WaitForExit(3000) -or -not $game.Responding) {
+                  throw 'The game stopped responding on its opening screen.'
+              }
+              if (-not $game.CloseMainWindow() -or -not $game.WaitForExit(10000) -or $game.ExitCode -ne 0) {
+                  throw 'The window failed to close normally.'
+              }
+              Write-Output 'The campaign window opened, responded and closed cleanly.'
+          } finally {
+              if (-not $game.HasExited) {
+                  $game.Kill()
+                  $game.WaitForExit(5000) | Out-Null
+              }
+              $game.Dispose()
+          }
+      - name: Package only the playable executable
+        run: |
+          mkdir dist
+          name="ghostnyan-$TARGET$EXT"
+          cp "target/release/ghostnyan$EXT" "dist/$name"
+          cd dist
+          sha256sum --binary "$name" > "$name.sha256"
+      - name: Retain the tested binary and checksum for collection
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: campaign-${{ matrix.target }}
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
