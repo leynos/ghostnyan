@@ -1,11 +1,19 @@
 //! Replay public orders and reject a recorder that loses the active operative.
+use rstest::{fixture, rstest};
+
 use super::{Aim, Battle, District, Notice, Pos, Result, Utility, Weapon};
 use crate::play::board::{Board, Cells};
 
-#[test]
-fn selection_survives_phase_end() -> Result<()> {
+#[fixture]
+fn recorded() -> Result<Battle> {
     let mut battle = Battle::new(District::generate(2, 0)?)?;
     battle.record();
+    Ok(battle)
+}
+
+#[rstest]
+fn selection_survives_phase_end(recorded: Result<Battle>) -> Result<()> {
+    let mut battle = recorded?;
     battle.select(2);
     battle.end()?;
     let replay = battle.tape.ok_or("no tape")?.replay()?;
@@ -16,10 +24,9 @@ fn selection_survives_phase_end() -> Result<()> {
     Ok(())
 }
 
-#[test]
-fn replay_preserves_weapon_and_reserve() -> Result<()> {
-    let mut battle = Battle::new(District::generate(2, 0)?)?;
-    battle.record();
+#[rstest]
+fn replay_preserves_weapon_and_reserve(recorded: Result<Battle>) -> Result<()> {
+    let mut battle = recorded?;
     battle.select(3);
     battle.utility(Utility::Guard);
     battle.aim = Aim::Aimed;
