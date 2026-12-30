@@ -243,7 +243,6 @@ impl Game {
             Order::Select(_) => {
                 self.skip();
                 self.battle.act(pos)?;
-                self.feedback.cancel();
                 self.hover = None;
                 self.confirm = None;
             }

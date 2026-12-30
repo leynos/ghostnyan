@@ -223,10 +223,16 @@ mod tests {
                 "presentation and selection key {key} must preserve the active hit"
             );
         }
+        game.hover = Some(game.battle.unit(1).ok_or("missing teammate")?.pos);
+        game.click()?;
+        assert_eq!(
+            game.battle.selected, 1,
+            "a friendly click must select the teammate"
+        );
         assert_eq!(
             game.feedback.impact,
             Some((target, 3)),
-            "changing motion settings must preserve the active hit"
+            "a friendly click must preserve the hit location and its original clock"
         );
         let mut active = super::RgbaImage::new(1440, 980);
         super::impact(&mut active, &game);
