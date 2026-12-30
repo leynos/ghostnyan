@@ -130,6 +130,19 @@ playthrough. Run the gates again and compare the branch with M1. Rollback uses
 the validated M1 commit. Leave context-sensitive scoring for a deliberate
 design.
 
+### M3. Repository-local skills
+
+Keep each skill in its own directory under `.agents/skills/`. Use the entry
+point to select a concrete workflow and link to the longer recipes. Check every
+directory name, front matter, launcher prompt, example path and filter. Use the
+skill creator's `quick_validate.py` on each directory. Check the installed
+scripts and manifests against the actual checkout. Exercise representative
+commands with the existing assets, including the two shield traces, the
+hospital stairs, the zero-budget negative control and the voice mix. Use the
+same repository gates as the implementation. Do not submit new generation
+requests or install skills globally. The approved game code at 09a5658 remains
+the rollback point for this documentation layer.
+
 ## Verification plan
 
 Start each changed contract with a failing regression, then implement and
@@ -222,7 +235,13 @@ necessary while preserving existing deliverables.
   pointer and keyboard events. Rechecked the 121 histories and 2,088 held-out
   games. The results match M1. Facing contributes to the replay digest.
 - [x] 2026-12-28 16:40 UTC. Completed M2 implementation and playtesting.
-- [ ] Install and validate the requested skills above the application.
+- [x] 2026-12-28 16:45 UTC. Published both game milestones in draft PR 25
+  after the repository gates, native window and Windows replay passed.
+- [x] 2026-12-28 16:48 UTC. Installed the
+  [seven production skills](../contents.md#repository-local-agent-skills) on
+  `production-skills` above the application. Validated the seven entry points
+  and 22 reference documents. Rehearsed the hospital clip, observer trace and
+  three pruning budgets using built assets.
 - [ ] Extend the stack and qualify the requested four preview binaries.
 
 ## Surprises & discoveries

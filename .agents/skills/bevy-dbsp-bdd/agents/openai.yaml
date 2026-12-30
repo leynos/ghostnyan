@@ -1,0 +1,4 @@
+interface:
+  display_name: "Bevy and DBSP behaviour tests"
+  short_description: "Exercise a live circuit in a headless rstest-bdd scenario"
+  default_prompt: "Use $bevy-dbsp-bdd to test that losing sight retracts an attack in Bevy."

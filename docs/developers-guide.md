@@ -275,6 +275,27 @@ as a test assertion on the SHA string. The sole exception is the
 confirm that `setup-rust` supports `rustflags`, document and assert the first
 capable revision. Remove that literal revision assertion once the probe exists.
 
+## Maintain the local skills
+
+The [skill index](contents.md#repository-local-agent-skills) lists the seven
+workflows in `.agents/skills/`. Open a new session in this checkout to discover
+them. For example, ask `$bevy-dbsp-bdd` to follow the shield scenario through
+both evaluators. Use `$dbsp-game-logic` for the offer and equipment join and
+`$stateright-game-self-play` for the consequences of dropping a branch.
+
+Keep a skill's scope in its front matter. Its directory name and `name` must
+match. Give the launcher a concrete example using that name in
+`agents/openai.yaml`. Link each longer recipe from the entry point and keep the
+underlying decisions in the relevant design or production guide.
+
+When a command changes, follow it from the repository root in a fresh scratch
+task. Check the discovered test names, rendered frame or decoded audio. A valid
+document can still lead to a test filter that selects nothing. Compare an exact
+search with its oracle and include a control that loses a decision. For art and
+sound, rehearse with local takes and recorded receipts. Keep account
+identifiers, job history, raw responses and credentials out of the skills.
+Describe optional upstream tools separately from tested local paths.
+
 ## Campaign and workshop
 
 The [campaign decision](adrs/adr-0005-local-campaign-progress.md) defines the

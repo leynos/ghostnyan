@@ -11,6 +11,8 @@ compact and omits build output such as `target/`.
 
 ```plaintext
 .
+├── .agents/
+│   └── skills/
 ├── .cargo/
 │   └── config.toml
 ├── .config/
@@ -71,6 +73,10 @@ compact and omits build output such as `target/`.
 
 ## Path responsibilities
 
+- [`.agents/skills/`](contents.md#repository-local-agent-skills) holds
+  project skills. Each directory contains a `SKILL.md` entry point, the
+  discovery metadata in `agents/openai.yaml` and focused examples in
+  `references/`.
 - `.cargo/config.toml`: Configures Cargo defaults for local development,
   including the Linux linker and the thread development flag.
 
