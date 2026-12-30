@@ -2,6 +2,11 @@
 
 use crate::Result;
 
+/// Apply penetration before armour, e.g. 32 against 6 with 4 yields 30.
+pub(super) fn damage(power: i32, armour: i32, penetration: i32) -> i32 {
+    (power - (armour - penetration).max(0)).max(0)
+}
+
 /// Input fields are power, protection, penetration, chance and percentile roll.
 type Shot = (i32, i32, i32, i32, i32);
 
@@ -27,9 +32,4 @@ impl FireControl for Ballistics {
             0
         })
     }
-}
-
-/// Apply penetration before armour, e.g. 32 against 6 with 4 yields 30.
-pub(super) fn damage(power: i32, armour: i32, penetration: i32) -> i32 {
-    (power - (armour - penetration).max(0)).max(0)
 }

@@ -20,7 +20,7 @@ development headers. Keep logs under a dated scratch task.
 
 1. [x] Propose the behaviour rules and test contracts. Review them against
    the existing example with an independent reviewer. Record revisions.
-2. [ ] Extract domain commands, read models and optional recording at the
+2. [x] Extract domain commands, read models and optional recording at the
    boundary. Compare a headless extraction with the existing Bevy scenario.
    Preserve the outcome, AP, heat, rolls and order. Demonstrate replay.
 3. [ ] Drive live hostile actions with DBSP facts and deterministic ranking.
@@ -75,3 +75,9 @@ controller recalculated routes. Record each defender choice and return the
 accepted route. Keep actor slots and borrowed boards inside the rules boundary.
 Use a lethal snapshot for the interruption scenario because the current
 reaction cannot select a component.
+
+The first implementation uses an optional typed in-memory tape at the command
+boundary. Exact slot snapshots replace a digest for seven units. This avoids
+collisions and does no snapshot work during ordinary play. The headless replay
+check covers all three opponent decisions and returns the accepted route to the
+renderer.

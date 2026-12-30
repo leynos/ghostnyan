@@ -214,7 +214,7 @@ impl Hud {
     fn preview(im: &mut RgbaImage, g: &Game) -> String {
         let b = &g.battle;
         let Some(p) = g.confirm.or(g.hover) else {
-            return b.message.clone();
+            return b.notice.text();
         };
         let xy = p.screen(g.pan);
         diamond(im, xy, 50, PAPER);
@@ -225,7 +225,7 @@ impl Hud {
         };
         match b.preview(p) {
             Order::Select(i) => format!("Select {}", NAMES.get(i).unwrap_or(&"")),
-            Order::Denied(reason) => reason.into(),
+            Order::Denied(reason) => reason.text().into(),
             Order::Walk(route) => {
                 for cell in &route.steps {
                     ring(im, cell.screen(g.pan), GOLD);
@@ -363,7 +363,7 @@ impl Hud {
             self.text(
                 &mut im,
                 ((320, 304), 98, DARK),
-                &g.battle.message.to_uppercase(),
+                &g.battle.notice.text().to_uppercase(),
             );
             self.text(
                 &mut im,

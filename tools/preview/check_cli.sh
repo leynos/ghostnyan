@@ -27,6 +27,9 @@ reject() {
     grep -Fq -- "$message" "$out/$label.stderr"
 }
 
+timeout --kill-after=5s 45s "$binary" replay-check > "$out/replay.stdout"
+test ! -s "$out/replay.stdout"
+
 timeout --kill-after=5s 45s "$binary" voxels 2 101 > "$out/voxels.txt"
 printf '%s  %s\n' c138f82fc8b2af4ef783118697cee91b916e4caa0c82b187a4d92ae6fc413b1f "$out/voxels.txt" | sha256sum --check --status
 

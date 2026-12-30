@@ -72,6 +72,11 @@ impl Board {
             .chain(self.links.get(&p).copied().filter(clear).map(|q| (q, 20)))
     }
 
+    /// Validate a single edge against current physical occupancy.
+    pub fn can_step(&self, from: Pos, to: Pos, occupied: &Cells) -> bool {
+        self.edges(from, occupied).any(|(p, _)| p == to)
+    }
+
     /// Return the cheapest legal route. A diagonal over open ground costs six.
     pub fn route(&self, start: Pos, end: Pos, occupied: &Cells) -> Option<Route> {
         if !self.floor.contains(&start) || !self.floor.contains(&end) {
