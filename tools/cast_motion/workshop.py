@@ -129,4 +129,4 @@ def stationary(book, destination):
         if BOOKS[(person - 1) // 20] == book:
             for tick in range(STEPS):
                 page.add(str(person), *performance(person, tick))
-    return page.write(Path(destination), book)
+    return page.write(Path(destination), book, preserve_alpha=book == "tenants")

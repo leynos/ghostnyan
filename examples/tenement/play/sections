@@ -844,6 +844,7 @@ r.night 13 11 1 1 1
 e.girder 14 11 1 1 1
 r.night 14 11 1 1 1
 e.girder -13 -6 2 1 1
+r.night -13 -6 2 1 1
 e.girder -12 5 2 1 1
 r.night -12 5 2 1 1
 :e.girder -11 -6 2 1 1
@@ -984,6 +985,21 @@ r.night 13 9 2 1 1
 -r.night 15 8 2 1 1
 e.girder 14 9 2 1 1
 r.night 14 9 2 1 1
+r.mesh-post -9 1 0 1 1
+r.mesh-post -3 1 0 1 1
+-r.mesh-post -8 10 0 1 1
+-r.night-post -11 6 1 1 1
++-r.night-post -8 -7 1 1 1
+r.night-post -1 -2 1 1 1
+r.night-post 1 8 1 1 1
++-r.night-post 11 -2 1 1 1
+-r.night-post 15 10 1 1 1
+r.night-post -13 -6 2 1 1
+-r.night-post -10 -6 2 1 1
+-r.night-post -8 4 2 1 1
+r.night-post 3 -6 2 1 1
+-r.night-post 9 -2 2 1 1
+-r.night-post 15 8 2 1 1
 
 .............................
 .............................
@@ -1638,7 +1654,9 @@ r.night -11 11 1 1 1
 +-e.plinth -9 -7 1 1 1
 +-r.night -9 -7 1 1 1
 +-e.plinth -9 -4 1 1 1
++-r.night -9 -4 1 1 1
 +-e.plinth -9 -3 1 1 1
++-r.night -9 -3 1 1 1
 +-e.plinth -9 -2 1 1 1
 +-r.night -9 -2 1 1 1
 +-e.plinth -9 -1 1 1 1
@@ -1646,8 +1664,11 @@ r.night -11 11 1 1 1
 +-e.plinth -9 0 1 1 1
 +-r.night -9 0 1 1 1
 +-e.plinth -9 1 1 1 1
++-r.night -9 1 1 1 1
 +-e.plinth -9 2 1 1 1
++-r.night -9 2 1 1 1
 +-e.plinth -9 5 1 1 1
++-r.night -9 5 1 1 1
 :e.plinth -10 6 1 1 1
 -e.plinth -9 6 1 1 1
 -r.night -9 6 1 1 1
@@ -1668,15 +1689,19 @@ r.night -9 -7 1 1 1
 e.plinth -8 -7 1 1 1
 r.night -8 -7 1 1 1
 +e.plinth -8 -4 1 1 1
++r.night -8 -4 1 1 1
 e.plinth -7 -7 1 1 1
 r.night -7 -7 1 1 1
 +e.plinth -7 -4 1 1 1
++r.night -7 -4 1 1 1
 e.plinth -6 -7 1 1 1
 r.night -6 -7 1 1 1
 +e.plinth -6 -4 1 1 1
++r.night -6 -4 1 1 1
 e.plinth -5 -7 1 1 1
 r.night -5 -7 1 1 1
 +e.plinth -5 -4 1 1 1
++r.night -5 -4 1 1 1
 e.plinth -4 -7 1 1 1
 r.night -4 -7 1 1 1
 +e.plinth -4 -4 1 1 1
@@ -1712,6 +1737,7 @@ r.night 3 -7 1 1 1
 e.plinth 4 -7 1 1 1
 r.night 4 -7 1 1 1
 +e.plinth 4 -4 1 1 1
++r.night 4 -4 1 1 1
 e.plinth 5 -7 1 1 1
 r.night 5 -7 1 1 1
 +e.plinth 5 -4 1 1 1
@@ -1835,6 +1861,7 @@ r.night -11 9 2 1 1
 -e.plinth -9 4 2 1 1
 -r.night -9 4 2 1 1
 -e.plinth -9 5 2 1 1
+-r.night -9 5 2 1 1
 -e.plinth -9 8 2 1 1
 -r.night -9 8 2 1 1
 e.plinth -10 9 2 1 1
@@ -1844,12 +1871,15 @@ r.night -9 -6 2 1 1
 e.plinth -9 8 2 1 1
 r.night -9 8 2 1 1
 e.plinth -8 -6 2 1 1
+r.night -8 -6 2 1 1
 e.plinth -8 8 2 1 1
 r.night -8 8 2 1 1
 e.plinth -7 -6 2 1 1
+r.night -7 -6 2 1 1
 e.plinth -7 8 2 1 1
 r.night -7 8 2 1 1
 e.plinth -6 -6 2 1 1
+r.night -6 -6 2 1 1
 e.plinth -6 8 2 1 1
 r.night -6 8 2 1 1
 e.plinth -5 -6 2 1 1
@@ -1867,15 +1897,19 @@ r.night -3 8 2 1 1
 e.plinth -2 -6 2 1 1
 r.night -2 -6 2 1 1
 e.plinth -2 8 2 1 1
+r.night -2 8 2 1 1
 e.plinth -1 -6 2 1 1
 r.night -1 -6 2 1 1
 e.plinth -1 8 2 1 1
+r.night -1 8 2 1 1
 e.plinth 0 -6 2 1 1
 r.night 0 -6 2 1 1
 e.plinth 0 8 2 1 1
+r.night 0 8 2 1 1
 e.plinth 1 -6 2 1 1
 r.night 1 -6 2 1 1
 e.plinth 1 8 2 1 1
+r.night 1 8 2 1 1
 e.plinth 2 -6 2 1 1
 r.night 2 -6 2 1 1
 e.plinth 2 8 2 1 1
@@ -1966,6 +2000,24 @@ r.night 13 11 2 1 1
 -r.night 15 10 2 1 1
 e.plinth 14 11 2 1 1
 r.night 14 11 2 1 1
+r.mesh-post -6 2 0 1 1
+-r.mesh-post -9 0 0 1 1
+r.mesh-post -4 -7 0 1 1
++-r.night-post -10 4 1 1 1
++-r.night-post -9 -7 1 1 1
+-r.night-post -9 10 1 1 1
+r.night-post 5 -7 1 1 1
++r.night-post 5 -4 1 1 1
+-r.night-post 15 9 1 1 1
+-r.night-post -12 -2 2 1 1
+-r.night-post -9 5 2 1 1
+-r.night-post -9 8 2 1 1
+r.night-post 7 -6 2 1 1
+r.night-post 7 8 2 1 1
+-r.night-post 12 -6 2 1 1
+-r.night-post 13 4 2 1 1
+r.night-post 13 4 2 1 1
+-r.night-post 15 10 2 1 1
 
 .............................
 .............................
@@ -2669,16 +2721,19 @@ r.brass -7 11 1 1 1
 +e.white -6 -5 1 1 1
 +r.brass -6 -5 1 1 1
 +e.white -5 -5 1 1 1
++r.brass -5 -5 1 1 1
 +e.white -4 -5 1 1 1
 +r.brass -4 -5 1 1 1
 +e.white -3 -5 1 1 1
 +r.brass -3 -5 1 1 1
 +e.white -2 -5 1 1 1
++r.brass -2 -5 1 1 1
 +e.white -1 -5 1 1 1
 +r.brass -1 -5 1 1 1
 +e.white 0 -5 1 1 1
 +r.brass 0 -5 1 1 1
 +e.white 1 -5 1 1 1
++r.brass 1 -5 1 1 1
 +e.white 2 -5 1 1 1
 +r.brass 2 -5 1 1 1
 :-e.white 4 -10 1 1 1
@@ -2805,6 +2860,7 @@ r.brass -11 9 2 1 1
 -e.white -9 3 2 1 1
 -r.brass -9 3 2 1 1
 -e.white -9 4 2 1 1
+-r.brass -9 4 2 1 1
 -e.white -9 5 2 1 1
 -r.brass -9 5 2 1 1
 -e.white -9 6 2 1 1
@@ -2905,6 +2961,18 @@ r.brass 12 5 2 1 1
 -r.brass 14 4 2 1 1
 e.white 13 5 2 1 1
 r.brass 13 5 2 1 1
++-r.brass-post -7 1 1 1 1
++-r.brass-post -6 -4 1 1 1
++-r.brass-post -6 4 1 1 1
+-r.brass-post -6 10 1 1 1
++-r.brass-post 4 -6 1 1 1
+r.brass-post 8 -6 1 1 1
++r.brass-post 10 1 1 1 1
+-r.brass-post 15 10 1 1 1
+-r.brass-post -9 8 2 1 1
+r.brass-post 9 -6 2 1 1
+-r.brass-post 11 -2 2 1 1
+-r.brass-post 14 4 2 1 1
 
 .............................
 .............................
@@ -3751,7 +3819,9 @@ r.glass 6 -6 2 1 1
 e.white 7 -6 2 1 1
 r.glass 7 -6 2 1 1
 +e.white 8 -6 2 1 1
++r.glass 8 -6 2 1 1
 +e.white 9 -6 2 1 1
++r.glass 9 -6 2 1 1
 +-e.white 11 -6 2 1 1
 +-r.glass 11 -6 2 1 1
 +-e.white 11 -5 2 1 1
@@ -3810,6 +3880,22 @@ r.glass 13 7 2 1 1
 -r.glass 15 6 2 1 1
 e.white 14 7 2 1 1
 r.glass 14 7 2 1 1
+-r.glass-post -8 2 1 1 1
+-r.glass-post -7 1 1 1 1
+-r.glass-post -7 5 1 1 1
+r.glass-post -8 8 1 1 1
++-r.glass-post -5 -2 1 1 1
+-r.glass-post -2 8 1 1 1
++r.glass-post 7 -4 1 1 1
+-r.glass-post 10 1 1 1 1
+r.glass-post 10 1 1 1 1
+-r.glass-post 11 6 1 1 1
+-r.glass-post 15 10 1 1 1
+-r.glass-post -12 -6 2 1 1
+-r.glass-post -8 8 2 1 1
++r.glass-post 9 -6 2 1 1
+-r.glass-post 11 -2 2 1 1
+-r.glass-post 15 6 2 1 1
 
 .............................
 .............................
@@ -4561,6 +4647,7 @@ r.brass -6 8 1 1 1
 e.signal -5 8 1 1 1
 r.brass -5 8 1 1 1
 +-e.signal -3 -6 1 1 1
++-r.brass -3 -6 1 1 1
 +-e.signal -3 -5 1 1 1
 +-r.brass -3 -5 1 1 1
 +e.signal -4 -4 1 1 1
@@ -4613,6 +4700,7 @@ r.brass 10 -5 1 1 1
 :e.signal 11 -8 1 1 1
 :e.signal 11 2 1 1 1
 -e.signal 12 2 1 1 1
+-r.brass 12 2 1 1 1
 e.signal 11 10 1 1 1
 r.brass 11 10 1 1 1
 :e.signal 12 -6 1 1 1
@@ -4680,6 +4768,7 @@ r.brass -12 10 2 1 1
 -e.signal -10 -5 2 1 1
 -r.brass -10 -5 2 1 1
 -e.signal -10 -4 2 1 1
+-r.brass -10 -4 2 1 1
 -e.signal -10 -3 2 1 1
 -r.brass -10 -3 2 1 1
 -e.signal -10 -2 2 1 1
@@ -4693,11 +4782,13 @@ r.brass -12 10 2 1 1
 -e.signal -10 2 2 1 1
 -r.brass -10 2 2 1 1
 -e.signal -10 3 2 1 1
+-r.brass -10 3 2 1 1
 -e.signal -10 4 2 1 1
 -r.brass -10 4 2 1 1
 -e.signal -10 5 2 1 1
 -r.brass -10 5 2 1 1
 -e.signal -10 6 2 1 1
+-r.brass -10 6 2 1 1
 -e.signal -10 7 2 1 1
 -r.brass -10 7 2 1 1
 e.signal -11 10 2 1 1
@@ -4840,6 +4931,19 @@ r.brass 13 10 2 1 1
 -r.brass 15 9 2 1 1
 e.signal 14 10 2 1 1
 r.brass 14 10 2 1 1
+-r.brass-post -8 5 1 1 1
+-r.brass-post -8 8 1 1 1
+-r.brass-post -4 7 1 1 1
++-r.brass-post -3 -5 1 1 1
++r.brass-post -1 -6 1 1 1
+-r.brass-post 7 -6 1 1 1
+r.brass-post 9 -7 1 1 1
+r.brass-post 10 -5 1 1 1
+-r.brass-post 12 2 1 1 1
+-r.brass-post 15 9 1 1 1
+-r.brass-post -11 -6 2 1 1
+-r.brass-post -10 7 2 1 1
+-r.brass-post 15 9 2 1 1
 
 ................#########....
 ................#########..#.
@@ -5456,11 +5560,14 @@ r.stone -13 8 1 1 1
 e.white -12 8 1 1 1
 r.stone -12 8 1 1 1
 +-e.white -10 -6 1 1 1
++-r.stone -10 -6 1 1 1
 +-e.white -10 -5 1 1 1
++-r.stone -10 -5 1 1 1
 :e.white -11 4 1 1 1
 e.white -11 8 1 1 1
 r.stone -11 8 1 1 1
 +e.white -10 -6 1 1 1
++r.stone -10 -6 1 1 1
 :e.white -10 4 1 1 1
 -e.white -9 4 1 1 1
 -r.stone -9 4 1 1 1
@@ -5511,13 +5618,18 @@ r.stone -9 8 1 1 1
 +e.white 1 -6 1 1 1
 +r.stone 1 -6 1 1 1
 +e.white 2 -1 1 1 1
++r.stone 2 -1 1 1 1
 +e.white 3 -1 1 1 1
++r.stone 3 -1 1 1 1
 +e.white 4 -1 1 1 1
++r.stone 4 -1 1 1 1
 +e.white 6 -1 1 1 1
 +e.white 7 -1 1 1 1
 +r.stone 7 -1 1 1 1
 +e.white 8 -1 1 1 1
++r.stone 8 -1 1 1 1
 +e.white 9 -1 1 1 1
++r.stone 9 -1 1 1 1
 :-e.white 11 -10 1 1 1
 :-e.white 11 -9 1 1 1
 :-e.white 11 -8 1 1 1
@@ -5528,6 +5640,7 @@ r.stone -9 8 1 1 1
 :-e.white 11 -3 1 1 1
 :-e.white 11 -2 1 1 1
 +e.white 10 -1 1 1 1
++r.stone 10 -1 1 1 1
 e.white 11 11 1 1 1
 r.stone 11 11 1 1 1
 e.white 12 11 1 1 1
@@ -5762,6 +5875,17 @@ r.stone 13 10 2 1 1
 -r.stone 15 9 2 1 1
 e.white 14 10 2 1 1
 r.stone 14 10 2 1 1
++-r.stone-post -10 -5 1 1 1
+-r.stone-post -9 4 1 1 1
+-r.stone-post -8 7 1 1 1
++r.stone-post 1 -6 1 1 1
++r.stone-post 10 -1 1 1 1
+-r.stone-post 15 10 1 1 1
+-r.stone-post -11 -2 2 1 1
+-r.stone-post -8 6 2 1 1
+r.stone-post 10 -6 2 1 1
++-r.stone-post 13 -6 2 1 1
+-r.stone-post 15 9 2 1 1
 
 .............................
 .............................
@@ -6544,7 +6668,9 @@ e.girder -5 5 1 1 1
 r.brass -5 5 1 1 1
 :e.girder -4 -6 1 1 1
 -e.girder -3 -6 1 1 1
+-r.brass -3 -6 1 1 1
 -e.girder -3 -5 1 1 1
+-r.brass -3 -5 1 1 1
 -e.girder -3 -4 1 1 1
 -r.brass -3 -4 1 1 1
 -e.girder -3 -3 1 1 1
@@ -6664,7 +6790,9 @@ r.brass -14 9 2 1 1
 -e.girder -12 -5 2 1 1
 -r.brass -12 -5 2 1 1
 -e.girder -12 -4 2 1 1
+-r.brass -12 -4 2 1 1
 -e.girder -12 -3 2 1 1
+-r.brass -12 -3 2 1 1
 -e.girder -12 -2 2 1 1
 -r.brass -12 -2 2 1 1
 e.girder -13 9 2 1 1
@@ -6860,6 +6988,23 @@ r.brass 13 11 2 1 1
 -r.brass 15 10 2 1 1
 e.girder 14 11 2 1 1
 r.brass 14 11 2 1 1
++-r.brass-post -9 1 1 1 1
++-r.brass-post -8 2 1 1 1
+-r.brass-post -8 8 1 1 1
++r.brass-post -6 -6 1 1 1
+-r.brass-post -3 4 1 1 1
++r.brass-post 4 -6 1 1 1
+r.brass-post 8 -2 1 1 1
+-r.brass-post 15 10 1 1 1
+-r.brass-post -12 -2 2 1 1
+-r.brass-post -10 5 2 1 1
+-r.brass-post -10 8 2 1 1
++r.brass-post -1 -6 2 1 1
+-r.brass-post 2 5 2 1 1
++r.brass-post 9 -6 2 1 1
+r.brass-post 9 8 2 1 1
+-r.brass-post 12 -6 2 1 1
+-r.brass-post 15 10 2 1 1
 
 #############################
 #...#....#..................#
@@ -7517,6 +7662,7 @@ r.night -7 7 1 1 1
 e.girder -6 7 1 1 1
 r.night -6 7 1 1 1
 +e.girder -5 -2 1 1 1
++r.night -5 -2 1 1 1
 e.girder -5 7 1 1 1
 r.night -5 7 1 1 1
 :e.girder -4 -2 1 1 1
@@ -7564,7 +7710,9 @@ r.night 0 7 1 1 1
 +-e.girder 4 -4 1 1 1
 +-r.night 4 -4 1 1 1
 +-e.girder 4 -3 1 1 1
++-r.night 4 -3 1 1 1
 +e.girder 3 -2 1 1 1
++r.night 3 -2 1 1 1
 +e.girder 4 -6 1 1 1
 +r.night 4 -6 1 1 1
 +e.girder 5 -6 1 1 1
@@ -7777,6 +7925,30 @@ r.night 13 3 2 1 1
 -r.night 15 2 2 1 1
 e.girder 14 3 2 1 1
 r.night 14 3 2 1 1
+r.mesh-post 14 -10 0 1 1
+-r.mesh-post -14 10 0 1 1
+-r.mesh-post 14 10 0 1 1
++-r.night-post -11 5 1 1 1
++-r.night-post -9 4 1 1 1
+-r.night-post -9 9 1 1 1
++r.night-post -6 -6 1 1 1
++r.night-post -5 -2 1 1 1
+-r.night-post -2 4 1 1 1
+-r.night-post 1 6 1 1 1
++-r.night-post 4 -3 1 1 1
++r.night-post 9 -6 1 1 1
+-r.night-post 15 -2 1 1 1
++r.night-post -14 -6 2 1 1
++-r.night-post -12 -2 2 1 1
+-r.night-post -9 4 2 1 1
+-r.night-post -9 9 2 1 1
+-r.night-post -4 -7 2 1 1
+-r.night-post -2 7 2 1 1
+r.night-post 2 -9 2 1 1
+r.night-post 7 -6 2 1 1
+-r.night-post 12 -6 2 1 1
+r.night-post 11 -4 2 1 1
+-r.night-post 15 2 2 1 1
 
 .............................
 ..........#####..............
@@ -8352,6 +8524,7 @@ e.plinth 14 11 0 1 1
 :e.plinth -13 -7 1 1 1
 :e.plinth -13 6 1 1 1
 -e.plinth -12 6 1 1 1
+-r.stone -12 6 1 1 1
 e.plinth -13 8 1 1 1
 r.stone -13 8 1 1 1
 :e.plinth -12 -7 1 1 1
@@ -8423,9 +8596,11 @@ r.stone 2 -5 1 1 1
 +e.plinth 3 2 1 1 1
 +e.plinth 4 2 1 1 1
 +e.plinth 5 2 1 1 1
++r.stone 5 2 1 1 1
 +e.plinth 6 2 1 1 1
 +e.plinth 8 2 1 1 1
 +e.plinth 9 2 1 1 1
++r.stone 9 2 1 1 1
 +e.plinth 10 2 1 1 1
 +r.stone 10 2 1 1 1
 :-e.plinth 12 -7 1 1 1
@@ -8508,15 +8683,18 @@ r.stone -13 7 2 1 1
 +-r.stone -11 -3 2 1 1
 :e.plinth -12 -2 2 1 1
 -e.plinth -11 -2 2 1 1
+-r.stone -11 -2 2 1 1
 e.plinth -12 7 2 1 1
 r.stone -12 7 2 1 1
 -e.plinth -10 2 2 1 1
 -r.stone -10 2 2 1 1
 e.plinth -11 7 2 1 1
+r.stone -11 7 2 1 1
 :e.plinth -10 -6 2 1 1
 e.plinth -10 2 2 1 1
 r.stone -10 2 2 1 1
 e.plinth -10 7 2 1 1
+r.stone -10 7 2 1 1
 :-e.plinth -8 -10 2 1 1
 :-e.plinth -8 -9 2 1 1
 :-e.plinth -8 -7 2 1 1
@@ -8560,8 +8738,11 @@ r.stone -6 -6 2 1 1
 e.plinth -5 -6 2 1 1
 r.stone -5 -6 2 1 1
 e.plinth -4 -6 2 1 1
+r.stone -4 -6 2 1 1
 e.plinth -3 -6 2 1 1
+r.stone -3 -6 2 1 1
 e.plinth -2 -6 2 1 1
+r.stone -2 -6 2 1 1
 e.plinth -1 -6 2 1 1
 r.stone -1 -6 2 1 1
 e.plinth 0 -6 2 1 1
@@ -8585,8 +8766,11 @@ r.stone 7 -7 2 1 1
 e.plinth 8 -7 2 1 1
 r.stone 8 -7 2 1 1
 e.plinth 9 -7 2 1 1
+r.stone 9 -7 2 1 1
 e.plinth 10 -7 2 1 1
+r.stone 10 -7 2 1 1
 e.plinth 11 -7 2 1 1
+r.stone 11 -7 2 1 1
 :e.plinth 12 -6 2 1 1
 -e.plinth 13 -6 2 1 1
 -r.stone 13 -6 2 1 1
@@ -8637,6 +8821,24 @@ r.stone 13 10 2 1 1
 -r.stone 15 9 2 1 1
 e.plinth 14 10 2 1 1
 r.stone 14 10 2 1 1
+-r.mesh-post -9 6 0 1 1
+r.mesh-post -6 2 0 1 1
+-r.stone-post -12 6 1 1 1
+-r.stone-post -8 7 1 1 1
+r.stone-post 2 -5 1 1 1
++r.stone-post 5 2 1 1 1
++r.stone-post 10 2 1 1 1
+-r.stone-post 13 -4 1 1 1
+r.stone-post 13 -4 1 1 1
+-r.stone-post 15 9 1 1 1
+-r.stone-post -11 -2 2 1 1
+-r.stone-post -10 2 2 1 1
+r.stone-post -10 2 2 1 1
+-r.stone-post -8 6 2 1 1
+-r.stone-post 5 -7 2 1 1
+r.stone-post 11 -7 2 1 1
+-r.stone-post 13 -6 2 1 1
+-r.stone-post 15 9 2 1 1
 
 .............................
 .............................
@@ -9309,6 +9511,7 @@ r.glass -7 7 1 1 1
 +-e.white -5 -6 1 1 1
 +-r.glass -5 -6 1 1 1
 +-e.white -5 -5 1 1 1
++-r.glass -5 -5 1 1 1
 +-e.white -5 -4 1 1 1
 +-r.glass -5 -4 1 1 1
 :e.white -6 -3 1 1 1
@@ -9358,12 +9561,15 @@ e.white 3 7 1 1 1
 r.glass 3 7 1 1 1
 :e.white 4 -6 1 1 1
 e.white 4 2 1 1 1
+r.glass 4 2 1 1 1
 e.white 4 7 1 1 1
 r.glass 4 7 1 1 1
 :e.white 5 -6 1 1 1
 :e.white 5 1 1 1 1
 -e.white 6 1 1 1 1
+-r.glass 6 1 1 1 1
 e.white 5 2 1 1 1
+r.glass 5 2 1 1 1
 -e.white 6 5 1 1 1
 -r.glass 6 5 1 1 1
 e.white 5 7 1 1 1
@@ -9411,7 +9617,9 @@ r.glass 13 10 1 1 1
 -e.white 15 -4 1 1 1
 -r.glass 15 -4 1 1 1
 -e.white 15 -3 1 1 1
+-r.glass 15 -3 1 1 1
 -e.white 15 -2 1 1 1
+-r.glass 15 -2 1 1 1
 -e.white 15 -1 1 1 1
 -r.glass 15 -1 1 1 1
 -e.white 15 0 1 1 1
@@ -9502,9 +9710,11 @@ r.glass -5 7 2 1 1
 e.white -4 7 2 1 1
 r.glass -4 7 2 1 1
 e.white -3 -6 2 1 1
+r.glass -3 -6 2 1 1
 e.white -3 7 2 1 1
 r.glass -3 7 2 1 1
 e.white -2 -6 2 1 1
+r.glass -2 -6 2 1 1
 e.white -2 7 2 1 1
 r.glass -2 7 2 1 1
 e.white -1 -6 2 1 1
@@ -9598,6 +9808,21 @@ r.glass 13 6 2 1 1
 -r.glass 15 5 2 1 1
 e.white 14 6 2 1 1
 r.glass 14 6 2 1 1
+r.mesh-post -8 9 0 1 1
+r.mesh-post 10 9 0 1 1
++-r.glass-post -11 5 1 1 1
+-r.glass-post -10 9 1 1 1
+-r.glass-post -5 -3 1 1 1
++r.glass-post 1 -6 1 1 1
+-r.glass-post 6 1 1 1 1
+-r.glass-post 6 5 1 1 1
+r.glass-post 5 7 1 1 1
+-r.glass-post 15 9 1 1 1
+-r.glass-post -13 1 2 1 1
+r.glass-post -12 6 2 1 1
+-r.glass-post -3 4 2 1 1
+-r.glass-post 11 6 2 1 1
+-r.glass-post 15 5 2 1 1
 
 ....####.....................
 ....####.....####..###.......
@@ -10252,17 +10477,20 @@ e.signal -13 8 1 1 1
 r.brass -13 8 1 1 1
 :e.signal -12 -7 1 1 1
 -e.signal -11 0 1 1 1
+-r.brass -11 0 1 1 1
 e.signal -12 9 1 1 1
 r.brass -12 9 1 1 1
 :e.signal -11 -7 1 1 1
 -e.signal -10 -3 1 1 1
 -r.brass -10 -3 1 1 1
 -e.signal -10 -2 1 1 1
+-r.brass -10 -2 1 1 1
 -e.signal -10 -1 1 1 1
 -r.brass -10 -1 1 1 1
 e.signal -11 0 1 1 1
 r.brass -11 0 1 1 1
 -e.signal -10 1 1 1 1
+-r.brass -10 1 1 1 1
 -e.signal -10 2 1 1 1
 -r.brass -10 2 1 1 1
 +-e.signal -10 3 1 1 1
@@ -10332,6 +10560,7 @@ r.brass -1 11 1 1 1
 e.signal 0 11 1 1 1
 r.brass 0 11 1 1 1
 +e.signal 1 -6 1 1 1
++r.brass 1 -6 1 1 1
 e.signal 1 11 1 1 1
 r.brass 1 11 1 1 1
 :e.signal 2 -6 1 1 1
@@ -10415,7 +10644,9 @@ r.brass 13 8 1 1 1
 -e.signal 15 -6 1 1 1
 -r.brass 15 -6 1 1 1
 -e.signal 15 -5 1 1 1
+-r.brass 15 -5 1 1 1
 -e.signal 15 -4 1 1 1
+-r.brass 15 -4 1 1 1
 -e.signal 15 -3 1 1 1
 -r.brass 15 -3 1 1 1
 -e.signal 15 -2 1 1 1
@@ -10531,6 +10762,7 @@ r.brass -1 11 2 1 1
 e.signal 0 11 2 1 1
 r.brass 0 11 2 1 1
 +e.signal 1 -6 2 1 1
++r.brass 1 -6 2 1 1
 e.signal 1 11 2 1 1
 r.brass 1 11 2 1 1
 +e.signal 2 -6 2 1 1
@@ -10631,6 +10863,64 @@ r.brass 13 8 2 1 1
 -r.brass 15 6 2 1 1
 e.signal 14 7 2 1 1
 r.brass 14 7 2 1 1
+r.brass-post -14 7 1 1 1
++-r.brass-post -12 5 1 1 1
+r.brass-post -13 8 1 1 1
+-r.brass-post -11 0 1 1 1
+r.brass-post -12 9 1 1 1
+-r.brass-post -10 -1 1 1 1
++-r.brass-post -10 3 1 1 1
+r.brass-post -11 10 1 1 1
+-r.brass-post -9 -4 1 1 1
+-r.brass-post -9 4 1 1 1
+-r.brass-post -7 -5 1 1 1
+-r.brass-post -7 5 1 1 1
+-r.brass-post -5 -6 1 1 1
+-r.brass-post -5 6 1 1 1
++r.brass-post 1 -6 1 1 1
+r.brass-post 3 -5 1 1 1
+r.brass-post 5 -4 1 1 1
+r.brass-post 6 -3 1 1 1
+r.brass-post 7 0 1 1 1
+-r.brass-post 9 4 1 1 1
++-r.brass-post 11 -10 1 1 1
+-r.brass-post 11 10 1 1 1
++-r.brass-post 12 -9 1 1 1
+-r.brass-post 12 9 1 1 1
++-r.brass-post 13 -8 1 1 1
+-r.brass-post 13 8 1 1 1
++-r.brass-post 14 -7 1 1 1
+-r.brass-post 14 7 1 1 1
+-r.brass-post 15 6 1 1 1
+-r.brass-post -13 -2 2 1 1
+r.brass-post -14 7 2 1 1
+r.brass-post -13 8 2 1 1
+r.brass-post -12 9 2 1 1
+r.brass-post -11 10 2 1 1
+-r.brass-post -6 0 2 1 1
+-r.brass-post -5 -1 2 1 1
+-r.brass-post -5 3 2 1 1
+-r.brass-post -4 -4 2 1 1
+-r.brass-post -4 4 2 1 1
+-r.brass-post -2 -5 2 1 1
+-r.brass-post -2 5 2 1 1
+-r.brass-post 0 -6 2 1 1
+-r.brass-post 0 6 2 1 1
++r.brass-post 6 -6 2 1 1
+r.brass-post 8 -5 2 1 1
++-r.brass-post 11 -10 2 1 1
+-r.brass-post 11 -6 2 1 1
+r.brass-post 10 -4 2 1 1
+-r.brass-post 11 10 2 1 1
++-r.brass-post 12 -9 2 1 1
+r.brass-post 11 -3 2 1 1
+-r.brass-post 12 9 2 1 1
++-r.brass-post 13 -8 2 1 1
+r.brass-post 12 0 2 1 1
+-r.brass-post 13 8 2 1 1
++-r.brass-post 14 -7 2 1 1
+-r.brass-post 14 7 2 1 1
+-r.brass-post 15 6 2 1 1
 
 ....................----.....
 ....................----.....
@@ -11621,6 +11911,20 @@ r.night 13 10 2 1 1
 -r.night 15 9 2 1 1
 e.plinth 14 10 2 1 1
 r.night 14 10 2 1 1
+r.brass-post 5 -4 0 1 1
+r.brass-post -1 -3 0 1 1
+-r.night-post -7 4 1 1 1
+-r.night-post -6 5 1 1 1
+-r.night-post -6 10 1 1 1
+r.night-post 10 -4 1 1 1
+r.night-post 10 8 1 1 1
+-r.night-post 14 -3 1 1 1
+-r.night-post 15 10 1 1 1
+-r.night-post -10 -6 2 1 1
+-r.night-post -8 6 2 1 1
++r.night-post 10 -6 2 1 1
+-r.night-post 12 -2 2 1 1
+-r.night-post 15 9 2 1 1
 
 .............................
 .............................
@@ -12444,6 +12748,7 @@ e.girder -14 8 2 1 1
 r.brass -14 8 2 1 1
 :e.girder -13 -6 2 1 1
 -e.girder -12 -6 2 1 1
+-r.brass -12 -6 2 1 1
 e.girder -13 8 2 1 1
 r.brass -13 8 2 1 1
 e.girder -12 8 2 1 1
@@ -12553,6 +12858,7 @@ r.brass 7 8 2 1 1
 e.girder 8 -6 2 1 1
 r.brass 8 -6 2 1 1
 e.girder 8 8 2 1 1
+r.brass 8 8 2 1 1
 e.girder 9 -6 2 1 1
 r.brass 9 -6 2 1 1
 e.girder 9 8 2 1 1
@@ -12619,6 +12925,22 @@ r.brass 13 8 2 1 1
 -r.brass 15 7 2 1 1
 e.girder 14 8 2 1 1
 r.brass 14 8 2 1 1
+r.brass-post -8 6 0 1 1
+r.brass-post -5 6 0 1 1
+r.brass-post 0 6 0 1 1
+r.brass-post 3 6 0 1 1
+r.brass-post 6 6 0 1 1
+r.brass-post -8 11 0 1 1
+-r.brass-post 0 6 0 1 1
+-r.brass-post -9 6 1 1 1
++-r.brass-post 10 -7 1 1 1
++r.brass-post 10 -7 1 1 1
+-r.brass-post 15 8 1 1 1
+-r.brass-post -12 -6 2 1 1
+-r.brass-post -9 5 2 1 1
+r.brass-post 10 -6 2 1 1
+-r.brass-post 12 -2 2 1 1
+-r.brass-post 15 7 2 1 1
 
 .............................
 .............................
@@ -13451,6 +13773,7 @@ r.brass 3 2 1 1 1
 e.girder 4 11 1 1 1
 r.brass 4 11 1 1 1
 +e.girder 5 -6 1 1 1
++r.brass 5 -6 1 1 1
 :e.girder 5 2 1 1 1
 e.girder 5 11 1 1 1
 r.brass 5 11 1 1 1
@@ -13473,6 +13796,7 @@ r.brass 7 11 1 1 1
 e.girder 8 11 1 1 1
 r.brass 8 11 1 1 1
 +-e.girder 10 -4 1 1 1
++-r.brass 10 -4 1 1 1
 :-e.girder 10 -3 1 1 1
 :-e.girder 10 -2 1 1 1
 :-e.girder 10 -1 1 1 1
@@ -13491,6 +13815,7 @@ r.brass 10 11 1 1 1
 -e.girder 12 0 1 1 1
 -r.brass 12 0 1 1 1
 e.girder 11 5 1 1 1
+r.brass 11 5 1 1 1
 e.girder 11 11 1 1 1
 r.brass 11 11 1 1 1
 :e.girder 12 -3 1 1 1
@@ -13552,6 +13877,7 @@ r.brass 14 11 1 1 1
 e.girder -14 1 2 1 1
 r.brass -14 1 2 1 1
 e.girder -13 3 2 1 1
+r.brass -13 3 2 1 1
 -e.girder -11 -5 2 1 1
 -r.brass -11 -5 2 1 1
 +-e.girder -11 -4 2 1 1
@@ -13562,6 +13888,7 @@ e.girder -13 3 2 1 1
 -e.girder -11 -2 2 1 1
 -r.brass -11 -2 2 1 1
 -e.girder -11 -1 2 1 1
+-r.brass -11 -1 2 1 1
 e.girder -12 4 2 1 1
 r.brass -12 4 2 1 1
 -e.girder -10 -6 2 1 1
@@ -13603,6 +13930,7 @@ r.brass -5 5 2 1 1
 -e.girder -3 -10 2 1 1
 -r.brass -3 -10 2 1 1
 e.girder -4 -6 2 1 1
+r.brass -4 -6 2 1 1
 -e.girder -3 4 2 1 1
 -r.brass -3 4 2 1 1
 e.girder -4 5 2 1 1
@@ -13612,6 +13940,7 @@ r.brass -3 -5 2 1 1
 e.girder -3 4 2 1 1
 r.brass -3 4 2 1 1
 -e.girder -1 -9 2 1 1
+-r.brass -1 -9 2 1 1
 -e.girder -1 3 2 1 1
 -r.brass -1 3 2 1 1
 e.girder -2 4 2 1 1
@@ -13733,6 +14062,59 @@ r.brass 13 9 2 1 1
 -r.brass 15 8 2 1 1
 e.girder 14 9 2 1 1
 r.brass 14 9 2 1 1
++r.brass-post -14 1 1 1 1
++r.brass-post -13 3 1 1 1
++-r.brass-post -11 -1 1 1 1
++-r.brass-post -10 -6 1 1 1
++-r.brass-post -10 0 1 1 1
++r.brass-post -11 4 1 1 1
++-r.brass-post -9 -7 1 1 1
++-r.brass-post -9 1 1 1 1
++r.brass-post -5 -7 1 1 1
++-r.brass-post -3 -10 1 1 1
++r.brass-post -4 -6 1 1 1
++-r.brass-post -3 4 1 1 1
+r.brass-post -3 -5 1 1 1
++-r.brass-post -2 1 1 1 1
+-r.brass-post -1 -9 1 1 1
+-r.brass-post -1 3 1 1 1
+-r.brass-post 0 2 1 1 1
+-r.brass-post 1 -1 1 1 1
+r.brass-post 3 -6 1 1 1
+r.brass-post 3 2 1 1 1
++-r.brass-post 5 -6 1 1 1
++r.brass-post 5 -6 1 1 1
+-r.brass-post 7 6 1 1 1
++-r.brass-post 10 -4 1 1 1
++r.brass-post 10 -4 1 1 1
+-r.brass-post 11 5 1 1 1
+-r.brass-post 12 0 1 1 1
+r.brass-post 11 5 1 1 1
+r.brass-post 12 0 1 1 1
+-r.brass-post 15 10 1 1 1
+-r.brass-post -13 -2 2 1 1
+r.brass-post -14 1 2 1 1
+r.brass-post -13 3 2 1 1
+-r.brass-post -11 -1 2 1 1
+-r.brass-post -10 -6 2 1 1
+-r.brass-post -10 0 2 1 1
+r.brass-post -11 4 2 1 1
+-r.brass-post -9 -7 2 1 1
+-r.brass-post -9 1 2 1 1
+r.brass-post -5 -7 2 1 1
+-r.brass-post -3 -10 2 1 1
+r.brass-post -4 -6 2 1 1
+-r.brass-post -3 4 2 1 1
+r.brass-post -3 -5 2 1 1
+-r.brass-post -1 -9 2 1 1
+-r.brass-post -1 3 2 1 1
+-r.brass-post 0 2 2 1 1
+-r.brass-post 1 -1 2 1 1
++r.brass-post 8 -6 2 1 1
+r.brass-post 8 2 2 1 1
+r.brass-post 9 -5 2 1 1
+-r.brass-post 11 -2 2 1 1
+-r.brass-post 15 8 2 1 1
 
 .............................
 #.....###....................
@@ -14531,9 +14913,11 @@ r.night 11 9 1 1 1
 e.signal 12 -4 1 1 1
 r.night 12 -4 1 1 1
 e.signal 12 9 1 1 1
+r.night 12 9 1 1 1
 e.signal 13 -4 1 1 1
 r.night 13 -4 1 1 1
 e.signal 13 9 1 1 1
+r.night 13 9 1 1 1
 -e.signal 15 -10 1 1 1
 -r.night 15 -10 1 1 1
 -e.signal 15 -9 1 1 1
@@ -14599,12 +14983,16 @@ r.night -13 9 2 1 1
 +-e.signal -11 1 2 1 1
 +-r.night -11 1 2 1 1
 +-e.signal -11 2 2 1 1
++-r.night -11 2 2 1 1
 +-e.signal -11 3 2 1 1
++-r.night -11 3 2 1 1
 +-e.signal -11 4 2 1 1
 +-r.night -11 4 2 1 1
 :e.signal -12 5 2 1 1
 -e.signal -11 5 2 1 1
+-r.night -11 5 2 1 1
 -e.signal -11 6 2 1 1
+-r.night -11 6 2 1 1
 e.signal -12 9 2 1 1
 r.night -12 9 2 1 1
 :-e.signal -10 -8 2 1 1
@@ -14747,6 +15135,21 @@ r.night 13 8 2 1 1
 -r.night 15 7 2 1 1
 e.signal 14 8 2 1 1
 r.night 14 8 2 1 1
+-r.mesh-post -14 8 0 1 1
+-r.night-post -11 8 1 1 1
+-r.night-post -10 4 1 1 1
++-r.night-post -6 9 1 1 1
+r.night-post 8 -6 1 1 1
++r.night-post 10 -3 1 1 1
+-r.night-post 12 -3 1 1 1
+r.night-post 13 -4 1 1 1
+-r.night-post 15 8 1 1 1
++-r.night-post -12 -2 2 1 1
+-r.night-post -11 6 2 1 1
++r.night-post 9 -6 2 1 1
+-r.night-post 11 8 2 1 1
+-r.night-post 12 -6 2 1 1
+-r.night-post 15 7 2 1 1
 
 .............................
 .............................
@@ -15448,6 +15851,7 @@ e.signal -6 8 1 1 1
 r.brass -6 8 1 1 1
 :e.signal -5 -7 1 1 1
 e.signal -5 8 1 1 1
+r.brass -5 8 1 1 1
 :e.signal -4 -7 1 1 1
 -e.signal -3 -7 1 1 1
 -r.brass -3 -7 1 1 1
@@ -15476,9 +15880,11 @@ e.signal -5 8 1 1 1
 -e.signal -3 5 1 1 1
 -r.brass -3 5 1 1 1
 e.signal -4 8 1 1 1
+r.brass -4 8 1 1 1
 +e.signal -3 -7 1 1 1
 +r.brass -3 -7 1 1 1
 e.signal -3 8 1 1 1
+r.brass -3 8 1 1 1
 +e.signal -2 -7 1 1 1
 +r.brass -2 -7 1 1 1
 e.signal -2 8 1 1 1
@@ -15522,9 +15928,11 @@ r.brass 5 -3 1 1 1
 e.signal 5 8 1 1 1
 r.brass 5 8 1 1 1
 +e.signal 6 -7 1 1 1
++r.brass 6 -7 1 1 1
 e.signal 6 8 1 1 1
 r.brass 6 8 1 1 1
 +e.signal 7 -7 1 1 1
++r.brass 7 -7 1 1 1
 e.signal 7 8 1 1 1
 r.brass 7 8 1 1 1
 :e.signal 8 -7 1 1 1
@@ -15778,6 +16186,25 @@ r.brass 13 11 2 1 1
 -r.brass 15 10 2 1 1
 e.signal 14 11 2 1 1
 r.brass 14 11 2 1 1
+-r.brass-post -8 3 1 1 1
+-r.brass-post -7 5 1 1 1
+-r.brass-post -7 9 1 1 1
++r.brass-post -6 -7 1 1 1
+-r.brass-post -3 5 1 1 1
++r.brass-post 3 -7 1 1 1
+-r.brass-post 6 -4 1 1 1
++r.brass-post 7 -7 1 1 1
+r.brass-post 7 8 1 1 1
+-r.brass-post 10 4 1 1 1
+-r.brass-post 15 10 1 1 1
+-r.brass-post -12 -6 2 1 1
+-r.brass-post -11 8 2 1 1
+-r.brass-post -7 2 2 1 1
+-r.brass-post -7 7 2 1 1
++r.brass-post 8 -6 2 1 1
+r.brass-post 8 5 2 1 1
+-r.brass-post 11 -2 2 1 1
+-r.brass-post 15 10 2 1 1
 
 .............................
 .............................
@@ -16515,6 +16942,7 @@ r.night -8 8 1 1 1
 e.girder -7 -7 1 1 1
 r.night -7 -7 1 1 1
 e.girder -7 8 1 1 1
+r.night -7 8 1 1 1
 e.girder -6 -7 1 1 1
 r.night -6 -7 1 1 1
 -e.girder -5 4 1 1 1
@@ -16522,9 +16950,11 @@ r.night -6 -7 1 1 1
 -e.girder -5 5 1 1 1
 -r.night -5 5 1 1 1
 e.girder -6 8 1 1 1
+r.night -6 8 1 1 1
 e.girder -5 -7 1 1 1
 r.night -5 -7 1 1 1
 e.girder -5 8 1 1 1
+r.night -5 8 1 1 1
 e.girder -4 -7 1 1 1
 r.night -4 -7 1 1 1
 e.girder -4 8 1 1 1
@@ -16588,6 +17018,7 @@ r.night 8 11 1 1 1
 -e.girder 10 -5 1 1 1
 -r.night 10 -5 1 1 1
 -e.girder 10 -4 1 1 1
+-r.night 10 -4 1 1 1
 e.girder 9 11 1 1 1
 r.night 9 11 1 1 1
 :e.girder 10 -7 1 1 1
@@ -16779,6 +17210,7 @@ e.girder 9 11 2 1 1
 r.night 9 11 2 1 1
 :e.girder 10 -6 2 1 1
 -e.girder 11 5 2 1 1
+-r.night 11 5 2 1 1
 -e.girder 11 6 2 1 1
 -r.night 11 6 2 1 1
 e.girder 10 11 2 1 1
@@ -16850,6 +17282,33 @@ r.night 13 11 2 1 1
 -r.night 15 10 2 1 1
 e.girder 14 11 2 1 1
 r.night 14 11 2 1 1
+r.mesh-post 5 -2 0 1 1
+r.mesh-post 14 -2 0 1 1
+r.mesh-post 1 9 0 1 1
+r.mesh-post 13 9 0 1 1
+-r.night-post -13 6 1 1 1
++-r.night-post -11 5 1 1 1
+-r.night-post -11 9 1 1 1
+-r.night-post -5 5 1 1 1
+r.night-post 2 -7 1 1 1
+-r.night-post 4 -5 1 1 1
+r.night-post 5 -6 1 1 1
+r.night-post 6 -4 1 1 1
+r.night-post 6 8 1 1 1
+-r.night-post 10 -4 1 1 1
+r.night-post 12 -6 1 1 1
+-r.night-post 15 10 1 1 1
++-r.night-post -12 -6 2 1 1
+-r.night-post -11 6 2 1 1
+r.night-post -12 8 2 1 1
+-r.night-post 0 -7 2 1 1
+r.night-post 0 -7 2 1 1
++r.night-post 8 -6 2 1 1
+r.night-post 8 9 2 1 1
+-r.night-post 11 6 2 1 1
+-r.night-post 13 -2 2 1 1
+r.night-post 12 5 2 1 1
+-r.night-post 15 10 2 1 1
 
 .............................
 .............##..............
@@ -17598,16 +18057,19 @@ e.girder 14 11 0 1 1
 +-e.girder -13 -7 1 1 1
 +-r.brass -13 -7 1 1 1
 +e.girder -14 4 1 1 1
++r.brass -14 4 1 1 1
 :e.girder -14 7 1 1 1
 e.girder -14 10 1 1 1
 r.brass -14 10 1 1 1
 +e.girder -13 -8 1 1 1
 +r.brass -13 -8 1 1 1
 +e.girder -13 4 1 1 1
++r.brass -13 4 1 1 1
 :e.girder -13 7 1 1 1
 e.girder -13 10 1 1 1
 r.brass -13 10 1 1 1
 +e.girder -12 -8 1 1 1
++r.brass -12 -8 1 1 1
 :e.girder -12 7 1 1 1
 e.girder -12 10 1 1 1
 r.brass -12 10 1 1 1
@@ -17690,16 +18152,19 @@ r.brass -6 8 1 1 1
 +e.girder -5 -7 1 1 1
 +r.brass -5 -7 1 1 1
 +e.girder -5 -4 1 1 1
++r.brass -5 -4 1 1 1
 e.girder -5 8 1 1 1
 r.brass -5 8 1 1 1
 +e.girder -4 -7 1 1 1
 +r.brass -4 -7 1 1 1
 +e.girder -4 -4 1 1 1
++r.brass -4 -4 1 1 1
 e.girder -4 8 1 1 1
 r.brass -4 8 1 1 1
 +e.girder -3 -7 1 1 1
 +r.brass -3 -7 1 1 1
 +e.girder -3 -4 1 1 1
++r.brass -3 -4 1 1 1
 e.girder -3 8 1 1 1
 r.brass -3 8 1 1 1
 +-e.girder -1 -9 1 1 1
@@ -17766,10 +18231,13 @@ r.brass 8 -7 1 1 1
 e.girder 8 8 1 1 1
 r.brass 8 8 1 1 1
 e.girder 9 -7 1 1 1
+r.brass 9 -7 1 1 1
 +e.girder 9 8 1 1 1
 +r.brass 9 8 1 1 1
 e.girder 10 -7 1 1 1
+r.brass 10 -7 1 1 1
 +e.girder 10 8 1 1 1
++r.brass 10 8 1 1 1
 e.girder 11 -6 1 1 1
 r.brass 11 -6 1 1 1
 :-e.girder 12 6 1 1 1
@@ -17848,6 +18316,7 @@ r.brass -14 11 2 1 1
 -e.girder -12 -5 2 1 1
 -r.brass -12 -5 2 1 1
 -e.girder -12 -4 2 1 1
+-r.brass -12 -4 2 1 1
 -e.girder -12 -3 2 1 1
 -r.brass -12 -3 2 1 1
 -e.girder -12 -2 2 1 1
@@ -17906,12 +18375,15 @@ r.brass -8 10 2 1 1
 e.girder -7 10 2 1 1
 r.brass -7 10 2 1 1
 +e.girder -6 -6 2 1 1
++r.brass -6 -6 2 1 1
 e.girder -6 10 2 1 1
 r.brass -6 10 2 1 1
 +e.girder -5 -6 2 1 1
++r.brass -5 -6 2 1 1
 e.girder -5 10 2 1 1
 r.brass -5 10 2 1 1
 +e.girder -4 -6 2 1 1
++r.brass -4 -6 2 1 1
 e.girder -4 10 2 1 1
 r.brass -4 10 2 1 1
 +e.girder -3 -6 2 1 1
@@ -18030,6 +18502,35 @@ r.brass 13 11 2 1 1
 -r.brass 15 10 2 1 1
 e.girder 14 11 2 1 1
 r.brass 14 11 2 1 1
+-r.filigree-post -1 7 0 1 1
+-r.filigree-post 1 7 0 1 1
++-r.brass-post -13 -7 1 1 1
++r.brass-post -13 4 1 1 1
++r.brass-post -12 -8 1 1 1
+-r.brass-post -10 9 1 1 1
++-r.brass-post -9 -7 1 1 1
++-r.brass-post -9 5 1 1 1
++-r.brass-post -8 -6 1 1 1
++r.brass-post -8 -4 1 1 1
+-r.brass-post -6 0 1 1 1
+-r.brass-post -5 5 1 1 1
++-r.brass-post -1 -8 1 1 1
++r.brass-post 0 -9 1 1 1
++-r.brass-post 2 -5 1 1 1
+r.brass-post 10 -7 1 1 1
++r.brass-post 10 8 1 1 1
+-r.brass-post 12 9 1 1 1
+-r.brass-post 13 2 1 1 1
+r.brass-post 13 8 1 1 1
+-r.brass-post 15 10 1 1 1
+-r.brass-post -12 -2 2 1 1
+-r.brass-post -10 7 2 1 1
+-r.brass-post -10 10 2 1 1
++r.brass-post 7 -6 2 1 1
+r.brass-post 11 -2 2 1 1
+r.brass-post 11 10 2 1 1
+-r.brass-post 13 -6 2 1 1
+-r.brass-post 15 10 2 1 1
 
 .............................
 .............................
@@ -18713,6 +19214,7 @@ r.stone -8 9 1 1 1
 e.white -7 9 1 1 1
 r.stone -7 9 1 1 1
 +e.white -6 -6 1 1 1
++r.stone -6 -6 1 1 1
 e.white -6 9 1 1 1
 r.stone -6 9 1 1 1
 +e.white -5 -6 1 1 1
@@ -18839,6 +19341,7 @@ e.white -14 7 2 1 1
 r.stone -14 7 2 1 1
 :e.white -13 -6 2 1 1
 -e.white -12 -6 2 1 1
+-r.stone -12 -6 2 1 1
 e.white -13 7 2 1 1
 r.stone -13 7 2 1 1
 e.white -12 7 2 1 1
@@ -18870,6 +19373,7 @@ r.stone -11 7 2 1 1
 -e.white -9 2 2 1 1
 -r.stone -9 2 2 1 1
 -e.white -9 3 2 1 1
+-r.stone -9 3 2 1 1
 -e.white -9 4 2 1 1
 -r.stone -9 4 2 1 1
 -e.white -9 5 2 1 1
@@ -19003,6 +19507,22 @@ r.stone 13 7 2 1 1
 -r.stone 15 6 2 1 1
 e.white 14 7 2 1 1
 r.stone 14 7 2 1 1
++-r.stone-post -10 1 1 1 1
+-r.stone-post -9 5 1 1 1
+-r.stone-post -9 9 1 1 1
+-r.stone-post 2 5 1 1 1
++r.stone-post 6 -6 1 1 1
+r.stone-post 6 9 1 1 1
+-r.stone-post 15 9 1 1 1
+-r.stone-post -12 -6 2 1 1
+-r.stone-post -9 6 2 1 1
+r.stone-post -8 -6 2 1 1
+-r.stone-post -5 -6 2 1 1
+r.stone-post 4 -6 2 1 1
++-r.stone-post 7 -4 2 1 1
+r.stone-post 9 -6 2 1 1
+-r.stone-post 11 -2 2 1 1
+-r.stone-post 15 6 2 1 1
 
 .....###.....................
 .....###.....................
@@ -19656,6 +20176,7 @@ r.brass -11 11 1 1 1
 +-e.plinth -9 -5 1 1 1
 +-r.brass -9 -5 1 1 1
 +-e.plinth -9 -4 1 1 1
++-r.brass -9 -4 1 1 1
 +-e.plinth -9 -3 1 1 1
 +-r.brass -9 -3 1 1 1
 +-e.plinth -9 -2 1 1 1
@@ -19890,16 +20411,19 @@ r.brass -7 -7 2 1 1
 e.plinth -7 11 2 1 1
 r.brass -7 11 2 1 1
 e.plinth -6 -7 2 1 1
+r.brass -6 -7 2 1 1
 -e.plinth -5 4 2 1 1
 -r.brass -5 4 2 1 1
 e.plinth -6 11 2 1 1
 r.brass -6 11 2 1 1
 e.plinth -5 -7 2 1 1
+r.brass -5 -7 2 1 1
 -e.plinth -4 5 2 1 1
 -r.brass -4 5 2 1 1
 e.plinth -5 11 2 1 1
 r.brass -5 11 2 1 1
 e.plinth -4 -7 2 1 1
+r.brass -4 -7 2 1 1
 e.plinth -4 11 2 1 1
 r.brass -4 11 2 1 1
 e.plinth -3 -7 2 1 1
@@ -19945,6 +20469,7 @@ r.brass 6 -6 2 1 1
 e.plinth 6 11 2 1 1
 r.brass 6 11 2 1 1
 e.plinth 7 -7 2 1 1
+r.brass 7 -7 2 1 1
 e.plinth 7 11 2 1 1
 r.brass 7 11 2 1 1
 e.plinth 8 -7 2 1 1
@@ -20013,6 +20538,24 @@ r.brass 13 11 2 1 1
 -r.brass 15 10 2 1 1
 e.plinth 14 11 2 1 1
 r.brass 14 11 2 1 1
++-r.brass-post -10 2 1 1 1
+-r.brass-post -8 3 1 1 1
+-r.brass-post -7 4 1 1 1
+-r.brass-post -5 5 1 1 1
+-r.brass-post -4 6 1 1 1
++r.brass-post 9 -7 1 1 1
+-r.brass-post 15 10 1 1 1
+-r.brass-post -12 -2 2 1 1
+-r.brass-post -9 1 2 1 1
+-r.brass-post -8 2 2 1 1
+-r.brass-post -7 3 2 1 1
+-r.brass-post -5 4 2 1 1
+-r.brass-post -4 5 2 1 1
+r.brass-post 0 -7 2 1 1
+-r.brass-post 7 -7 2 1 1
+r.brass-post 9 -7 2 1 1
+-r.brass-post 12 -7 2 1 1
+-r.brass-post 15 10 2 1 1
 
 .............................
 .............................
@@ -20668,6 +21211,7 @@ r.night -2 10 1 1 1
 e.girder -1 10 1 1 1
 r.night -1 10 1 1 1
 +e.girder 0 -7 1 1 1
++r.night 0 -7 1 1 1
 e.girder 0 10 1 1 1
 r.night 0 10 1 1 1
 +e.girder 1 -7 1 1 1
@@ -20793,10 +21337,15 @@ r.night -13 8 2 1 1
 -e.girder -11 -1 2 1 1
 -r.night -11 -1 2 1 1
 -e.girder -11 0 2 1 1
+-r.night -11 0 2 1 1
 -e.girder -11 1 2 1 1
+-r.night -11 1 2 1 1
 -e.girder -11 2 2 1 1
+-r.night -11 2 2 1 1
 -e.girder -11 3 2 1 1
+-r.night -11 3 2 1 1
 -e.girder -11 4 2 1 1
+-r.night -11 4 2 1 1
 -e.girder -11 5 2 1 1
 -r.night -11 5 2 1 1
 e.girder -12 8 2 1 1
@@ -20820,9 +21369,11 @@ r.night -8 9 2 1 1
 +e.girder -7 -6 2 1 1
 +r.night -7 -6 2 1 1
 e.girder -7 9 2 1 1
+r.night -7 9 2 1 1
 +e.girder -6 -6 2 1 1
 +r.night -6 -6 2 1 1
 e.girder -6 9 2 1 1
+r.night -6 9 2 1 1
 +e.girder -5 -6 2 1 1
 +r.night -5 -6 2 1 1
 e.girder -5 9 2 1 1
@@ -20882,9 +21433,11 @@ r.night 6 9 2 1 1
 +e.girder 7 -6 2 1 1
 +r.night 7 -6 2 1 1
 e.girder 7 9 2 1 1
+r.night 7 9 2 1 1
 +e.girder 8 -6 2 1 1
 +r.night 8 -6 2 1 1
 e.girder 8 9 2 1 1
+r.night 8 9 2 1 1
 +e.girder 9 -6 2 1 1
 +r.night 9 -6 2 1 1
 e.girder 9 9 2 1 1
@@ -20944,6 +21497,27 @@ r.night 13 8 2 1 1
 -r.night 15 7 2 1 1
 e.girder 14 8 2 1 1
 r.night 14 8 2 1 1
+r.brass-post 14 -6 0 1 1
+-r.brass-post 7 -3 0 1 1
+r.brass-post 13 1 0 1 1
++-r.night-post -11 1 1 1 1
+r.night-post -12 8 1 1 1
+-r.night-post -10 4 1 1 1
+-r.night-post -7 6 1 1 1
++-r.night-post -2 -7 1 1 1
++r.night-post 2 -7 1 1 1
++r.night-post 4 -6 1 1 1
+r.night-post 8 -3 1 1 1
+-r.night-post 15 9 1 1 1
+-r.night-post -13 -2 2 1 1
+-r.night-post -11 5 2 1 1
+r.night-post -12 8 2 1 1
++r.night-post -2 -6 2 1 1
+-r.night-post 3 -5 2 1 1
++r.night-post 10 -6 2 1 1
+-r.night-post 11 8 2 1 1
+-r.night-post 12 -6 2 1 1
+-r.night-post 15 7 2 1 1
 
 .............................
 .............................
@@ -21646,9 +22220,11 @@ r.night 1 10 1 1 1
 e.girder 2 10 1 1 1
 r.night 2 10 1 1 1
 +e.girder 3 -6 1 1 1
++r.night 3 -6 1 1 1
 e.girder 3 10 1 1 1
 r.night 3 10 1 1 1
 +e.girder 4 -6 1 1 1
++r.night 4 -6 1 1 1
 e.girder 4 10 1 1 1
 r.night 4 10 1 1 1
 :e.girder 5 -6 1 1 1
@@ -21701,7 +22277,9 @@ r.night 13 11 1 1 1
 +-e.girder 15 -9 1 1 1
 +-r.night 15 -9 1 1 1
 +-e.girder 15 -8 1 1 1
++-r.night 15 -8 1 1 1
 +-e.girder 15 -7 1 1 1
++-r.night 15 -7 1 1 1
 :e.girder 14 -6 1 1 1
 -e.girder 15 -6 1 1 1
 -r.night 15 -6 1 1 1
@@ -21761,10 +22339,13 @@ r.night -13 9 2 1 1
 -e.girder -11 0 2 1 1
 -r.night -11 0 2 1 1
 -e.girder -11 1 2 1 1
+-r.night -11 1 2 1 1
 -e.girder -11 2 2 1 1
 -r.night -11 2 2 1 1
 -e.girder -11 3 2 1 1
+-r.night -11 3 2 1 1
 -e.girder -11 4 2 1 1
+-r.night -11 4 2 1 1
 -e.girder -11 7 2 1 1
 -r.night -11 7 2 1 1
 -e.girder -11 8 2 1 1
@@ -21788,10 +22369,15 @@ r.night -9 7 2 1 1
 e.girder -8 7 2 1 1
 r.night -8 7 2 1 1
 +e.girder -7 -6 2 1 1
++r.night -7 -6 2 1 1
 e.girder -7 7 2 1 1
+r.night -7 7 2 1 1
 +e.girder -6 -6 2 1 1
++r.night -6 -6 2 1 1
 e.girder -6 7 2 1 1
+r.night -6 7 2 1 1
 +e.girder -5 -6 2 1 1
++r.night -5 -6 2 1 1
 e.girder -5 7 2 1 1
 r.night -5 7 2 1 1
 +e.girder -4 -6 2 1 1
@@ -21912,6 +22498,24 @@ r.night 13 9 2 1 1
 -r.night 15 8 2 1 1
 e.girder 14 9 2 1 1
 r.night 14 9 2 1 1
+-r.night-post -9 3 1 1 1
+-r.night-post -8 6 1 1 1
+-r.night-post -8 10 1 1 1
+-r.night-post -3 4 1 1 1
++r.night-post 4 -6 1 1 1
+r.night-post 8 -4 1 1 1
+r.night-post 8 10 1 1 1
+-r.night-post 10 -5 1 1 1
++r.night-post 11 -6 1 1 1
++-r.night-post 12 7 1 1 1
+-r.night-post 15 10 1 1 1
+-r.night-post -12 -6 2 1 1
+-r.night-post -11 4 2 1 1
+-r.night-post -11 8 2 1 1
++r.night-post 9 -6 2 1 1
+r.night-post 9 7 2 1 1
+-r.night-post 12 -2 2 1 1
+-r.night-post 15 8 2 1 1
 
 .............................
 .............................
@@ -22505,6 +23109,7 @@ r.glass -13 10 1 1 1
 e.white -12 10 1 1 1
 r.glass -12 10 1 1 1
 +-e.white -10 -6 1 1 1
++-r.glass -10 -6 1 1 1
 :e.white -11 4 1 1 1
 e.white -11 10 1 1 1
 r.glass -11 10 1 1 1
@@ -22609,6 +23214,7 @@ r.glass 7 9 1 1 1
 +e.white 8 -6 1 1 1
 +r.glass 8 -6 1 1 1
 +e.white 9 -6 1 1 1
++r.glass 9 -6 1 1 1
 :-e.white 10 7 1 1 1
 :e.white 9 8 1 1 1
 e.white 9 9 1 1 1
@@ -22633,6 +23239,7 @@ r.glass 10 9 1 1 1
 -e.white 12 3 1 1 1
 -r.glass 12 3 1 1 1
 -e.white 12 4 1 1 1
+-r.glass 12 4 1 1 1
 -e.white 12 5 1 1 1
 -r.glass 12 5 1 1 1
 -e.white 12 6 1 1 1
@@ -22688,6 +23295,7 @@ r.glass -13 8 2 1 1
 -e.white -11 -4 2 1 1
 -r.glass -11 -4 2 1 1
 -e.white -11 -3 2 1 1
+-r.glass -11 -3 2 1 1
 -e.white -11 -2 2 1 1
 -r.glass -11 -2 2 1 1
 e.white -12 8 2 1 1
@@ -22820,15 +23428,38 @@ r.glass 13 10 2 1 1
 -e.white 15 -5 2 1 1
 -r.glass 15 -5 2 1 1
 -e.white 15 -4 2 1 1
+-r.glass 15 -4 2 1 1
 e.white 14 -3 2 1 1
+r.glass 14 -3 2 1 1
 -e.white 15 6 2 1 1
 -r.glass 15 6 2 1 1
 -e.white 15 7 2 1 1
+-r.glass 15 7 2 1 1
 -e.white 15 8 2 1 1
+-r.glass 15 8 2 1 1
 -e.white 15 9 2 1 1
 -r.glass 15 9 2 1 1
 e.white 14 10 2 1 1
 r.glass 14 10 2 1 1
++-r.glass-post -10 -6 1 1 1
++r.glass-post -10 -6 1 1 1
++-r.glass-post -7 3 1 1 1
+-r.glass-post -6 5 1 1 1
+-r.glass-post 3 6 1 1 1
+-r.glass-post 3 9 1 1 1
+-r.glass-post 8 8 1 1 1
++r.glass-post 10 -6 1 1 1
+r.glass-post 10 9 1 1 1
+-r.glass-post 12 6 1 1 1
+-r.glass-post 15 -4 1 1 1
+-r.glass-post 15 9 1 1 1
+-r.glass-post -11 -2 2 1 1
+-r.glass-post -8 4 2 1 1
+-r.glass-post -5 -1 2 1 1
+-r.glass-post -4 7 2 1 1
+-r.glass-post 13 5 2 1 1
+-r.glass-post 15 -4 2 1 1
+-r.glass-post 15 9 2 1 1
 
 .............................
 ...........###.......#.......
@@ -23391,9 +24022,11 @@ r.night -5 6 1 1 1
 e.signal -4 -6 1 1 1
 r.night -4 -6 1 1 1
 e.signal -4 6 1 1 1
+r.night -4 6 1 1 1
 e.signal -3 -6 1 1 1
 r.night -3 -6 1 1 1
 e.signal -3 6 1 1 1
+r.night -3 6 1 1 1
 e.signal -2 -6 1 1 1
 r.night -2 -6 1 1 1
 e.signal -2 6 1 1 1
@@ -23531,6 +24164,7 @@ r.night -13 10 2 1 1
 -e.signal -11 0 2 1 1
 -r.night -11 0 2 1 1
 -e.signal -11 1 2 1 1
+-r.night -11 1 2 1 1
 -e.signal -11 2 2 1 1
 -r.night -11 2 2 1 1
 -e.signal -11 3 2 1 1
@@ -23624,10 +24258,12 @@ r.night 3 9 2 1 1
 e.signal 4 -6 2 1 1
 r.night 4 -6 2 1 1
 e.signal 4 9 2 1 1
+r.night 4 9 2 1 1
 :e.signal 5 -7 2 1 1
 e.signal 5 -6 2 1 1
 r.night 5 -6 2 1 1
 e.signal 5 9 2 1 1
+r.night 5 9 2 1 1
 :e.signal 6 -7 2 1 1
 e.signal 6 -6 2 1 1
 r.night 6 -6 2 1 1
@@ -23652,6 +24288,7 @@ r.night 9 9 2 1 1
 e.signal 10 -6 2 1 1
 r.night 10 -6 2 1 1
 e.signal 10 9 2 1 1
+r.night 10 9 2 1 1
 :e.signal 11 -6 2 1 1
 -e.signal 12 -6 2 1 1
 -r.night 12 -6 2 1 1
@@ -23708,6 +24345,25 @@ r.night 13 11 2 1 1
 -r.night 15 10 2 1 1
 e.signal 14 11 2 1 1
 r.night 14 11 2 1 1
+-r.mesh-post 7 -3 0 1 1
+r.mesh-post 14 3 0 1 1
+-r.night-post -10 4 1 1 1
+-r.night-post -9 8 1 1 1
+r.night-post 3 -6 1 1 1
+-r.night-post 5 -6 1 1 1
+r.night-post 5 -6 1 1 1
+r.night-post 9 -4 1 1 1
+r.night-post 9 6 1 1 1
+-r.night-post 15 10 1 1 1
+-r.night-post -13 5 2 1 1
+-r.night-post -12 -2 2 1 1
+r.night-post -13 5 2 1 1
+-r.night-post -11 6 2 1 1
+-r.night-post -11 9 2 1 1
+r.night-post 10 -6 2 1 1
+r.night-post 10 9 2 1 1
+-r.night-post 12 -6 2 1 1
+-r.night-post 15 10 2 1 1
 
 .............###.............
 -...#-------.###-------#.....
@@ -24341,6 +24997,7 @@ r.night -14 7 1 1 1
 :e.girder -13 -7 1 1 1
 :e.girder -13 5 1 1 1
 e.girder -13 7 1 1 1
+r.night -13 7 1 1 1
 :e.girder -12 -7 1 1 1
 -e.girder -11 -1 1 1 1
 -r.night -11 -1 1 1 1
@@ -24351,7 +25008,9 @@ e.girder -13 7 1 1 1
 :-e.girder -11 2 1 1 1
 :e.girder -12 5 1 1 1
 -e.girder -11 5 1 1 1
+-r.night -11 5 1 1 1
 e.girder -12 7 1 1 1
+r.night -12 7 1 1 1
 :-e.girder -10 -10 1 1 1
 :-e.girder -10 -9 1 1 1
 :-e.girder -10 -8 1 1 1
@@ -24493,7 +25152,9 @@ r.night 6 -7 1 1 1
 e.girder 7 -7 1 1 1
 r.night 7 -7 1 1 1
 e.girder 8 -7 1 1 1
+r.night 8 -7 1 1 1
 e.girder 9 -7 1 1 1
+r.night 9 -7 1 1 1
 e.girder 10 -1 1 1 1
 r.night 10 -1 1 1 1
 e.girder 10 10 1 1 1
@@ -24603,6 +25264,7 @@ e.girder -10 6 2 1 1
 r.night -10 6 2 1 1
 :e.girder -9 -7 2 1 1
 e.girder -9 -6 2 1 1
+r.night -9 -6 2 1 1
 :e.girder -8 -7 2 1 1
 e.girder -8 -6 2 1 1
 r.night -8 -6 2 1 1
@@ -24742,6 +25404,36 @@ r.night 13 9 2 1 1
 -r.night 15 8 2 1 1
 e.girder 14 9 2 1 1
 r.night 14 9 2 1 1
+r.brass-post -8 -9 0 1 1
+r.brass-post -6 -9 0 1 1
+r.brass-post 5 -9 0 1 1
+r.brass-post 7 -9 0 1 1
+-r.night-post -11 1 1 1 1
+-r.night-post -11 5 1 1 1
+-r.night-post -8 -3 1 1 1
+r.night-post -9 -1 1 1 1
+-r.night-post -6 -1 1 1 1
+-r.night-post -5 -7 1 1 1
+-r.night-post -5 -2 1 1 1
+-r.night-post -5 2 1 1 1
+-r.night-post -5 6 1 1 1
+r.night-post -1 -7 1 1 1
+r.night-post -1 5 1 1 1
+r.night-post 0 -6 1 1 1
+-r.night-post 1 1 1 1 1
+-r.night-post 5 -7 1 1 1
+-r.night-post 5 8 1 1 1
+r.night-post 9 -7 1 1 1
+r.night-post 11 -1 1 1 1
+-r.night-post 15 9 1 1 1
+-r.night-post -12 -2 2 1 1
+-r.night-post -9 5 2 1 1
+r.night-post -4 -6 2 1 1
+-r.night-post -1 -3 2 1 1
+-r.night-post 5 1 2 1 1
+r.night-post 10 -6 2 1 1
+-r.night-post 12 -6 2 1 1
+-r.night-post 15 8 2 1 1
 
 .............................
 .............................
@@ -25666,6 +26358,27 @@ r.glass 5 -6 2 1 1
 +-r.glass 15 10 2 1 1
 +e.white 14 11 2 1 1
 +r.glass 14 11 2 1 1
++-r.glass-post -12 -6 1 1 1
+-r.glass-post -12 9 1 1 1
+-r.glass-post -11 5 1 1 1
+r.glass-post -12 9 1 1 1
+-r.glass-post -10 7 1 1 1
+-r.glass-post -5 -4 1 1 1
+r.glass-post 3 -6 1 1 1
++r.glass-post 5 -3 1 1 1
+r.glass-post 6 0 1 1 1
+r.glass-post 7 10 1 1 1
+-r.glass-post 9 10 1 1 1
+r.glass-post 9 10 1 1 1
+-r.glass-post 15 10 1 1 1
++r.glass-post -13 6 2 1 1
++-r.glass-post -11 -6 2 1 1
++-r.glass-post -10 4 2 1 1
+-r.glass-post -7 7 2 1 1
+r.glass-post 5 -6 2 1 1
++r.glass-post 9 10 2 1 1
++-r.glass-post 12 -2 2 1 1
++-r.glass-post 15 10 2 1 1
 
 .........................----
 ...##........##.........#----
@@ -26370,6 +27083,7 @@ e.signal 8 11 1 1 1
 r.night 8 11 1 1 1
 :e.signal 9 3 1 1 1
 -e.signal 10 3 1 1 1
+-r.night 10 3 1 1 1
 e.signal 9 11 1 1 1
 r.night 9 11 1 1 1
 -e.signal 11 -10 1 1 1
@@ -26414,14 +27128,22 @@ e.signal 10 11 1 1 1
 r.night 10 11 1 1 1
 :e.signal -14 -6 2 1 1
 e.signal -14 10 2 1 1
+r.night -14 10 2 1 1
 :e.signal -13 -6 2 1 1
 -e.signal -12 -6 2 1 1
+-r.night -12 -6 2 1 1
 -e.signal -12 -5 2 1 1
+-r.night -12 -5 2 1 1
 -e.signal -12 -4 2 1 1
+-r.night -12 -4 2 1 1
 -e.signal -12 -3 2 1 1
+-r.night -12 -3 2 1 1
 -e.signal -12 -2 2 1 1
+-r.night -12 -2 2 1 1
 e.signal -13 10 2 1 1
+r.night -13 10 2 1 1
 e.signal -12 10 2 1 1
+r.night -12 10 2 1 1
 :e.signal -11 -6 2 1 1
 -e.signal -10 -6 2 1 1
 -r.night -10 -6 2 1 1
@@ -26558,7 +27280,9 @@ e.signal 8 11 2 1 1
 r.night 8 11 2 1 1
 :-e.signal 10 -9 2 1 1
 -e.signal 10 8 2 1 1
+-r.night 10 8 2 1 1
 -e.signal 10 9 2 1 1
+-r.night 10 9 2 1 1
 -e.signal 10 10 2 1 1
 -r.night 10 10 2 1 1
 e.signal 9 11 2 1 1
@@ -26602,6 +27326,21 @@ r.night 9 11 2 1 1
 -r.night 11 7 2 1 1
 e.signal 10 8 2 1 1
 r.night 10 8 2 1 1
++-r.night-post -8 -5 1 1 1
+-r.night-post -5 1 1 1 1
+-r.night-post -4 4 1 1 1
+-r.night-post -3 6 1 1 1
+r.night-post 1 -6 1 1 1
+-r.night-post 3 -2 1 1 1
+-r.night-post 10 3 1 1 1
+-r.night-post 11 10 1 1 1
+-r.night-post -12 -2 2 1 1
+r.night-post -12 10 2 1 1
+-r.night-post -10 6 2 1 1
++r.night-post -9 -6 2 1 1
+-r.night-post -5 6 2 1 1
+-r.night-post 10 10 2 1 1
+-r.night-post 11 7 2 1 1
 
 ...................----------
 ...#####...........-######---
@@ -27139,8 +27878,11 @@ r.glass -12 10 1 1 1
 :e.girder -11 -6 1 1 1
 :e.girder -11 -3 1 1 1
 -e.girder -10 -3 1 1 1
+-r.glass -10 -3 1 1 1
 -e.girder -10 -1 1 1 1
+-r.glass -10 -1 1 1 1
 -e.girder -10 0 1 1 1
+-r.glass -10 0 1 1 1
 -e.girder -10 1 1 1 1
 -r.glass -10 1 1 1 1
 e.girder -11 10 1 1 1
@@ -27149,6 +27891,7 @@ r.glass -11 10 1 1 1
 :-e.girder -9 2 1 1 1
 :e.girder -10 4 1 1 1
 -e.girder -9 4 1 1 1
+-r.glass -9 4 1 1 1
 e.girder -10 10 1 1 1
 r.glass -10 10 1 1 1
 :e.girder -9 -6 1 1 1
@@ -27263,7 +28006,9 @@ r.glass 5 10 1 1 1
 +-e.girder 7 -4 1 1 1
 +-r.glass 7 -4 1 1 1
 +-e.girder 7 -3 1 1 1
++-r.glass 7 -3 1 1 1
 +e.girder 6 -2 1 1 1
++r.glass 6 -2 1 1 1
 e.girder 6 10 1 1 1
 r.glass 6 10 1 1 1
 e.girder 7 10 1 1 1
@@ -27418,12 +28163,26 @@ r.glass 9 11 2 1 1
 -e.girder 11 7 2 1 1
 -r.glass 11 7 2 1 1
 -e.girder 11 8 2 1 1
+-r.glass 11 8 2 1 1
 -e.girder 11 9 2 1 1
 -r.glass 11 9 2 1 1
 -e.girder 11 10 2 1 1
 -r.glass 11 10 2 1 1
 e.girder 10 11 2 1 1
 r.glass 10 11 2 1 1
+-r.glass-post -10 1 1 1 1
+-r.glass-post -9 4 1 1 1
+-r.glass-post -6 5 1 1 1
+-r.glass-post 2 -5 1 1 1
+-r.glass-post 6 -7 1 1 1
++-r.glass-post 7 -3 1 1 1
+-r.glass-post 11 9 1 1 1
++-r.glass-post -11 -2 2 1 1
+-r.glass-post -8 3 2 1 1
+-r.glass-post -6 -7 2 1 1
+-r.glass-post -1 6 2 1 1
+-r.glass-post 6 -7 2 1 1
+-r.glass-post 11 10 2 1 1
 
 -----------------------------
 -........###....####........-
@@ -28094,6 +28853,7 @@ r.brass -13 7 1 1 1
 e.plinth -12 8 1 1 1
 r.brass -12 8 1 1 1
 +-e.plinth -10 -5 1 1 1
++-r.brass -10 -5 1 1 1
 :e.plinth -11 4 1 1 1
 e.plinth -11 9 1 1 1
 r.brass -11 9 1 1 1
@@ -28237,6 +28997,7 @@ r.brass 8 9 1 1 1
 e.plinth 9 9 1 1 1
 r.brass 9 9 1 1 1
 +-e.plinth 11 -5 1 1 1
++-r.brass 11 -5 1 1 1
 :e.plinth 10 2 1 1 1
 e.plinth 10 9 1 1 1
 r.brass 10 9 1 1 1
@@ -28278,6 +29039,7 @@ r.brass 12 9 1 1 1
 -e.plinth 14 2 1 1 1
 -r.brass 14 2 1 1 1
 -e.plinth 14 3 1 1 1
+-r.brass 14 3 1 1 1
 -e.plinth 14 4 1 1 1
 -r.brass 14 4 1 1 1
 -e.plinth 14 5 1 1 1
@@ -28434,3 +29196,23 @@ r.brass 12 9 2 1 1
 -r.brass 14 6 2 1 1
 e.plinth 13 7 2 1 1
 r.brass 13 7 2 1 1
+r.brass-post -13 7 1 1 1
+r.brass-post -12 8 1 1 1
++-r.brass-post -10 -5 1 1 1
++r.brass-post -10 -5 1 1 1
+-r.brass-post -8 4 1 1 1
++-r.brass-post -6 -1 1 1 1
+-r.brass-post -6 4 1 1 1
++r.brass-post 7 -5 1 1 1
++-r.brass-post 11 -5 1 1 1
++r.brass-post 11 -5 1 1 1
+-r.brass-post 13 8 1 1 1
+-r.brass-post 14 6 1 1 1
+r.brass-post -13 7 2 1 1
++-r.brass-post -11 -6 2 1 1
+-r.brass-post -8 2 2 1 1
+r.brass-post -9 8 2 1 1
++r.brass-post -6 -5 2 1 1
++-r.brass-post 10 -1 2 1 1
+-r.brass-post 13 8 2 1 1
+-r.brass-post 14 6 2 1 1

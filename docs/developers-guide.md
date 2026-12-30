@@ -587,6 +587,18 @@ top of the wall below. Wall panels and railings vary by column. A mirrored face
 reverses that column. A four-cell flight rises one storey, so the tread, near
 handrail and rider recede by 168 units over the same 224-pixel run.
 
+The borough builder places exposed rail panels from deck-edge geometry. Props
+occupy floor cells, so they do not suppress an adjacent panel. Only a landing
+or an authored opening removes one. Each panel carries its first upright; the
+builder derives an end-post stamp at an unsupported vertex on the same storey.
+It leaves stair and ladder arrivals clear of foreground uprights. Connected
+panels and turns share their upright. Rebuild the scene art with
+`uv run --script tools/paint.py` and the sections with `tools/sculpt.py` after
+changing the rail rule. The matching `r.*-post` image is an extracted portion
+of its panel, preserving the thickness and lighting. Run `tools/test_rails.py`
+with Voxel Forge on `PYTHONPATH` for edge and climb regressions, then run
+`tools/test_sculpt.py` for all 29 embedded sections.
+
 The static bake groups pieces by storey and surface, then by depth. A pixel
 with alpha of at least 128 writes depth unless it is a decal or glow. This
 approximates the coverage of translucent edges. A prop uses a single foot

@@ -308,9 +308,32 @@ class Site:
                     landing = (x, y, z) in self.exits
                     if not landing:
                         self.mark(prefix + sign + "e." + self.lip, u, v, z)
-                    if landing or (x, y, z) in self.openings or self.block(x, y, z, 1):
+                    if landing or (x, y, z) in self.openings:
                         continue
                     self.mark(prefix + sign + "r." + self.rail, u, v, z)
+        self._cap_rail_ends()
+
+    def _cap_rail_ends(self):
+        """Put one post at a free vertex of each railing run and turn."""
+        rails = []
+        for name, x, y, z, _, _ in self.pieces:
+            art = name.lstrip("+")
+            if art.lstrip("-").startswith("r.") and not art.endswith("-post"):
+                rails.append((name, x, y, z, art.startswith("-")))
+        starts = {(x, y, z) for _, x, y, z, _ in rails}
+        capped = set()
+        for name, x, y, z, side in rails:
+            end = (x, y + 1, z) if side else (x + 1, y, z)
+            next_support = (x - 1, y + 1, z) if side else (x + 1, y - 1, z)
+            if (
+                end in starts
+                or end in capped
+                or end in self.exits
+                or next_support in self.exits
+            ):
+                continue
+            capped.add(end)
+            self.mark(name + "-post", x, y, z)
 
 
 def rows(site):

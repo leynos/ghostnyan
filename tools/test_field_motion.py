@@ -59,6 +59,48 @@ class Contacts(unittest.TestCase):
             projected = Camera(bearing).project([stride, 0, 0])
             np.testing.assert_allclose(projected[:2], expected, atol=1e-6)
 
+    def test_role_markers_keep_their_painted_colours_during_motion(self):
+        art = ART
+        people = json.loads((art / "guide.json").read_text())["people"]
+        frames = json.loads((PAGES / "tenants.json").read_text())
+        with Image.open(art / "field.png") as still, Image.open(
+            PAGES / "tenants.png"
+        ) as motion:
+            still = still.convert("RGBA")
+            motion = motion.convert("RGBA")
+            for person in people[45:53]:
+                identity = person["i"]
+                x, y, width, height = person["frame"]
+                original = np.asarray(
+                    still.crop((x, y, x + width, y + height)), dtype=np.float32
+                )
+                red, green, blue = (original[:, :, channel] for channel in range(3))
+                if identity <= 50:
+                    mask = (green > red * 1.18) & (green > blue * 1.32) & (green > 75)
+                    minimum = 4
+                else:
+                    mask = (
+                        (red > green * 1.55)
+                        & (blue > green * 1.55)
+                        & (red > 110)
+                        & (blue > 90)
+                    )
+                    minimum = 70
+                    self.assertIn("magenta rosette", person["meta"])
+                colours = {
+                    tuple(rgb) for rgb in original[mask, :3].astype(np.uint8)
+                }
+                for pose, (x, y, width, height, *_) in enumerate(frames[str(identity)]):
+                    sample = np.asarray(
+                        motion.crop((x, y, x + width, y + height)).convert("RGB")
+                    ).reshape(-1, 3)
+                    painted = sum(tuple(rgb) in colours for rgb in sample)
+                    self.assertGreaterEqual(
+                        painted,
+                        minimum,
+                        f"marker on cast {identity} pose {pose} lost its original hue",
+                    )
+
     def test_support_foot_is_fixed_in_world(self):
         for name, suit in SUITS.items():
             for action in CYCLES:

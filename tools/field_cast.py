@@ -240,6 +240,8 @@ def pack(people, stages, plates, output):
         entry = {
             key: person[key] for key in ("i", "name", "side", "meta", "look", "line")
         }
+        if 51 <= person["i"] <= 53:
+            entry["meta"] = entry["meta"].replace("pink rosette", "magenta rosette")
         # Heavy Weather's final field is a proposed weapon range. The playable
         # rules own all distance previews, even for these illustrated weapons.
         if 21 <= person["i"] <= 40:

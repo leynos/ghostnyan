@@ -32,6 +32,14 @@ An unchanged rebuild should give a silent comparison. The packer accepts one to
 four workers. Leave a failed candidate in place until you understand it. The
 next run needs a new output directory.
 
+The tenants' motion page retains full RGBA colour. An earlier 255-colour
+quantization changed the tiny lime scarves to yellow and the magenta rosettes
+to brick red even though the source field portraits were correct. Keep the
+accent pixels across every frame when changing the packer. The Night People and
+Heavy Weather pages still use their reviewed indexed palettes. Compare the two
+pages at native scale and run the role-marker test in
+`tools/test_field_motion.py` before replacing the checked-in sheet.
+
 Open `22-shield.png`, `39.png` and `post-40.png` in the proof directory. Start
 at actual size. Each vertical mark is the ground pivot. An ankle can move
 relative to that mark as the body travels. A stationary pad under a turret
