@@ -11,7 +11,7 @@
 - *The Missing Shot* uses fifteen recordings with shorter clause captions
   in `tools/preview/night/timeline.py`. A changed balance result can make an
   existing line untrue. Reproduce the evidence before replacing the narration.
-- The campaign maps cue names in `examples/tenement/play/audio.rs` and
+- The campaign maps cue names in `examples/tenement/play/audio/mod.rs` and
   gates them in `radio.rs`. Reuse a supported line for the same event where
   possible. Verify whose observation triggers it and whether it can interrupt
   another line.

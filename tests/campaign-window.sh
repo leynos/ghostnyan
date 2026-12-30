@@ -14,6 +14,7 @@ if [[ $# -eq 0 ]]; then
     export ALSA_CONFIG_PATH="$run/alsa.conf"
     printf 'pcm.!default { type null }\n' > "$ALSA_CONFIG_PATH"
     unset DISPLAY WAYLAND_DISPLAY WAYLAND_SOCKET XAUTHORITY WSL_DISTRO_NAME WSL_INTEROP GHOSTNYAN_NATIVE_WAYLAND
+    unset PULSE_SERVER PULSE_RUNTIME_PATH PULSE_COOKIE PIPEWIRE_RUNTIME_DIR PIPEWIRE_REMOTE
     exec timeout --kill-after=5s 120s xvfb-run -a -s '-screen 0 1800x1250x24 -nolisten tcp' \
         bash "$0" --isolated
 fi
@@ -64,7 +65,8 @@ function launch_game() {
     # Exercise X11 in an isolated runtime without contacting Weston.
     local -a session=()
     if [[ $operation == 1 ]]; then
-        session=(WSL_DISTRO_NAME=Test)
+        mkfifo "$TMPDIR/held.conf"
+        session=(WSL_DISTRO_NAME=Test ALSA_CONFIG_PATH="$TMPDIR/held.conf")
     fi
     env "${session[@]}" target/debug/ghostnyan > "$TMPDIR/operation-$operation.log" 2>&1 &
     pid=$!
@@ -89,6 +91,9 @@ function launch_game() {
     keys z
     if [[ $operation == 1 ]]; then
         check_map_controls
+        # Only answer the sound device after map input works. The write
+        # also proves there is a real reader waiting for the configuration.
+        timeout 5s tee "$TMPDIR/held.conf" < "$ALSA_CONFIG_PATH" > /dev/null
     fi
 }
 

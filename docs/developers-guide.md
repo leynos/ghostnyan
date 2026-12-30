@@ -342,7 +342,7 @@ incremental compilation, linker and gate flags still apply.
   item and the carrier. Show target advice only for observed contacts and price
   a hit with `Battle::forecast`. Do not read ahead into a queued animation. A
   film and a live game must see the same hand-off.
-- `play/audio.rs` binds each spoken sample to its caption and reading time.
+- `play/audio/mod.rs` binds each spoken sample to its caption and reading time.
   `play/radio.rs` advances captions on game ticks, even on a machine without
   speakers. The campaign constructs an optional output and supplies it to
   `Game::deploy`; tests supply a recording output through the same seam. A
@@ -424,6 +424,12 @@ Both sessions use private X11 and click the campaign and deployment buttons.
 The first supplies a WSL distribution name. Separate selector tests use a
 temporary symlink and a distinct same-named socket to exercise compositor
 identity without contacting Weston.
+
+Both launches isolate PulseAudio and PipeWire. The first gives ALSA a named
+pipe as its configuration file. The driver releases the sound device only after
+the map has responded to input. A blocked window misses the tactical header. A
+game that skipped opening sound has no reader for the pipe, so the bounded
+write fails. The second launch uses the same silent output directly.
 
 The [display investigation](debugging/debugging-plan-2026-12-28-deployment.md)
 explains the failure. The Linux window adapter supplies the display test with a
@@ -678,12 +684,58 @@ with a battle as a non-send resource in the scenario world. The battle owns its
 own Bevy world and per-battle evaluators. Exercise orders through Battle to
 keep the controller, rendering and tests on the same validation path.
 
-Rodio holds one voice and one effect channel. Fish Audio supplied five short
-radio calls. The selection, impact and shot effects are decoded excerpts from
-the trailer's Audiogen recordings. The HUD uses the film's portrait sheet,
-Oswald and DM Mono, with licences in
-[the film media directory](../tools/preview/media/). No generation service runs
-during play.
+### Sound during deployment
+
+The [output adapter](../examples/tenement/play/audio/output.rs) starts one
+worker at the first deployment. A campaign retains the connection for retries
+and later operations. A standalone workshop game owns its own connection.
+Headless runs create neither. Only this worker opens and drops the native
+stream. Each owner keeps a sender for a channel with zero capacity and an
+uninhabited message type. Dropping the last sender wakes the worker. If the
+operating system blocks inside device setup, the window can still exit. The
+worker releases any late stream when setup returns. CPAL can leave a helper
+waiting for a PulseAudio reply while the worker tries ALSA. Both may wait until
+process exit. Retrying a mission reuses the same attempt. The campaign and
+viewer install a filtered tracing subscriber once at startup, without a daemon
+or external service. Its `ghostnyan::audio` opening, ready and failure events
+go to standard error; dependency events stay out. An embedding host keeps its
+existing subscriber. A software-mixer test collects an actual failure event
+through this same path. The ribbon reports a pending or silent device even
+without a visible console.
+
+The direct `tracing` and `tracing-subscriber` dependencies provide the
+application's structured diagnostics without a background service. The
+subscriber is installed only by the campaign and viewer entrypoints. Four mixer
+sources share a heartbeat, refreshed at most ten times per second by each
+source. If the published consumer stops polling for one second, the ribbon
+reports **M OFF**; resuming a deliberate pause grants a fresh second for the
+device to poll again. This status does not restart the output worker.
+
+Rodio 0.23 uses CPAL 0.18. On Linux the direct CPAL dependency enables its
+native PulseAudio host, including the local socket named by `PULSE_SERVER` on
+WSLg. CPAL can fall back to ALSA if it cannot connect. Other targets use their
+platform defaults. A failed open leaves the session silent until the next
+launch. Never retry per frame or per mission.
+
+Each [mission](../examples/tenement/play/audio/mod.rs) holds its own pending
+radio line and score preference. The output adapter registers four shared mixer
+sources once per opened device. Each source reads one replaceable recording
+slot, so a stalled consumer cannot accumulate Rodio players. The audio module
+alone constructs these sources; mission code submits sounds through `Audio`. A
+terminal stream callback disables the slots and changes the ribbon to **OFF**.
+While opening, retain only the score preference and the last radio line for at
+most 300 ms. Once opened, unstarted or stalled transient cues expire after 300
+ms. Playing cues and music keep their place through a pause; unpaused output
+stalls still expire transient cues. Use a monotonic clock so a suspended window
+cannot restart expired speech. Pausing or muting drops pending speech. The game
+clock still controls subtitles and orders. Test changes with
+`cargo test --locked --lib play::audio` and the private window test above.
+
+Fish Audio supplied five short radio calls and the sign-off from the film. The
+selection, impact and shot effects are decoded excerpts from the trailer's
+Audiogen recordings. The HUD uses the film's portrait sheet, Oswald and DM
+Mono, with licences in [the film media directory](../tools/preview/media/). No
+generation service runs during play.
 
 ### Command recording and playback
 

@@ -63,6 +63,8 @@ to test changes.
 
 - [WSLg deployment investigation](debugging/debugging-plan-2026-12-28-deployment.md)
   covers the desktop crash and the separate delay at device startup.
+- [Deployment audio ExecPlan](execplans/deployment-audio.md) covers
+  non-blocking sound startup and the private playback checks.
 - [Fieldwork ExecPlan](execplans/fieldwork.md) covers the first crossing,
   orders, guidance and soundtrack.
 - [Shared sides](adrs/adr-0007-shared-sides.md) defines rooms and working
