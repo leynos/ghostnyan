@@ -579,8 +579,11 @@ Decision zero shows deployment. The viewer rejects a decision beyond the end of
 the recording. Both commands work without a display. To inspect a particular
 audit row, append its hold and budget after the image path. For example,
 `review 2 0 8 delayed.png 6 0` shows the eighth decision with a six-round hold
-and zero movement search budget. The defaults are zero and nine. The viewer
-prints expansion, omission and regret totals for the whole match, even when the
+and zero movement search budget. Append the audited squad policy and decision
+cap when they differ from the defaults. For example,
+`review 2 0 0 courier.png 0 1 courier-v1 0` renders a capped courier trace at
+deployment. The defaults are zero, nine, `cover-v1` and 4096. The viewer prints
+expansion, omission and regret totals for the whole match, even when the
 changed decision is outside the camera view.
 
 For a paired comparison, run `audit-policy cover-v1 4096 9` and
@@ -589,8 +592,11 @@ squad sets aside spare points for reactions. The second pursues the same
 objectives without reserving fire. The numbers set the command cap and search
 budget. Ending a turn needs space for the end command and all three defender
 orders. A capped run stays in the results with its own terminal reason. The
-review command shows the default covering squad. For a defender order it also
-prints the selected search result and work counters.
+review command prints the policy, decision cap and recorded terminal reason for
+non-default policy or cap inputs. For a defender order it also prints the
+selected search result and work counters. The `routes` counter counts defender
+route attempts in those searches. It does not count the squad policy's travel
+to objectives or mouse hover previews.
 
 The audit prints comma-separated rows for 29 locations and seeds zero to two.
 Each case runs once immediately and once after holding for six rounds. Try a

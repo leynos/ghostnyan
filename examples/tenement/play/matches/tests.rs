@@ -3,6 +3,19 @@ use rstest::rstest;
 
 use super::*;
 
+#[test]
+fn early_loss_is_classified_as_defeat() -> Result<()> {
+    let mut battle = Battle::new(District::generate(2, 0)?)?;
+    battle.status = Status::Lost;
+    battle.turn = 3;
+    assert_eq!(
+        terminal(&battle),
+        Terminal::Defeat,
+        "loss before round ten is defeat"
+    );
+    Ok(())
+}
+
 #[rstest]
 #[case(1, 0)]
 #[case(2, 0)]
@@ -76,6 +89,103 @@ fn command_cap_prevents_partial_phase(#[case] cap: usize, #[case] accepted: usiz
     assert!(
         summary.decisions <= cap,
         "no accepted command may exceed cap"
+    );
+    let tape = case.battle.tape.as_ref().ok_or("missing capped tape")?;
+    assert_eq!(
+        tape.terminal(),
+        Some(Terminal::DecisionCap),
+        "the cap reason belongs to the recording"
+    );
+    assert_eq!(
+        tape.replay()?.selected,
+        case.battle.selected,
+        "cap termination cannot leave an unrecorded selected actor"
+    );
+    Ok(())
+}
+
+#[rstest]
+#[case((2, 0), 0, DEFAULT_DECISION_CAP, Terminal::Extraction)]
+#[case((1, 0), 6, DEFAULT_DECISION_CAP, Terminal::RoundCap)]
+#[case((2, 0), 0, 0, Terminal::DecisionCap)]
+fn completed_tape_records_the_reason(
+    #[case] mission: (usize, u32),
+    #[case] hold: i32,
+    #[case] cap: usize,
+    #[case] reason: Terminal,
+) -> Result<()> {
+    let mut case = AuditCase::with_policy(
+        mission,
+        AuditOptions {
+            hold,
+            defender_limit: 0,
+            policy: SquadPolicy::Cover,
+            decision_cap: cap,
+        },
+    )?;
+    case.play()?;
+    assert_eq!(
+        case.verify()?.terminal,
+        reason,
+        "expected match stop reason"
+    );
+    let tape = case.battle.tape.as_ref().ok_or("completed tape")?;
+    assert_eq!(
+        tape.terminal(),
+        Some(reason),
+        "tape carries the stop reason"
+    );
+    assert_eq!(
+        tape.replay()?.status,
+        case.battle.status,
+        "completed replay keeps the terminal battlefield state"
+    );
+    Ok(())
+}
+
+#[test]
+fn courier_review_replays_its_own_committed_evaluation() -> Result<()> {
+    let options = AuditOptions {
+        hold: 0,
+        defender_limit: 1,
+        policy: SquadPolicy::Courier,
+        decision_cap: DEFAULT_DECISION_CAP,
+    };
+    let mut case = AuditCase::with_policy((2, 0), options)?;
+    case.play()?;
+    let expected = case
+        .battle
+        .tape
+        .as_ref()
+        .ok_or("courier tape")?
+        .evaluations
+        .first()
+        .ok_or("courier defender choice")?;
+    let (game, summary, selected) = review((2, 0), expected.prefix, options)?;
+    let selected = selected.ok_or("reviewed courier choice")?;
+    assert_eq!(
+        summary.policy,
+        SquadPolicy::Courier,
+        "review uses courier policy"
+    );
+    assert_eq!(
+        selected.actor, expected.actor,
+        "reviewed actor matches tape"
+    );
+    assert_eq!(
+        selected.winner,
+        format!("{:?}", expected.winner),
+        "reviewed choice matches tape"
+    );
+    assert_eq!(
+        game.battle.selected,
+        case.battle
+            .tape
+            .as_ref()
+            .ok_or("courier tape")?
+            .through(expected.prefix)?
+            .selected,
+        "viewer uses the courier command prefix"
     );
     Ok(())
 }

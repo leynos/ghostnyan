@@ -140,18 +140,54 @@ fn investigate_reachable_neighbour() -> Result<()> {
     Ok(())
 }
 
-/// Compare the two join policies on identical full-game decisions.
+/// Keep the planning horizon fixed while varying one relation operation.
+#[derive(Clone, Copy, Debug)]
+enum Comparison {
+    FullScan,
+    Incremental,
+    FullGeneration,
+}
+
+impl Comparison {
+    const fn scan(self) -> bool { matches!(self, Self::FullScan) }
+    const fn full_generation(self) -> bool { matches!(self, Self::FullGeneration) }
+}
+
+#[rstest]
+#[case::tenement(1, 0)]
+#[case::radio(18, 1)]
+fn policies_choose_the_same_commands(#[case] id: usize, #[case] seed: u32) -> Result<()> {
+    let reference = trial((id, seed), 0, false, Comparison::FullScan)?;
+    let incremental = trial((id, seed), 0, false, Comparison::Incremental)?;
+    let full = trial((id, seed), 0, false, Comparison::FullGeneration)?;
+    assert_eq!(
+        reference, incremental,
+        "join policy must preserve decisions"
+    );
+    assert_eq!(
+        incremental, full,
+        "generation policy must preserve decisions"
+    );
+    Ok(())
+}
+
+/// Compare the join, generation and search policies with the same horizon.
 #[test]
 #[ignore = "run explicitly in release mode for same-host timing evidence"]
 fn paired_latency() -> Result<()> {
     for (id, seed) in (1..=29).flat_map(|id| (0..3).map(move |seed| (id, seed))) {
         for hold in [0, 6] {
             for recording in [false, true] {
-                let reference = trial((id, seed), hold, recording, true)?;
-                let incremental = trial((id, seed), hold, recording, false)?;
+                let reference = trial((id, seed), hold, recording, Comparison::FullScan)?;
+                let incremental = trial((id, seed), hold, recording, Comparison::Incremental)?;
+                let full = trial((id, seed), hold, recording, Comparison::FullGeneration)?;
                 assert_eq!(
                     reference, incremental,
                     "decision mismatch for {id}/{seed}/{hold}/{recording}"
+                );
+                assert_eq!(
+                    incremental, full,
+                    "generation mismatch for {id}/{seed}/{hold}/{recording}"
                 );
             }
         }
@@ -160,11 +196,17 @@ fn paired_latency() -> Result<()> {
 }
 
 /// Exclude deployment, player commands and resolution from decision timings.
-fn trial((id, seed): (usize, u32), hold: i32, recording: bool, scan: bool) -> Result<Vec<Intent>> {
+fn trial(
+    (id, seed): (usize, u32),
+    hold: i32,
+    recording: bool,
+    variant: Comparison,
+) -> Result<Vec<Intent>> {
     use std::time::Instant;
     let start = Instant::now();
     let mut b = Battle::new(District::generate(id, seed)?)?;
-    b.tactics.scan = scan;
+    b.tactics.scan = variant.scan();
+    b.tactics.full_generation = variant.full_generation();
     if recording {
         b.record();
     }
@@ -194,7 +236,7 @@ fn trial((id, seed): (usize, u32), hold: i32, recording: bool, scan: bool) -> Re
         tape.replay()?;
     }
     println!(
-        "trial,{id},{seed},{hold},{recording},{scan},{setup},{},{},{durations:?}",
+        "trial,{id},{seed},{hold},{recording},{variant:?},{setup},{},{},{durations:?}",
         b.work.routes, b.work.candidates
     );
     Ok(log)

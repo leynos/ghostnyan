@@ -1,5 +1,5 @@
 //! Reconstruct one committed decision for the visual audit viewer.
-use super::{AuditCase, Summary};
+use super::{AuditCase, AuditOptions, Summary};
 use crate::Result;
 
 /// Owned planner evidence for the selected committed command.
@@ -22,13 +22,12 @@ pub(crate) struct ReviewRow {
 pub(crate) fn review(
     (id, seed): (usize, u32),
     decision: usize,
-    hold: i32,
-    budget: usize,
+    options: AuditOptions,
 ) -> Result<(crate::play::Game, Summary, Option<ReviewRow>)> {
-    if !matches!(hold, 0 | 6) {
+    if !matches!(options.hold, 0 | 6) {
         return Err("hold must be 0 or 6".into());
     }
-    let mut case = AuditCase::new(id, seed, hold, budget)?;
+    let mut case = AuditCase::with_policy((id, seed), options)?;
     case.play()?;
     let recording = case.battle.tape.as_ref().ok_or("recording disabled")?;
     let selected = recording.evaluation(decision).map(|evaluation| ReviewRow {

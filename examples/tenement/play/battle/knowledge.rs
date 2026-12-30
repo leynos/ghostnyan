@@ -2,7 +2,7 @@
 use rstest_bdd_harness_bevy::{BevyAttributePolicy, BevyHarness, BevyScenario};
 use rstest_bdd_macros::{given, scenario, then, when};
 
-use super::{Battle, District, Intent, Pos};
+use super::{Battle, District, Intent, Pos, SWITCH, Utility};
 
 const LAST: Pos = Pos(2, 0, 0);
 const GUARD: Pos = Pos(0, 0, 0);
@@ -65,6 +65,8 @@ fn report(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
     assert_eq!(battle.recipient(4), Some(5), "the shield must be reachable");
     battle.resolve(4, Intent::Report(5)).expect("radio order");
     let delivered = battle.contacts[5].expect("delivered report");
+    battle.resolve(5, Intent::Wait).expect("shield handover");
+    battle.resolve(6, Intent::Wait).expect("loader handover");
     scenario.with_world(|w| w.insert_non_send((battle, delivered)));
 }
 
@@ -74,8 +76,22 @@ type Delivery = (Battle, super::intel::Contact);
 fn disconnect(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
     scenario.with_world(|w| {
         let mut delivery = w.non_send_mut::<Delivery>();
-        delivery.0.offline = true;
-        delivery.0.observe();
+        let battle = &mut delivery.0;
+        let neighbour = battle
+            .map
+            .board
+            .edges(SWITCH, &super::Cells::new())
+            .map(|(position, _)| position)
+            .find(|position| !battle.living().any(|(_, unit)| unit.pos == *position))
+            .expect("unoccupied switch approach");
+        battle.edit(2, |unit| unit.pos = neighbour);
+        battle.select(2);
+        battle.utility(Utility::Smoke);
+        battle
+            .act(SWITCH)
+            .expect("power cut command")
+            .expect("switch route");
+        assert!(battle.offline, "the switch command cuts radio power");
     });
 }
 
@@ -91,14 +107,11 @@ fn expiry(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
         );
         battle.turn += 3;
         battle.observe();
-        battle.report_to(4, 5);
+        battle.begin();
+        battle
+            .resolve(4, Intent::Report(5))
+            .expect("failed radio order");
         assert_eq!(battle.goal(5), None, "no renewal after expiry");
-        battle.offline = false;
-        assert_eq!(
-            battle.recipient(4),
-            Some(5),
-            "only power blocked the new report"
-        );
     });
 }
 

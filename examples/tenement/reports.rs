@@ -3,7 +3,7 @@ use std::{io::Write, time::Instant};
 
 use crate::{Result, play};
 
-/// Show match totals and the last evaluation for a selected command prefix.
+/// Show match totals and a defender evaluation; routes count defender attempts.
 pub(super) fn review(
     summary: &play::matches::Summary,
     selected: Option<&play::matches::ReviewRow>,
@@ -14,6 +14,17 @@ pub(super) fn review(
         "match expanded={} omitted={} regret={}",
         summary.expanded, summary.omitted, summary.regret
     )?;
+    if summary.policy != play::matches::SquadPolicy::Cover
+        || summary.decision_cap != play::matches::DEFAULT_DECISION_CAP
+    {
+        writeln!(
+            out,
+            "policy={} decision_cap={} terminal={:?}",
+            summary.policy.name(),
+            summary.decision_cap,
+            summary.terminal
+        )?;
+    }
     if let Some(row) = selected {
         writeln!(
             out,
@@ -38,7 +49,7 @@ pub(super) fn review(
     Ok(())
 }
 
-/// Print one replay-verified match without exposing output to the rules layer.
+/// Print one replay-verified match; `routes` counts defender A* attempts only.
 pub(super) fn report(id: usize, seed: u32, out: &mut impl Write) -> Result<()> {
     let run = play::matches::summary(id, seed)?;
     writeln!(
@@ -61,9 +72,14 @@ pub(super) fn report(id: usize, seed: u32, out: &mut impl Write) -> Result<()> {
     Ok(())
 }
 
-/// Write the same bounded audit rows while timing only at the CLI boundary.
+/// Write bounded audit rows; `routes` excludes squad policy and hover previews.
 pub(super) fn audit(limit: usize, out: &mut impl Write) -> Result<()> {
-    audit_with(limit, play::matches::SquadPolicy::Cover, 4096, out)
+    audit_with(
+        limit,
+        play::matches::SquadPolicy::Cover,
+        play::matches::DEFAULT_DECISION_CAP,
+        out,
+    )
 }
 
 /// Compare a named squad policy under an explicit decision cap.

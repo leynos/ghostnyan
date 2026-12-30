@@ -72,6 +72,11 @@ grep -Eq '^mission=2 seed=0 status=Won round=[0-9]+ replay=verified work=Work ' 
 timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/delayed.png" 6 9
 timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/zero.png" 0 0 > "$out/zero.txt"
 grep -Eq '^match expanded=0 omitted=[1-9][0-9]* regret=[1-9][0-9]*$' "$out/zero.txt"
+timeout --kill-after=5s 2m "$binary" review 2 0 0 "$out/courier-cap.png" 0 1 courier-v1 0 > "$out/courier-cap.txt"
+grep -Fq 'policy=courier-v1 decision_cap=0 terminal=DecisionCap' "$out/courier-cap.txt"
+[[ $(identify -format '%wx%h' "$out/courier-cap.png") == 1440x980 ]]
+timeout --kill-after=5s 2m "$binary" review 2 0 4 "$out/courier-decision.png" 0 1 courier-v1 4096 > "$out/courier-decision.txt"
+grep -Eq '^decision=4 actor=5 winner=Shoot\(3\)' "$out/courier-decision.txt"
 [[ $(identify -format '%wx%h' "$out/delayed.png") == 1440x980 ]]
 if cmp -s "$out/decision.png" "$out/delayed.png"; then
     echo 'Delayed decision unexpectedly matched the immediate view' >&2
@@ -79,6 +84,8 @@ if cmp -s "$out/decision.png" "$out/delayed.png"; then
 fi
 reject invalid-hold 'hold must be 0 or 6' review 2 0 8 "$out/invalid.png" 3 0
 reject invalid-prefix 'decision outside recording' review 2 0 999999 "$out/invalid.png"
+reject capped-prefix 'decision outside recording' review 2 0 1 "$out/invalid.png" 0 1 courier-v1 0
+reject invalid-policy 'expected cover-v1 or courier-v1' review 2 0 0 "$out/invalid.png" 0 1 unknown-v1 0
 reject missing-review-arg 'missing output path' review 2 0 8
 [[ ! -e $out/invalid.png ]] || { echo 'Invalid review emitted an image' >&2; exit 1; }
 printf 'Search CLI checks passed\n'

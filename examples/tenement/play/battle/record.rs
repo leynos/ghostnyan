@@ -45,10 +45,20 @@ pub(in crate::play) struct Tape {
     mission: usize,
     seed: u32,
     policy: Option<PolicyIdentity>,
+    terminal: Option<Terminal>,
     length: usize,
     pending: Vec<Notice>,
     pub(in crate::play) evaluations: Vec<Evaluation>,
     pub(super) frames: Vec<Frame>,
+}
+
+/// Why a completed self-play trace stopped, independent of battlefield status.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Terminal {
+    Extraction,
+    Defeat,
+    RoundCap,
+    DecisionCap,
 }
 
 /// Experiment identity is metadata; playback still applies recorded commands.
@@ -79,6 +89,7 @@ impl Battle {
             mission: self.map.id,
             seed: self.map.seed,
             policy: None,
+            terminal: None,
             length: 0,
             pending: Vec::new(),
             evaluations: Vec::new(),
@@ -154,6 +165,18 @@ impl Tape {
     /// Read the reproduction settings without consulting the policy in replay.
     pub(in crate::play) const fn policy(&self) -> Option<PolicyIdentity> { self.policy }
 
+    /// Seal a completed audit recording without changing its command frames.
+    pub(in crate::play) fn finish(&mut self, reason: Terminal) -> Result<()> {
+        if self.terminal.is_some() {
+            return Err("match recording already completed".into());
+        }
+        self.terminal = Some(reason);
+        Ok(())
+    }
+
+    /// Read the recorded stop reason; an ordinary command prefix has none.
+    pub(in crate::play) const fn terminal(&self) -> Option<Terminal> { self.terminal }
+
     /// Count completed commands, including defender decisions.
     pub const fn len(&self) -> usize { self.length }
 
@@ -169,7 +192,35 @@ impl Tape {
     }
 
     /// Reject truncated or divergent traces at the earliest differing command.
-    pub fn replay(&self) -> Result<Battle> { self.through(self.length) }
+    pub fn replay(&self) -> Result<Battle> {
+        let mut battle = self.through(self.length)?;
+        if let Some(reason) = self.terminal {
+            self.check_terminal(reason, &battle)?;
+            if let Some(recording) = &mut battle.tape {
+                recording.terminal = Some(reason);
+            }
+        }
+        Ok(battle)
+    }
+
+    /// Reject a stop reason inconsistent with the reproduced battlefield.
+    fn check_terminal(&self, reason: Terminal, battle: &Battle) -> Result<()> {
+        let valid = match reason {
+            Terminal::Extraction => battle.status == Status::Won,
+            Terminal::Defeat => battle.status == Status::Lost && battle.turn <= 10,
+            Terminal::RoundCap => battle.turn > 10 && battle.status != Status::Won,
+            Terminal::DecisionCap => {
+                battle.status == Status::Live
+                    && self
+                        .policy
+                        .is_some_and(|policy| self.length <= policy.decision_cap)
+            }
+        };
+        if !valid {
+            return Err("recorded terminal reason disagrees with replay".into());
+        }
+        Ok(())
+    }
 
     /// Verify a prefix for the game viewer. Zero means deployment.
     pub fn through(&self, count: usize) -> Result<Battle> {
@@ -198,7 +249,7 @@ impl Tape {
 mod tests {
     //! Reject recordings whose length is valid but whose state was altered.
 
-    use super::{Battle, Command, District, Result};
+    use super::{Battle, Command, District, Result, Terminal};
 
     #[test]
     fn replay_rejects_same_length_divergence() -> Result<()> {
@@ -221,6 +272,25 @@ mod tests {
         assert!(
             error.to_string().contains("replay diverged"),
             "a same-length state mismatch must fail frame comparison: {error}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn terminal_metadata_rejects_a_false_defeat_without_breaking_prefixes() -> Result<()> {
+        let mut battle = Battle::new(District::generate(2, 0)?)?;
+        battle.record();
+        let tape = battle.tape.as_mut().ok_or("recording")?;
+        tape.finish(Terminal::Defeat)?;
+        assert_eq!(tape.terminal(), Some(Terminal::Defeat), "reason is stored");
+        assert!(
+            tape.finish(Terminal::Extraction).is_err(),
+            "a completed reason cannot be replaced"
+        );
+        assert!(tape.through(0).is_ok(), "viewer may inspect a prefix");
+        assert!(
+            tape.replay().is_err(),
+            "a live battlefield cannot replay as a defeat"
         );
         Ok(())
     }

@@ -597,14 +597,19 @@ and timing around preparation, play and replay. Observer queries return
 candidate rows and route attempts without changing counters; the decision path
 accumulates the work after a planner call. This keeps the same counters in
 self-play and audit. The tape records the squad policy, extraction delay,
-defender budget and decision cap. The CLI reports elapsed time outside the
-simulation. A planner call includes changes to its input sets, generated offers
-and eligible candidates. Count speculative bids and fallbacks independently.
-The peak is the largest eligible set in one search. Mean regret uses
-thousandths of a utility point. A missed decisive choice means strictly
-positive local regret. It need not change the mission outcome. The Bevy
-scenarios in `examples/tenement/play/battle/knowledge.feature` check both a
-broken sight line and a report surviving a power cut.
+defender budget, decision cap and completed match's terminal reason. Prefix
+inspection leaves the reason unapplied. The CLI reports elapsed time outside
+the simulation. `matches::DEFAULT_DECISION_CAP` supplies the same headless cap
+to the audit and review commands; interactive battle rules do not read it. A
+planner call includes changes to its input sets, generated offers and eligible
+candidates. Count speculative bids and fallbacks independently. The reported
+`routes` field counts defender route attempts only; squad-policy travel and
+interactive previews use A* but are outside this counter. The peak is the
+largest eligible set in one search. Mean regret uses thousandths of a utility
+point. A missed decisive choice means strictly positive local regret. It need
+not change the mission outcome. The Bevy scenarios in
+`examples/tenement/play/battle/knowledge.feature` check both a broken sight
+line and a report surviving a power cut.
 
 Playback verifies state without running the planner. Timings in microseconds
 separate deployment, recorded play with the oracle and replay. They exclude

@@ -21,8 +21,8 @@ mod record;
 mod tactics;
 mod team;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility};
-pub(in crate::play) use record::PolicyIdentity;
 use record::{Command, Tape};
+pub(in crate::play) use record::{PolicyIdentity, Terminal};
 
 #[derive(Component)]
 struct Actor(Unit);
