@@ -261,3 +261,61 @@ fn work_area_ink_tracks_visibility_and_focus() {
         "focus cannot reveal an unobserved station"
     );
 }
+
+/// A visible shot aimed due east at the same height. Only the pose and
+/// projection change. The actual deployment supplies the weapon and its size.
+#[rstest::rstest]
+#[case(1,4,(36,74))]
+#[case(1,5,(48,76))]
+#[case(6,5,(49,83))]
+#[case(25,6,(74,91))]
+fn trace_from_the_barrel_only_while_observed(
+    #[case] operation: usize,
+    #[case] slot: usize,
+    #[case] (dx, height): (i32, i32),
+) {
+    use crate::play::{
+        battle::Bearing,
+        motion::{Accent, Clip, Frame},
+    };
+    let mut game = Game::city(operation, 0, false).expect("named deployment");
+    let mut seen = game.battle.sight();
+    let attacker = game.battle.unit(slot).expect("deployed attacker");
+    let mut target = seen.unit(0).expect("Onyx");
+    let Pos(col, row, level) = attacker.pos;
+    target.pos = Pos(col + 3, row - 3, level);
+    game.look(attacker.pos).expect("show attacker's level");
+    seen.units = [None; 7];
+    *seen.units.get_mut(slot).expect("named slot") = Some(attacker);
+    seen.units[0] = Some(target);
+    let mut frame = Frame::rest(&seen);
+    let shot = frame
+        .poses
+        .get_mut(slot)
+        .and_then(Option::as_mut)
+        .expect("visible defender");
+    shot.facing = Bearing::towards(attacker.pos, target.pos);
+    shot.clip = Clip::Fire;
+    shot.image = 3;
+    let a = shot.foot.point;
+    let b = frame.pose(0).expect("visible mark").foot.point;
+    frame.accent = Some((Accent::Fire(Some(a), Some(b), true), 0));
+    let (x, y) = game.camera.window.project(a);
+    let ink = |f: &Frame| {
+        let mut layer = image::RgbaImage::new(2600, 1764);
+        super::Hud::overhead(&mut layer, &game, f);
+        let left = u32::try_from(x + dx).expect("in frame");
+        let top = u32::try_from(y - height - 3).expect("in frame");
+        let area = image::imageops::crop_imm(&layer, left, top, 9, 7);
+        area.to_image().pixels().any(|p| p.0[3] > 150)
+    };
+    assert!(
+        ink(&frame),
+        "the ray misses the barrel at {dx},{height} for slot {slot}"
+    );
+    let mut hidden = frame;
+    hidden.poses[0] = None;
+    assert!(!ink(&hidden), "the tracer gave away a hidden target");
+    *frame.poses.get_mut(slot).expect("slot") = None;
+    assert!(!ink(&frame), "a hidden barrel leaked into the observation");
+}

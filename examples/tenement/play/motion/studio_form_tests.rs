@@ -3,7 +3,7 @@
 use image::GenericImageView;
 use rstest::rstest;
 
-use super::Player;
+use super::{Frame, Player};
 use crate::play::{
     Game,
     Pos,
@@ -27,8 +27,9 @@ fn finch(game: &Game, at: Pos) -> Placement {
 #[case::press(15)]
 #[case::cradle(16)]
 #[case::new_body(17)]
-fn renderer_selects_finch_form(#[case] mission: usize) {
+fn renderer_selects_finch_form(#[case] mission: usize, #[values(false, true)] reduced: bool) {
     let mut game = Game::city(mission, 0, false).expect("district");
+    game.feedback.reduced = reduced;
     let part = game
         .battle
         .map
@@ -45,21 +46,37 @@ fn renderer_selects_finch_form(#[case] mission: usize) {
     let post = finch(&game, at);
     game.look(at).expect("show Finch's floor");
     let player = Player::guest(&game, post).expect("visible floor");
+    let frame = Frame::rest(&game.battle.sight());
     let (actual, pivot) = player
-        .source(&game, player.pose, None)
+        .source(&game, &frame, player.pose)
         .expect("field drawing");
     let (expected, [x, y]) = post.actor.field_form(mission).expect("campaign form");
-    assert_eq!(
-        actual.to_image(),
-        expected.to_image(),
-        "rendered form in {mission}"
-    );
-    assert_eq!(pivot, (x, y), "rendered pivot in {mission}");
+    if mission <= 16 {
+        assert_eq!(
+            actual.to_image(),
+            expected.to_image(),
+            "rendered core in {mission} with reduced motion {reduced}"
+        );
+        assert_eq!(pivot, (x, y), "core pivot in {mission}");
+    } else {
+        assert!(
+            actual.width() > post.actor.field_form(16).expect("earlier core").0.width(),
+            "foundry body must replace the core after casting"
+        );
+        if reduced {
+            assert_eq!(
+                actual.to_image(),
+                expected.to_image(),
+                "reduced motion retains the foundry body"
+            );
+        }
+    }
 }
 
-#[test]
-fn dropped_core_uses_the_same_small_form_at_its_new_position() {
+#[rstest]
+fn dropped_core_uses_the_same_small_form_at_its_new_position(#[values(false, true)] reduced: bool) {
     let mut game = Game::city(16, 0, false).expect("foundry");
+    game.feedback.reduced = reduced;
     let original = game.battle.map.cache;
     let drop = game
         .battle
@@ -81,8 +98,9 @@ fn dropped_core_uses_the_same_small_form_at_its_new_position() {
         .expect("dropped Finch");
     assert_eq!(post.at, drop, "recovery marker follows the dropped core");
     let player = Player::guest(&game, post).expect("visible floor");
+    let frame = Frame::rest(&game.battle.sight());
     let (sprite, _) = player
-        .source(&game, player.pose, None)
+        .source(&game, &frame, player.pose)
         .expect("dropped drawing");
     assert!(
         sprite.width() < post.actor.figure().expect("future body").width(),

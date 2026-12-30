@@ -104,7 +104,9 @@ impl Press {
         } = *page;
         let mut im = match screen {
             Screen::Title => self.title(age),
-            Screen::Guide(_) | Screen::Sortie(_, Field::Guide(..)) => self.guide(screen, focus)?,
+            Screen::Guide(_) | Screen::Sortie(_, Field::Guide(..)) => {
+                self.guide(screen, focus, profile.options.reduced)?
+            }
             Screen::Warning => self.warning(),
             Screen::Options | Screen::Sortie(_, Field::Options) => self.options(focus),
             Screen::Archive => self.archive(focus, profile.progress)?,

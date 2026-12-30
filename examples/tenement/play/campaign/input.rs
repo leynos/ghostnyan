@@ -11,7 +11,7 @@ use super::{
     Result,
     STAGES,
     Screen,
-    menu::{BACK, Guide, ROWS, adjacent, first},
+    menu::{BACK, Guide, ROWS, SAMPLE, adjacent, first},
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -20,6 +20,7 @@ enum Hit {
     Back,
     Earlier,
     Later,
+    Sample,
 }
 
 impl Campaign {
@@ -53,6 +54,7 @@ impl Campaign {
             Key::Named(NamedKey::PageDown) => self.page(true),
             Key::Named(NamedKey::Home) => self.focus = 0,
             Key::Named(NamedKey::End) => self.focus = self.count().saturating_sub(1),
+            Key::Named(NamedKey::Space) if self.screen.guide().is_some() => self.sample()?,
             Key::Named(NamedKey::Enter | NamedKey::Space) => return self.choose(),
             Key::Named(NamedKey::Escape) => return Ok(self.back()),
             _ => (),
@@ -261,7 +263,18 @@ impl Campaign {
         Ok(())
     }
 
+    /// Route keyboard and mouse previews to the same selected entry.
+    fn sample(&mut self) -> Result<()> {
+        self.screen
+            .guide_mut()
+            .ok_or("missing guide")?
+            .toggle(self.focus, self.profile.options.reduced)
+    }
+
     fn hit(&self, point: (i32, i32)) -> Option<Hit> {
+        if self.screen.guide().is_some() && SAMPLE.contains(point) {
+            return Some(Hit::Sample);
+        }
         let indexed = self.screen.indexed();
         if indexed {
             let [early, late] = self.screen.tabs();
@@ -310,6 +323,7 @@ impl Campaign {
             Some(Hit::Row(_)) => return self.choose(),
             Some(Hit::Earlier) => self.page(false),
             Some(Hit::Later) => self.page(true),
+            Some(Hit::Sample) => self.sample()?,
             Some(Hit::Back) => return Ok(self.back()),
             None => (),
         }

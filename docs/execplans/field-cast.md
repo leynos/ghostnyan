@@ -1,8 +1,9 @@
 # Bring the field guide cast into the campaign
 
-Status: IN PROGRESS. Approved on 29 December 2026.
+Status: COMPLETE. Approved on 29 December 2026.
 
-Branch: `field-cast`, stacked above `portable-dbsp`. No numbered roadmap item.
+Branches: `field-cast`, `district-cast` and `cast-motion`, stacked in that
+order above `portable-dbsp`. No numbered roadmap item.
 
 ## Purpose and observable outcome
 
@@ -155,6 +156,9 @@ affected changes. Every named filter must discover tests.
 
 ```sh
 uv run tools/test_choreograph.py
+uv run tools/test_field_cast.py
+uv run tools/test_field_turns.py
+uv run tools/test_field_motion.py
 cargo test --locked --lib play::motion
 cargo test --locked --lib cast
 cargo run --locked --release --example tenement -- replay-check
@@ -188,7 +192,8 @@ playback. An ordinary source checkout must play offline.
   operation-specific view and deployed from it.
 - [x] 2026-12-29 15:28 UTC. Placed and reviewed all 107 appearances on the
   29 expanded maps. Compared both evaluators across the updated boards.
-- [ ] Review movement, run the gates and publish the stacked changes.
+- [x] 2026-12-29 17:01 UTC. Reviewed the cast in motion, corrected the
+  southwest guard shot and checked the packed pages and recorded pilot.
 
 ## Surprises & discoveries
 
@@ -201,6 +206,11 @@ PixelLab takes and supplied art are critical inputs.
 2026-12-29. Use authored sizes, the guide's mission membership and gameplay
 roles as separate data. A large illustration alone cannot establish how many
 tiles an actor needs. Keep the Windows selection change independent.
+
+2026-12-29. Share the [registered drawings](../adrs/adr-0012-field-motion.md)
+between battle and the guide. A viewer can inspect the poses even if that
+mission's patrol never reaches the ladder. Load an observed uniform on first
+display to avoid decoding the page during the first interruption.
 
 ## Outcomes & retrospective
 
@@ -241,6 +251,28 @@ reordered. The packer reproduces the accepted page from the archived takes. The
 combat roles follow the original action timings. The next milestone supplies
 the articulated movement between these bearings.
 
+M3. The `cast-motion` branch adds twelve equipped performances for the eleven
+mobile identities and individual work cycles for the other 49. The
+[field motion workshop](../production/field-motion.md) records the recovered
+PixelLab timing, MakeHuman proportions, new ImageGen climbing and firing keys
+and the rebuilding procedure. No additional PixelLab jobs were submitted. There
+are 6,660 timing entries and 5,717 distinct packed rectangles for those
+performances. A fresh build reproduced the pages and registers byte for byte.
+
+Compared 29 openings and the frame before and at release for 49 shots. Three
+rear views had a gap of over eight pixels at the muzzle. The corrected offsets
+are within three pixels of ink in all 96 directions. The existing unnamed
+patrol fired from the thigh in operations 6, 19 and 24. A reflected upper body
+on its original boots corrected those three shots. The 783 pilot records stayed
+byte-identical to M2. The guide offers twelve manual samples with motion
+reduced. The live window saved both of the first two wins.
+
+On this host, three release runs each of operations 1, 25, 26 and 27 gave
+median first-frame times of 0.48 to 0.54 seconds, up from 0.47 to 0.49.
+Subtracting a single frame from 101 frames sent to the null device gave 20.8 to
+24.3 milliseconds per additional frame. Peak resident usage rose by 26 to 33
+MiB. The test includes process start and excludes display.
+
 ## Revision note
 
 2026-12-29. Initial plan based on the supplied designs and the current engine.
@@ -250,3 +282,5 @@ the articulated movement between these bearings.
 2026-12-29. Record M1 scale and navigation evidence.
 
 2026-12-29. Record M2 deployment, occlusion checks and evaluator comparison.
+
+2026-12-29. Record M3 motion, field review and resource costs.

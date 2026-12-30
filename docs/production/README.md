@@ -9,7 +9,9 @@ inspection steps without a PixelLab account.
 ![Six reconstructed locations at the same animation tick](districts.jpg)
 
 The [field cast workshop](field-cast.md) takes a complete illustrated plate
-through isolation and scale checks to the in-game guide.
+through isolation and scale checks to the in-game guide. Continue with
+[field motion](field-motion.md) to turn a sheet of eight views into a patrol,
+or to animate one moving part on a large vehicle.
 
 ## From one sprite to a scene
 

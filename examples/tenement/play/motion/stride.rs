@@ -108,7 +108,7 @@ impl Edge {
     }
 
     fn art(self, at: i32, phase: i32) -> (Clip, u32) {
-        let walk = |t: i32| (Clip::Pace, image(Progress(t, 2 * STEP)));
+        let walk = |t: i32| (Clip::Pace, Clip::Pace.phase(t));
         if self.from.2 == self.to.2 {
             return walk(phase + at);
         }
@@ -121,20 +121,33 @@ impl Edge {
             return walk(if climb < 0 { climb } else { climb - run });
         }
         if rungs {
-            (Clip::Rungs, image(Progress(climb, 22)))
+            (Clip::Rungs, Clip::Rungs.phase(climb))
         } else {
             let clip = if self.to.2 > self.from.2 {
                 Clip::Rise
             } else {
                 Clip::Descend
             };
-            (clip, image(Progress(climb, 18)))
+            (clip, clip.phase(climb))
         }
     }
 }
 
-fn image(Progress(t, period): Progress) -> u32 {
-    u32::try_from((t.rem_euclid(period) * 12).div_euclid(period)).unwrap_or_default()
+impl Clip {
+    /// Preserve each contact tick, e.g. 22 for one pair of ladder grips.
+    pub(super) const fn period(self) -> u32 {
+        match self {
+            Self::Pace => (STEP * 2).cast_unsigned(),
+            Self::Rise | Self::Descend => 18,
+            Self::Rungs => 22,
+            _ => 12,
+        }
+    }
+
+    /// Reverse a descent at exactly the same grip as its ascending counterpart.
+    const fn phase(self, time: i32) -> u32 {
+        time.rem_euclid(self.period().cast_signed()).cast_unsigned()
+    }
 }
 
 const fn inset(
@@ -313,6 +326,60 @@ impl Playback {
                 pose.foot = edge.anchor(at);
             }
             self.pending.push_back(frame);
+        }
+    }
+}
+
+#[cfg(test)]
+mod properties {
+    //! Check the integer gait clock and bounded interpolation across signed times.
+    use proptest::prelude::*;
+
+    use super::{Anchor, Clip, Progress, between};
+
+    const CLIPS: [Clip; 12] = [
+        Clip::Rest,
+        Clip::Pace,
+        Clip::Rise,
+        Clip::Descend,
+        Clip::Rungs,
+        Clip::Fire,
+        Clip::Hurt,
+        Clip::Down,
+        Clip::Reach,
+        Clip::Reload,
+        Clip::Brace,
+        Clip::Strike,
+    ];
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(96))]
+        #[test]
+        fn every_phase_is_periodic(index in 0..CLIPS.len(), time in any::<i32>()) {
+            let clip = *CLIPS.get(index).expect("generated index lies within the clip table");
+            let period = clip.period();
+            prop_assert!(clip.phase(time) < period);
+            if let Some(next) = time.checked_add(i32::try_from(period).expect("short period")) {
+                prop_assert_eq!(clip.phase(next), clip.phase(time));
+            }
+        }
+
+        #[test]
+        fn interpolation_has_exact_endpoints_and_stays_between(
+            values in prop::array::uniform6(-1000_i32..=1000),
+            span in 1_i32..100,
+            step in 0_i32..100,
+        ) {
+            let [ax, ay, ad, bx, by, bd] = values;
+            let a = Anchor { point: (ax, ay), depth: ad };
+            let b = Anchor { point: (bx, by), depth: bd };
+            let t = step.min(span);
+            prop_assert_eq!(between(a, b, Progress(0, span)), a);
+            prop_assert_eq!(between(a, b, Progress(span, span)), b);
+            let p = between(a, b, Progress(t, span));
+            for (start, end, actual) in [(ax, bx, p.point.0), (ay, by, p.point.1), (ad, bd, p.depth)] {
+                prop_assert!((start.min(end)..=start.max(end)).contains(&actual));
+            }
         }
     }
 }

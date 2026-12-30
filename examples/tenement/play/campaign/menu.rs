@@ -2,7 +2,10 @@
 
 use super::{Field, Screen, Status};
 use crate::{
-    play::cast::{self, Person},
+    play::{
+        cast::{self, Person},
+        motion::Study,
+    },
     profile::{Options, Progress, STAGES},
 };
 
@@ -97,6 +100,7 @@ pub(super) use super::super::controls::Bounds;
 pub(super) const BACK: Bounds = Bounds(44, 905, 215, 63);
 pub(super) const PREV: Bounds = Bounds(538, 823, 93, 61);
 pub(super) const NEXT: Bounds = Bounds(648, 823, 93, 61);
+pub(super) const SAMPLE: Bounds = Bounds(1085, 830, 280, 55);
 pub(super) const ROWS: usize = 6;
 
 /// Keep the page steady while the pointer moves between neighbouring rows.
@@ -121,6 +125,7 @@ pub(super) const fn adjacent(focus: usize, later: bool, count: usize) -> Option<
 
 /// The printed list is fixed while it is open. Selection is the same row as in the archive.
 pub(super) struct Guide {
+    pub sample: Option<Study>,
     pub operation: Option<usize>,
     pub entries: Vec<&'static Person>,
 }
@@ -137,7 +142,37 @@ impl Guide {
                 .map(|&key| book.person(key))
                 .collect::<crate::Result<_>>()?,
         };
-        Ok(Self { operation, entries })
+        Ok(Self {
+            operation,
+            entries,
+            sample: None,
+        })
+    }
+
+    /// Inspect one entry, e.g. stop the current sample with a second click.
+    pub(super) fn toggle(&mut self, focus: usize, reduced: bool) -> crate::Result<()> {
+        let actor = self.entries.get(focus).ok_or("invalid cast row")?;
+        self.sample = match self.sample.take() {
+            Some(study) if study.shows(actor) => study.next(),
+            _ => Some(Study::open(actor, self.operation, reduced)?),
+        };
+        Ok(())
+    }
+
+    /// Drop a previous selection even on a second redraw of the same tick.
+    pub(super) fn advance(&mut self, focus: usize, fresh: bool) {
+        let Some(study) = &mut self.sample else {
+            return;
+        };
+        if !self
+            .entries
+            .get(focus)
+            .is_some_and(|actor| study.shows(actor))
+        {
+            self.sample = None;
+        } else if fresh {
+            study.advance();
+        }
     }
 }
 
@@ -161,6 +196,14 @@ impl Screen {
 
     /// Resolve the active guide, e.g. a briefing returns a mission-specific list.
     pub(super) const fn guide(&self) -> Option<&Guide> {
+        match self {
+            Self::Guide(index) | Self::Sortie(_, Field::Guide(index, _)) => Some(index),
+            _ => None,
+        }
+    }
+
+    /// Change only the current page, e.g. start a sample without deploying.
+    pub(super) const fn guide_mut(&mut self) -> Option<&mut Guide> {
         match self {
             Self::Guide(index) | Self::Sortie(_, Field::Guide(index, _)) => Some(index),
             _ => None,

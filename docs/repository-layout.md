@@ -128,6 +128,9 @@ compact and omits build output such as `target/`.
 - `examples/tenement/play/cast/` holds the shared field guide, registered
   sprites and close-up sheets. See the
   [cast workshop](production/field-cast.md).
+- `examples/tenement/play/motion/reels/` reads the campaign action sheets.
+  [Field motion](production/field-motion.md) covers the offline packer in
+  `tools/field_motion.py` and the pose recipes in `tools/cast_motion/`.
 - `examples/tenement/play/campaign/` handles menus, briefings and results.
   See [campaign and workshop](developers-guide.md#campaign-and-workshop).
 
