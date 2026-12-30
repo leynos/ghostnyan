@@ -75,14 +75,15 @@ def parse_cell(line: str, size: tuple[int, int]) -> Cell:
 
 
 def read(
-    game: Path, mission: int, seed: int, mode: str = "atlas"
+    game: Path, mission: int, seed: int = 0, *, floor: int | None = None
 ) -> tuple[Image.Image, Metadata, list[Cell]]:
     """Reject a partial stream before writing a map."""
-    im, name, area, item, rows = parse_stream(run_game(game, mission, seed, mode))
+    mode, selector = _request(seed, floor)
+    im, name, area, item, rows = parse_stream(run_game(game, mission, selector, mode))
     cells = [parse_cell(line, im.size) for line in rows]
-    floor = {(x, y, z) for k, x, y, z, *_ in cells if k == "floor"}
+    terrain_cells = {(x, y, z) for k, x, y, z, *_ in cells if k == "floor"}
     markers = [c for c in cells if c[0] in KEYS]
-    if not all(tuple(c[1:4]) in floor for c in markers):
+    if not all(tuple(c[1:4]) in terrain_cells for c in markers):
         raise ValueError(f"Marker outside floor in {name}")
     return (
         im,
@@ -92,10 +93,19 @@ def read(
             "area": area,
             "item": item,
             "seed": seed,
-            "tiles": len(floor),
+            "tiles": len(terrain_cells),
         },
         cells,
     )
+
+
+def _request(seed: int, floor: int | None) -> tuple[str, int]:
+    """Keep compact seeds separate from expanded floor indices."""
+    if floor is None:
+        return "atlas", seed
+    if seed != 0 or floor not in range(3):
+        raise ValueError("district floors 0 to 2 require seed zero")
+    return "deck", floor
 
 
 def glyph(
@@ -249,11 +259,60 @@ def floor_plan_cell(draw, kind, point):
         draw.line((a - 20, b + 20, a + 20, b - 20), fill="#697886", width=2)
 
 
+Grid = dict[tuple[int, int], str]
+
+
+def _terrain_cell(
+    kind: str, point: tuple[int, int], board: Grid, landings: Grid
+) -> None:
+    """Record one floor, obstruction or vertical landing."""
+    if not (-14 <= point[0] <= 14 and -10 <= point[1] <= 10):
+        raise ValueError(f"outside district at {point}")
+    if kind in ("floor", "blocked"):
+        _floor_cell(kind, point, board)
+    elif kind in ("stairs", "ladder"):
+        _landing_cell(kind, point, landings)
+
+
+def _floor_cell(kind: str, point: tuple[int, int], board: Grid) -> None:
+    """Reject overlapping floor and obstruction records."""
+    if point in board:
+        raise ValueError(f"terrain overlap at {point}")
+    board[point] = "." if kind == "floor" else "#"
+
+
+def _landing_cell(kind: str, point: tuple[int, int], landings: Grid) -> None:
+    """Reject duplicate vertical route markers."""
+    if point in landings:
+        raise ValueError(f"landing overlap at {point}")
+    landings[point] = "S" if kind == "stairs" else "H"
+
+
+def _overlay_landings(board: Grid, landings: Grid) -> None:
+    """Every stair or ladder marker must sit on an active floor."""
+    for point, kind in landings.items():
+        if board.get(point) != ".":
+            raise ValueError(f"missing floor at landing {point}")
+        board[point] = kind
+
+
+def terrain(cells):
+    """Index the active board at [y + 10][x + 14], e.g. S at a stair landing."""
+    board = {}
+    landings = {}
+    for kind, x, y, *_ in cells:
+        _terrain_cell(kind, (x, y), board, landings)
+    _overlay_landings(board, landings)
+    return [
+        "".join(board.get((x, y), "-") for x in range(-14, 15)) for y in range(-10, 11)
+    ]
+
+
 def city(game, out, mission):
-    """Export one stage with a switchable floor index for the private atlas."""
+    """Export one stage with a switchable floor index for the operations atlas."""
     decks = []
     for level in range(3):
-        im, meta, cells = read(game, mission, level, "deck")
+        im, meta, cells = read(game, mission, floor=level)
         if not cells or any(c[3] != level for c in cells):
             raise ValueError(f"Invalid section {mission}/{level}")
         key = f"{mission:02}-{level}"
@@ -266,6 +325,7 @@ def city(game, out, mission):
         decks.append(
             {
                 "tiles": meta["tiles"],
+                "terrain": terrain(cells),
                 "width": im.width,
                 "height": im.height,
                 "pins": [(k, u, v) for k, _, _, _, u, v in cells if k in KEYS],
@@ -300,10 +360,7 @@ def main():
     if not args.city:
         export_all(args.game, args.directory, args.seed)
         return
-    maps = [
-        city(args.game, args.directory, i)
-        for i in range(1, 30)
-    ]
+    maps = [city(args.game, args.directory, i) for i in range(1, 30)]
     (args.directory / "stages.json").write_text(
         json.dumps(maps, indent=2) + "\n", encoding="utf8"
     )

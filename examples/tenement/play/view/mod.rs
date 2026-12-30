@@ -67,7 +67,7 @@ impl Game {
     }
 
     pub(super) fn load_city(&mut self, id: usize, seed: u32) -> Result<()> {
-        self.battle = Battle::new(District::tower(id, seed)?)?;
+        self.battle = Battle::with_patrol(District::tower(id, seed)?, self.battle.patrol)?;
         self.lens = Lens::overview(id);
         self.camera = Camera::default();
         self.level = -1;
@@ -114,7 +114,8 @@ impl Game {
         )
     }
 
-    fn look(&mut self, Pos(x, y, z): Pos) -> Result<()> {
+    /// Inspect a known position, e.g. a friendly slot after a self-play prefix.
+    pub(super) fn look(&mut self, Pos(x, y, z): Pos) -> Result<()> {
         let eye = Pos(x.clamp(-14, 14), y.clamp(-10, 10), z.clamp(0, 2));
         self.change_plane(eye.2)?;
         self.camera.aim(

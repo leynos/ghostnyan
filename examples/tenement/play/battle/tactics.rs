@@ -1,6 +1,11 @@
 //! Join available equipment with observer-specific opportunities.
 
+#[path = "tactics/counts.rs"]
+mod counts;
 use std::collections::BTreeSet;
+
+use counts::Counts;
+pub(in crate::play) use counts::Decision;
 
 use super::{
     super::combat::{ActionJoin, Capability, Eligibility, Facts, Row},
@@ -20,6 +25,13 @@ pub(super) struct Tactics {
     pub(super) full_generation: bool,
     facts: Facts,
     active: BTreeSet<Row>,
+    ledger: Option<Box<Ledger>>,
+}
+
+#[derive(Default)]
+struct Ledger {
+    history: Vec<Decision>,
+    previous: BTreeSet<Row>,
 }
 
 struct Inputs {
@@ -41,6 +53,7 @@ impl Tactics {
             full_generation: false,
             facts: Facts::default(),
             active: BTreeSet::new(),
+            ledger: None,
         })
     }
 
@@ -334,6 +347,41 @@ impl Battle {
             known,
             usize::from(attempted) + usize::from(support_route) + usize::from(pursuit_route),
         ))
+    }
+}
+
+impl Battle {
+    /// Opt in to a private decision record, e.g. the shield's first two turns.
+    pub fn inspect_decisions(&mut self) { self.tactics.ledger = Some(Box::default()); }
+
+    /// Read only completed selections. A regular player gets no diagnostics.
+    pub fn decisions(&self) -> &[Decision] {
+        self.tactics.ledger.as_ref().map_or(&[], |l| &l.history)
+    }
+
+    /// Capture the net change for one active slot since its last completed decision.
+    pub(super) fn decide(&mut self, slot: usize) -> Result<Intent> {
+        if self.tactics.ledger.is_none() || !self.online(slot) {
+            return self.coordinated(slot);
+        }
+        let chosen = self.coordinated(slot)?;
+        let t = &mut self.tactics;
+        if let Some(ledger) = &mut t.ledger {
+            let prior = &mut ledger.previous;
+            ledger.history.push(Decision {
+                turn: self.turn,
+                slot,
+                gun: t.facts.enabled.contains(&(slot, 1)),
+                proposed: Counts::rows(t.facts.offers.iter(), slot),
+                admitted: Counts::rows(t.active.iter(), slot),
+                added: Counts::rows(t.active.difference(prior), slot),
+                removed: Counts::rows(prior.difference(&t.active), slot),
+                chosen,
+            });
+            prior.retain(|row| row.0 != slot);
+            prior.extend(t.active.iter().filter(|row| row.0 == slot).copied());
+        }
+        Ok(chosen)
     }
 }
 

@@ -19,7 +19,13 @@ pub(super) const fn health_colour(i: usize, selected: usize, unit: Unit, offline
 
 /// Describe the active cut plane or the compact seed in the masthead.
 pub(super) fn camera_label(g: &Game) -> String {
-    if g.battle.map.expanded {
+    if g.battle.patrol != super::super::battle::Patrol::Live {
+        format!(
+            "F{} / 3   TRIAL   ENEMY POWER {}",
+            g.level + 1,
+            g.battle.patrol.power()
+        )
+    } else if g.battle.map.expanded {
         format!("F{} / 3   QWED  PG UP/DN  Z ZOOM", g.level + 1)
     } else {
         format!(

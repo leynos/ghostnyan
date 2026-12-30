@@ -12,6 +12,8 @@ mod hud;
 pub(super) mod matches;
 mod motion;
 mod projection;
+
+pub(super) mod trials;
 mod view;
 
 use battle::{Aim, Battle, Order, Utility};

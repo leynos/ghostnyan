@@ -219,8 +219,13 @@ _Table 1. Observable outcomes for defender decisions and replay._
 
 Use a finite choice driver inspired by Loom's replay discipline. Explore orders
 and choices directly. Thread scheduling tools apply only to actual concurrency.
-A future Stateright model can hash canonical snapshots after state sufficiency
-has been demonstrated.
+The
+[expanded trial model](../adrs/adr-0004-paired-trials-and-bounded-histories.md)
+uses Stateright to retain complete histories of up to five choices. Coalescing
+these histories into canonical snapshots would require showing that the key
+preserves every future-relevant fact. See the
+[worked comparison](../self-play.md) for a three-round witness, the executable
+shield scenario and the independent fixed-count trials.
 
 ## Compatibility and migration
 

@@ -1,11 +1,15 @@
 //! Validated orders and phase resolution over Bevy components.
 
+mod access;
 mod attack;
 #[cfg(test)]
 mod cursor;
+
+mod patrol;
 mod phase;
 pub(super) use attack::Weapon;
 use bevy_ecs::prelude::{Component, Entity, World};
+pub(super) use patrol::Patrol;
 
 use super::{
     board::{Cells, Pos, Route},
@@ -24,7 +28,7 @@ mod witness;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Side, Status, Unit, Utility};
 use record::Command;
 pub(in crate::play) use record::{CapBlock, PolicyIdentity, Terminal};
-pub(super) use record::{Decision, Tape};
+pub(super) use record::{Decision, Tape, survey::Events};
 pub(super) use witness::{Action, Event, Exchange, Sight};
 
 #[derive(Component)]
@@ -36,6 +40,7 @@ pub(super) const NAMES: [&str; 7] = [
 
 pub(super) struct Battle {
     pub map: District,
+    pub patrol: Patrol,
     world: World,
     ids: Vec<Entity>,
     circuit: Ballistics,
@@ -70,10 +75,15 @@ impl Battle {
         }
     }
     /// Spawn four operatives and three defenders for a campaign location.
-    pub fn new(map: District) -> Result<Self> { Self::with_tactics(map, tactics::Tactics::new()?) }
+    pub fn new(map: District) -> Result<Self> { Self::with_patrol(map, Patrol::Live) }
+
+    /// Deploy with explicit hostile power, e.g. the line patrol in a review.
+    pub fn with_patrol(map: District, patrol: Patrol) -> Result<Self> {
+        Self::with_tactics(map, patrol, tactics::Tactics::new()?)
+    }
 
     /// Select a relation evaluator before deployment builds its first facts.
-    fn with_tactics(map: District, tactics: tactics::Tactics) -> Result<Self> {
+    fn with_tactics(map: District, patrol: Patrol, tactics: tactics::Tactics) -> Result<Self> {
         let mut world = World::new();
         let ids = map
             .crew
@@ -120,6 +130,7 @@ impl Battle {
             circuit: Ballistics::new()?,
             tactics,
             map,
+            patrol,
             turn: 1,
             selected: 0,
             aim: Aim::Snap,
@@ -161,7 +172,8 @@ impl Battle {
             .collect()
     }
 
-    fn sees(&self, a: Pos, b: Pos) -> bool {
+    /// Sight between known tiles, e.g. stop a route before a blind corner.
+    pub(super) fn sees(&self, a: Pos, b: Pos) -> bool {
         let range = if self.map.id == 18 { 3 } else { 9 };
         a.planar(b) <= range
             && self.map.board.sight(a, b)
@@ -264,22 +276,6 @@ impl Battle {
         Ok(None)
     }
 
-    /// Advance a validated route while retaining observations only for watchers.
-    fn cross_route(&mut self, slot: usize, path: &[Pos]) -> Result<Option<Vec<Sight>>> {
-        let mut sights = self.observing().map(|sight| vec![sight]);
-        self.observe();
-        self.remember();
-        for &step in path.iter().skip(1) {
-            self.edit(slot, |unit| unit.pos = step);
-            self.remember();
-            self.observe();
-            self.refresh_candidates()?;
-            if let Some(history) = &mut sights {
-                history.push(self.sight());
-            }
-        }
-        Ok(sights)
-    }
     /// Selection never spends AP or advances the random stream.
     pub fn select(&mut self, i: usize) {
         if i < 4 && self.unit(i).is_some_and(|u| u.hp > 0) {
@@ -385,3 +381,6 @@ mod knowledge;
 
 #[cfg(test)]
 mod baton_tests;
+
+#[cfg(test)]
+mod radio_tests;

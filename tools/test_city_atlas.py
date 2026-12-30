@@ -38,7 +38,7 @@ class CityAtlasTests(unittest.TestCase):
         with (
             TemporaryDirectory() as directory,
             patch.object(
-                atlas, "read", side_effect=lambda _, __, level, ___: deck(level)
+                atlas, "read", side_effect=lambda _, __, *, floor: deck(floor)
             ) as read,
         ):
             out = Path(directory)
@@ -48,8 +48,9 @@ class CityAtlasTests(unittest.TestCase):
             self.assertEqual(read.call_count, 3)
             for level, record in enumerate(metadata["decks"]):
                 self.assertEqual(
-                    read.call_args_list[level].args, (Path("game"), 1, level, "deck")
+                    read.call_args_list[level].args, (Path("game"), 1)
                 )
+                self.assertEqual(read.call_args_list[level].kwargs, {"floor": level})
                 self.assertEqual((record["width"], record["height"]), (3264, 2400))
                 with Image.open(out / f"01-{level}-iso.webp") as image:
                     self.assertEqual(image.size, (2176, 1600))
@@ -66,7 +67,8 @@ class CityAtlasTests(unittest.TestCase):
                     self.assertNotEqual(image.getpixel((780 + 18, 580)), (16, 22, 32))
 
     def test_city_rejects_a_section_on_the_wrong_floor(self) -> None:
-        def mismatched(_game: Path, _mission: int, level: int, _mode: str):
+        def mismatched(_game: Path, _mission: int, *, floor: int):
+            level = floor
             image, meta, cells = deck(level)
             if level == 1:
                 cells[0] = ("floor", 0, 0, 2, 1632, 1200)

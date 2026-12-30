@@ -17,6 +17,13 @@ tracks restoration after
 `cargo nextest run` and falls back to `cargo test` when cargo-nextest is not
 available. `.config/nextest.toml` bounds every run with a slow-test and global
 timeout and serializes compiler-spawning tests in a `nested-cargo` group.
+
+Cargo optimizes the game package at level 1 in the test profile. The four-phase
+Stateright test replays each prefix from deployment, including visibility
+updates at every step. This exceeded the 180-second test budget without
+optimization. Debug assertions, overflow checks, dependency profiles, and the
+normal development build remain unchanged.
+
 `make test-ui` runs compile-time contract targets named `tests/compile_*.rs`
 and reports an intentional no-op when the project has none; `make all` includes
 the lane. It depends on `make test-ui-warmup`, which runs the same targets once
@@ -459,7 +466,7 @@ dependency changes.
    Bare stamps such as `slick:2:5` are decorative. Optional width and height
    repeat a decorative stamp. Coordinates with x of four or more move with the
    far wing. Reserve additional cells for oversized solid props in
-   [District](../examples/tenement/play/district.rs).
+   [District](../examples/tenement/play/district/mod.rs).
 3. Compare seeds 0, 1 and 2. The remainder modulo three adds zero, six or
    twelve columns. A seeded linear congruential generator places secondary
    cover before scripted changes. Reproduce a layout with the same revision,
@@ -530,9 +537,9 @@ selection before handing over, even if the last input only changed focus. Each
 frame checks the resulting selection alongside the tactical state.
 
 Call `Battle::record` at deployment to collect the ordered decisions and
-effects in an [in-memory tape](../examples/tenement/play/battle/record.rs). Its
-frame index gives the sequence. Playback checks exact post-command state and
-rolls and consumes recorded enemy choices without asking the AI. Keep
+effects in an [in-memory tape](../examples/tenement/play/battle/record/mod.rs).
+Its frame index gives the sequence. Playback checks exact post-command state
+and rolls and consumes recorded enemy choices without asking the AI. Keep
 recordings local to this build and bounded by the driving scenario. The
 disabled path skips snapshot construction. A recorder intended for persistent
 interchange will need an explicit format revision and input limits before
@@ -657,6 +664,49 @@ phase. A changed frame also fails replay even when the recording has the
 expected number of commands. Keep recordings local to this build and never
 accept a tape as an unvalidated external save format.
 
+### Inspect an expanded encounter
+
+Use the [trial guide](self-play.md) to reproduce a branch or compare complete
+protocols. The
+[history decision](adrs/adr-0004-paired-trials-and-bounded-histories.md)
+explains the bounds. The following boundaries apply to the playable example.
+
+- `matches::waypoint` owns the affordable A* prefix shared by both patrol
+  experiments and the compact squad. `trials/policy.rs` selects a role and
+  submits one observed order at a time. `battle/patrol.rs` owns the three named
+  attack powers. Only the trial entry points select a candidate.
+- `trials/mod.rs` fixes the seed sets and continuation policy. Use
+  `trial-log` for a repeated plan and `trial-opener` for a first choice
+  followed by Cover. A changed pairing needs a new protocol name and a
+  corresponding validation rule in `tools/preview/scorebook.py`. The preview
+  tests pass nine real trial rows through the scorebook, including generated
+  offers and input changes. Keep held-out seeds out of tuning. This module owns
+  patrol wire names and parsing; combat only owns their attack powers. The
+  entry point supplies separate image and diagnostic writers so the film path
+  can be tested without process-wide stderr.
+- `battle/record/survey.rs` checks the reconstructed deployment before the
+  first order, then checks each committed replay frame and accumulates its
+  effects. `trials/tree.rs` uses the same check for each Stateright prefix;
+  `Outcome::checked` also validates the supplied live state. The digest
+  includes hidden state. Never use it as a player-facing observation.
+- Only the offline `city-explain` path and tests enable the extra decision
+  ledger in `battle/tactics.rs`. The ledger compares each actor with its
+  previous completed decision, starting from an empty set. This includes
+  changes caused by other actors between decisions. Normal play allocates no
+  ledger. A trace can contain proposals that need a missing capability.
+  Playback never recreates those bids.
+- `trials/footage.rs` selects already observed exchanges after validation.
+  The film may show privileged explanation in separate graphics. Its
+  `trial-contact` images use only the game camera. `night/edit.py` shares the
+  source clock across both field films. `night/evidence.py` requires the named
+  tests to pass before encoding the explainer.
+
+Build the release example once using the repository toolchain. Use the usual
+development flags for the five Cargo tests run by the editor. Render directly
+with `uv run tools/preview/dispatch.py "$out" --film logic`. The editor uses
+the local release example and pinned FFmpeg from imageio. It leaves publishing
+and access control to the operator.
+
 ### Rebuild the presentation reels
 
 From the repository root, set `out` to an existing scratch task and run
@@ -688,10 +738,14 @@ effects and defender positions. The battle owns those facts; callers format the
 trace, choose a camera and write output outside the domain. Do not persist this
 borrowed view as a recording format.
 
-Run `make test-preview` to check the concept trailer and both gameplay reel
-compositors. The stage compositor repeats each of 625 game frames twice, while
-the inference compositor repeats 360 frames three times. Both reject short or
-surplus game input. For a release candidate, run
+Run `make test-preview` to check the atlas, trial scorebook, trial atlas,
+explanatory film and both gameplay reel compositors. The target builds the
+locked development example for the atlas tests, then the locked release example
+before the trial atlas and explanatory film tests that invoke it. Python tests
+consume those binaries and do not launch a cold Cargo build. The stage
+compositor repeats each of 625 game frames twice, while the inference
+compositor repeats 360 frames three times. Both reject short or surplus game
+input. For a release candidate, run
 `python3 tools/preview/verify_reels.py "$out"` with an existing scratch task.
 It renders into an isolated child directory, then uses `ffprobe` to check both
 MP4 files for complete video, audio and subtitle streams at 56 and 43.2 seconds
@@ -735,6 +789,17 @@ The exporter checks every projected tile and requires markers to occupy
 walkable cells. It replaces files by stage and writes the index last. Use an
 empty scratch directory, discard incomplete output on failure and publish only
 a complete export. Keep this omniscient view separate from the player HUD.
+
+The last argument to `tenement deck 21 2` is a floor index. The expanded atlas
+uses seed zero on all three floors. Call `atlas.read` with the keyword
+`floor=2` to inspect the roof. A compact export still accepts a seed.
+`atlas.terrain` indexes the game's static cells for the scale tool in the
+published atlas. Read `decks[z].terrain[y + 10][x + 14]` in the city index. A
+dot means floor, a hash means blocked, a dash means no surface, and S and H
+denote stair and ladder landings. The scale tool and the comparison PNG use the
+same cell. Consult the game for current occupancy and legal orders. After
+building the release example, run `uv run tools/test_atlas.py` to check both
+camera protocols and reproject the landings against their map pins.
 
 ### Sculpt the vertical campaign
 
@@ -907,8 +972,10 @@ stream. Keep capture, cache validation and encoding in `night/stock.py`. A
 `Take` owns the input and expected replay result. The reusable `Cut` in
 `night/edit.py` maps one half-open source interval to a range in the film.
 Retiming a cut must also retime its sound. Share `night/printwork.py` for the
-graphic treatment and `night/sound.py` for timed audio and subtitles. A film
-can select its own cuts and add editorial captions, but it must never
-reconstruct the player's HUD from a privileged trace. See
+graphic treatment and `night/sound.py` for timed audio and subtitles. Pass
+`mix` a `Soundtrack` with linear music gain before ducking. Omit the subtitle
+override to caption the voice script. Reuse the returned WAV and SRT paths with
+the encoder. A film can select its own cuts and add editorial captions, but it
+must never reconstruct the player's HUD from a privileged trace. See
 [the edit instructions](production/motion.md#edit-still-here) for the release
 build, cache and tests.

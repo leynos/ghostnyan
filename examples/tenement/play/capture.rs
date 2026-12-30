@@ -83,7 +83,7 @@ pub(crate) fn stage(out: &mut impl Write, diagnostics: &mut impl Write) -> Resul
 }
 
 /// Format one typed decision for the privileged film diagnostics.
-fn describe(n: usize, decision: &Decision<'_>, trace: &mut impl Write) -> Result<()> {
+pub(super) fn describe(n: usize, decision: &Decision<'_>, trace: &mut impl Write) -> Result<()> {
     writeln!(
         trace,
         "{n} {:?} {:?} {:?}",
@@ -296,10 +296,29 @@ pub(crate) fn city(
     id: usize,
     seed: u32,
     input_file: impl Read,
-    mut out: Option<&mut dyn Write>,
+    out: Option<&mut dyn Write>,
 ) -> Result<()> {
-    let script = read_script(input_file)?;
     let mut game = Game::city(id, seed, false)?;
+    perform(&mut game, input_file, out)
+}
+
+/// Inspect a recorded city script, e.g. the withdrawal of a shield's firing options.
+pub(crate) fn explain(
+    id: usize,
+    seed: u32,
+    input_file: impl Read,
+    out: &mut impl Write,
+) -> Result<()> {
+    let mut game = Game::city(id, seed, false)?;
+    game.battle.inspect_decisions();
+    perform(&mut game, input_file, None)?;
+    serde_json::to_writer(out, game.battle.decisions())?;
+    Ok(())
+}
+
+/// Both exports replay the same input on the same thirty-tick clock.
+fn perform(game: &mut Game, input_file: impl Read, mut out: Option<&mut dyn Write>) -> Result<()> {
+    let script = read_script(input_file)?;
     game.battle.record();
     let mut tick = 0usize;
     let mut log = std::io::stderr().lock();
@@ -308,17 +327,9 @@ pub(crate) fn city(
         if line.is_empty() {
             continue;
         }
-        let count = cue(&mut game, line, tick)?;
-        writeln!(
-            log,
-            "{tick} {line} {:?} {:?}",
-            game.battle.notice,
-            game.battle
-                .unit(game.battle.selected)
-                .map(|u| (u.pos, u.ap))
-        )?;
+        let count = logged_cue(game, line, tick, &mut log)?;
         for _ in 0..count {
-            city_frame(&mut game, tick, &mut out, &mut log)?;
+            city_frame(game, tick, &mut out, &mut log)?;
             tick += 1;
         }
     }
@@ -337,6 +348,20 @@ pub(crate) fn city(
         writer.flush()?;
     }
     Ok(())
+}
+
+/// Execute and log one city-script command before advancing its frame clock.
+fn logged_cue(game: &mut Game, line: &str, tick: usize, log: &mut impl Write) -> Result<usize> {
+    let count = cue(game, line, tick)?;
+    writeln!(
+        log,
+        "{tick} {line} {:?} {:?}",
+        game.battle.notice,
+        game.battle
+            .unit(game.battle.selected)
+            .map(|u| (u.pos, u.ap))
+    )?;
+    Ok(count)
 }
 
 #[cfg(test)]

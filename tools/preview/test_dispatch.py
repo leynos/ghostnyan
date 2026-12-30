@@ -14,7 +14,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import dispatch
 from dispatch import main
+from night import logic, still
 from night.edit import ACTION, END, REEL, Cut, markers, validate
 from night.sound import Soundtrack, captions, cast, mix
 from night.stock import GAME, MEDIA, NATIVE, Rushes, Take, samples
@@ -172,6 +174,47 @@ class Radio(unittest.TestCase):
                         block = sound.readframes((line.end - line.start) * 1600)
                         pcm = array("h", block)
                         self.assertGreater(sum(abs(v) > 500 for v in pcm), 1600)
+
+    def test_subtitles_keep_their_own_intervals(self):
+        voice = cast()[0]
+        subtitle = replace(voice, start=18, end=44, words="Separate subtitle interval")
+        with TemporaryDirectory() as name:
+            _, caption = mix(
+                Path(name),
+                "subtitle-check",
+                90,
+                Soundtrack(MEDIA / "score.opus", [voice], [], 0, [subtitle]),
+            )
+            srt = caption.read_text()
+            self.assertIn("00:00:00,600 --> 00:00:01,467", srt)
+            self.assertIn("Separate subtitle interval", srt)
+            self.assertNotIn(voice.words, srt)
+
+
+class FilmSelection(unittest.TestCase):
+    """Keep the CLI's default and explicit film routes distinct."""
+
+    def test_default_and_logic_routes(self):
+        with TemporaryDirectory() as name:
+            game = Path(name) / "fixture-game"
+            game.write_bytes(b"film selection fixture")
+            for arguments, chosen, other in [
+                ([], still, logic),
+                (["--film", "logic"], logic, still),
+            ]:
+                with (
+                    self.subTest(arguments=arguments),
+                    patch(
+                        "sys.argv",
+                        ["dispatch.py", name, "--game", str(game), *arguments],
+                    ),
+                    patch.object(chosen, "render") as selected,
+                    patch.object(other, "render") as unselected,
+                ):
+                    dispatch.main()
+                    selected.assert_called_once()
+                    unselected.assert_not_called()
+                    self.assertEqual(selected.call_args.args[0], Path(name).resolve())
 
 
 if __name__ == "__main__":

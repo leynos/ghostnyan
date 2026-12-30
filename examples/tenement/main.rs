@@ -279,11 +279,15 @@ fn layout(name: &str) -> Result<Scene> {
 
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    dispatch(&mut args, &mut std::io::stdout().lock())
+    dispatch(&mut args, std::io::stdin(), &mut std::io::stdout().lock())
 }
 
 /// Keep command output and clock measurements at the process boundary.
-fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Write) -> Result<()> {
+fn dispatch(
+    args: &mut impl ExactSizeIterator<Item = String>,
+    input: impl Read,
+    out: &mut impl Write,
+) -> Result<()> {
     let mode = args.next();
     match mode.as_deref() {
         Some("deck") => play::atlas::deck(
@@ -296,16 +300,29 @@ fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Wri
             args.next().map_or(Ok(0), |s| s.parse())?,
             out,
         ),
+        Some("city-explain") => play::capture::explain(
+            args.next().ok_or("missing stage")?.parse()?,
+            args.next().ok_or("missing seed")?.parse()?,
+            input,
+            out,
+        ),
         Some(name @ ("city-film" | "city-check")) => play::capture::city(
             args.next().ok_or("missing stage")?.parse()?,
             args.next().ok_or("missing seed")?.parse()?,
-            std::io::stdin().lock(),
+            input,
             (name == "city-film").then_some(out as &mut dyn std::io::Write),
         ),
         Some("stage-film") => play::capture::stage(out, &mut std::io::stderr().lock()),
         Some(name @ ("inference-film" | "trace")) => {
             play::capture::inference(out, &mut std::io::stderr().lock(), name == "inference-film")
         }
+        Some("trial-series") if args.len() == 1 => {
+            play::trials::series(&args.next().ok_or("missing split")?, out)
+        }
+        Some(
+            cmd @ ("trial-set" | "trial-log" | "trial-opener" | "trial-tree" | "trial-prefix"
+            | "trial-contact"),
+        ) => play::trials::run(cmd, args, out, &mut std::io::stderr().lock()),
         Some("audit") => reports::audit(args.next().map_or(Ok(9), |v| v.parse())?, out),
         Some("audit-policy") => {
             let policy = args.next().ok_or("missing squad policy")?.parse()?;
@@ -346,6 +363,8 @@ fn present(command: Option<&str>, mut args: impl ExactSizeIterator<Item = String
             };
             Presentation::Game(Box::new(start(id, seed, args.len() == 0)?))
         }
+        Some("trial-play") => Presentation::Game(Box::new(play::trials::viewer(&mut args)?)),
+        Some("trial-resume") => Presentation::Game(Box::new(play::trials::resume(&mut args)?)),
         Some("frames") => {
             let name = args.next().ok_or("frames needs a district name")?;
             return stream::shot(&layout(&name)?, &mut std::io::stdout().lock());

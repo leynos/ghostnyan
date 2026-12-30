@@ -43,7 +43,21 @@ class Cue:
 
 @dataclass(frozen=True)
 class Soundtrack:
-    """The score, dialogue and effects for one film mix."""
+    """The score, dialogue and effects for one film mix.
+
+    Attributes
+    ----------
+    music : Path
+        Background recording.
+    voices : list[Voice]
+        Timed dialogue that ducks the music.
+    effects : Iterable[Cue]
+        Game and editorial effects, consumed once.
+    level : float
+        Linear music gain before ducking. One preserves the source level.
+    subtitles : list[Voice] or None
+        Alternative caption script. None uses the dialogue.
+    """
 
     music: Path
     voices: list[Voice]
@@ -83,8 +97,30 @@ def _bus(names, pad):
     return "".join(names) + f"amix=inputs={len(names)}:normalize=0,{pad}"
 
 
-def mix(folder, title, frames, track: Soundtrack):
-    """Mix one score, dialogue and cues and return the WAV and SRT paths."""
+def mix(folder: Path, title: str, frames: int, track: Soundtrack) -> tuple[Path, Path]:
+    """Mix one score with dialogue and effects.
+
+    Parameters
+    ----------
+    folder : Path
+        Existing output directory.
+    title : str
+        File stem for the soundtrack and captions.
+    frames : int
+        Total length on the film clock.
+    track : Soundtrack
+        Source recordings, gain and optional caption overrides.
+
+    Returns
+    -------
+    tuple[Path, Path]
+        Mixed WAV followed by the SRT sidecar.
+
+    Raises
+    ------
+    ValueError
+        A caption or effect falls outside the film.
+    """
     duration = frames / FPS
     caption = folder / (title + ".srt")
     caption.write_text(

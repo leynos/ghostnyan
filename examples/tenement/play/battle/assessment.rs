@@ -214,7 +214,7 @@ fn trial(
     use std::time::Instant;
     let start = Instant::now();
     let tactics = variant.tactics()?;
-    let mut b = Battle::with_tactics(District::generate(id, seed)?, tactics)?;
+    let mut b = Battle::with_tactics(District::generate(id, seed)?, super::Patrol::Live, tactics)?;
     if recording {
         b.record();
     }
