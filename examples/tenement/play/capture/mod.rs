@@ -57,7 +57,7 @@ pub(crate) fn stage(out: &mut impl Write, diagnostics: &mut impl Write) -> Resul
     let mut game = Game::start(1, 0, false)?;
     game.battle.record();
     let mut tick = 0_usize;
-    for line in include_str!("../../../tools/preview/stage.inputs").lines() {
+    for line in include_str!("../../../../tools/preview/stage.inputs").lines() {
         let mut fields = line.split_whitespace();
         let count = fields.next().ok_or("missing duration")?.parse::<usize>()?;
         for token in fields {
@@ -136,7 +136,7 @@ pub(crate) fn inference(
         }
     }
     diagnostics.write_all(&trace)?;
-    if trace != include_bytes!("../../../tools/preview/inference.trace") {
+    if trace != include_bytes!("../../../../tools/preview/inference.trace") {
         return Err("review inference captions against changed trace".into());
     }
     out.flush()?;
@@ -148,7 +148,7 @@ mod tests {
     //! Exercise both film exporters through their byte and diagnostic streams.
     use std::io::{self, Write};
 
-    use super::{Result, inference, stage};
+    use super::{inference, stage};
 
     #[derive(Default)]
     struct CountingWriter {
@@ -167,25 +167,24 @@ mod tests {
     }
 
     #[test]
-    fn inference_trace_is_verified_without_pixel_output() -> Result<()> {
+    fn inference_trace_is_verified_without_pixel_output() {
         let mut frames = CountingWriter::default();
         let mut diagnostics = Vec::new();
-        inference(&mut frames, &mut diagnostics, false)?;
+        inference(&mut frames, &mut diagnostics, false).expect("test fixture inference");
         assert_eq!(frames.bytes, 0, "trace mode must emit no image bytes");
         assert_eq!(
             diagnostics,
-            include_bytes!("../../../tools/preview/inference.trace"),
+            include_bytes!("../../../../tools/preview/inference.trace"),
             "decision diagnostics must match the verified caption source"
         );
-        Ok(())
     }
 
     #[test]
     #[ignore = "full pixel export is verified with the release reel workflow"]
-    fn stage_exports_every_authored_frame() -> Result<()> {
+    fn stage_exports_every_authored_frame() {
         let mut frames = CountingWriter::default();
         let mut diagnostics = Vec::new();
-        stage(&mut frames, &mut diagnostics)?;
+        stage(&mut frames, &mut diagnostics).expect("test fixture stage");
         assert_eq!(
             frames.writes, 625,
             "stage inputs must produce 625 game frames"
@@ -196,21 +195,23 @@ mod tests {
             "stage must emit full native RGBA frames"
         );
         assert_eq!(
-            diagnostics.iter().filter(|&&byte| byte == b'\n').count(),
-            include_str!("../../../tools/preview/stage.inputs")
+            std::str::from_utf8(&diagnostics)
+                .expect("stage diagnostics")
+                .lines()
+                .count(),
+            include_str!("../../../../tools/preview/stage.inputs")
                 .lines()
                 .count(),
             "each authored input row must have one diagnostic"
         );
-        Ok(())
     }
 
     #[test]
     #[ignore = "full pixel export is verified with the release reel workflow"]
-    fn inference_exports_all_decision_holds() -> Result<()> {
+    fn inference_exports_all_decision_holds() {
         let mut frames = CountingWriter::default();
         let mut diagnostics = Vec::new();
-        inference(&mut frames, &mut diagnostics, true)?;
+        inference(&mut frames, &mut diagnostics, true).expect("test fixture inference");
         assert_eq!(frames.writes, 360, "20 prefixes each hold for 18 frames");
         assert_eq!(
             frames.bytes,
@@ -219,10 +220,9 @@ mod tests {
         );
         assert_eq!(
             diagnostics,
-            include_bytes!("../../../tools/preview/inference.trace"),
+            include_bytes!("../../../../tools/preview/inference.trace"),
             "pixel and trace exports must describe the same decisions"
         );
-        Ok(())
     }
 }
 
@@ -365,5 +365,4 @@ fn logged_cue(game: &mut Game, line: &str, tick: usize, log: &mut impl Write) ->
 }
 
 #[cfg(test)]
-#[path = "capture/city_tests.rs"]
 mod city_tests;

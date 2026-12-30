@@ -1,4 +1,4 @@
-.PHONY: help all clean test test-preview test-atlas test-ui test-ui-warmup build release coverage lint lint-actions lint-shell lint-yaml fmt check-fmt markdownlint spelling test-workflow-contracts nixie audit rust-audit install-build-tools check-build-tools check-rust-toolchain check-coverage-tools
+.PHONY: help all clean test test-preview test-atlas test-campaign-window test-ui test-ui-warmup build release coverage lint lint-actions lint-shell lint-yaml fmt check-fmt markdownlint spelling test-workflow-contracts nixie audit rust-audit install-build-tools check-build-tools check-rust-toolchain check-coverage-tools
 
 SHELL := bash
 
@@ -110,6 +110,9 @@ check-coverage-tools: ## Check the clang and lld linkers used for coverage
 clean: ## Remove build artefacts
 	$(CARGO) clean
 	rm -f .typos-oxendict-base.json .typos-oxendict-base.toml
+
+test-campaign-window: build ## Exercise persistence across two Linux game windows under Xvfb
+	bash tests/campaign-window.sh
 
 test: check-build-tools
 test: export RUSTFLAGS := $(DEV_RUST_FLAGS)

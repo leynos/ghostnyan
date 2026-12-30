@@ -24,8 +24,9 @@ committed. Exploring alternative moves must preserve the live game.
 
 [The phase loop](../../examples/tenement/play/battle/phase.rs) ranks every
 living operative by visibility and true distance. It can route directly to a
-hidden unit. [Ballistics](../../examples/tenement/play/combat/mod.rs) applies
-the [in-memory DBSP filter](../adrs/adr-0008-in-memory-dbsp.md) to one shot per
+hidden unit.
+[Ballistics](../../examples/tenement/play/combat/incremental/mod.rs) applies the
+[in-memory DBSP filter](../adrs/adr-0008-in-memory-dbsp.md) to one shot per
 step. Bevy stores the units. The controller mixes keys, selection, sound and
 animation with order execution.
 [Lille's movement circuit](https://github.com/leynos/lille/blob/8ac3628/src/dbsp_circuit/streams/behaviour/decide/mod.rs)

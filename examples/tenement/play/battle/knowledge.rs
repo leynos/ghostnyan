@@ -120,24 +120,27 @@ fn link_failure() {}
 
 impl Battle {
     /// Compare every Bevy extraction frame with the same headless inputs.
-    pub(in crate::play) fn check_extraction_replay(&self) -> crate::Result<()> {
-        let observed = self.tape.as_ref().ok_or("missing Bevy recording")?;
-        let mut direct = Self::new(District::generate(2, 0)?)?;
+    pub(in crate::play) fn check_extraction_replay(&self) {
+        let observed = self.tape.as_ref().expect("missing Bevy recording");
+        let mut direct = Self::new(District::generate(2, 0).expect("test fixture generate"))
+            .expect("test fixture new");
         direct.record();
         direct.select(2);
-        direct.act(direct.map.cache)?;
-        direct.end()?;
-        direct.act(super::EXIT)?;
-        let expected = direct.tape.ok_or("missing headless recording")?;
+        direct.act(direct.map.cache).expect("test fixture act");
+        direct.end().expect("test fixture end");
+        direct.act(super::EXIT).expect("test fixture act");
+        let expected = direct.tape.expect("missing headless recording");
         assert_eq!(
             observed.frames, expected.frames,
             "order, AP, heat, rolls, contacts and outcomes must match at each step"
         );
         assert_eq!(
-            observed.replay()?.status,
+            observed
+                .replay()
+                .expect("complete fixture operation")
+                .status,
             direct.status,
             "replayed result differs"
         );
-        Ok(())
     }
 }

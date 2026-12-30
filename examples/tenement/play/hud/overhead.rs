@@ -170,6 +170,7 @@ fn effect(im: &mut RgbaImage, g: &Game, frame: &Frame) {
             .map(|(_, p)| project(p.foot.point))
     };
     match accent {
+        Accent::Fire(..) if !g.flashes() => (),
         Accent::Fire(from, to, hit) => fire_effect(im, g, frame, (from, to, hit, t)),
         Accent::Radio(i) => {
             if let Some((x, y)) = position(i) {
@@ -223,15 +224,17 @@ fn preview(im: &mut RgbaImage, g: &Game) -> String {
 
 /// Use the impact marker alone during reduced motion.
 fn reduced_impact(im: &mut RgbaImage, g: &Game) {
-    if g.feedback.reduced
-        && let Some((p, then)) = g.feedback.impact
-    {
-        let elapsed = g.last_tick.unwrap_or_default().saturating_sub(then);
-        if elapsed < 10 {
-            let (x, y) = g.screen(p);
-            let alpha = u8::try_from(255 - elapsed * 25).unwrap_or_default();
-            brackets(im, (x, y - 51), 36, tint(PAPER, alpha));
-        }
+    if !g.feedback.reduced || !g.flashes() {
+        return;
+    }
+    let Some((point, then)) = g.feedback.impact else {
+        return;
+    };
+    let elapsed = g.last_tick.unwrap_or_default().saturating_sub(then);
+    if elapsed < 10 {
+        let (x, y) = g.screen(point);
+        let alpha = u8::try_from(255 - elapsed * 25).unwrap_or_default();
+        brackets(im, (x, y - 51), 36, tint(PAPER, alpha));
     }
 }
 

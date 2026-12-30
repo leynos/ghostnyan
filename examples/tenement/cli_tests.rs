@@ -17,7 +17,7 @@ fn explanation_uses_the_callers_streams() {
     let mut output = Vec::new();
     dispatch(
         &mut ["city-explain", "1", "0"].map(String::from).into_iter(),
-        "35 4 z\n130 end\n".as_bytes(),
+        b"35 4 z\n130 end\n".as_slice(),
         &mut output,
     )
     .expect("explain the shield response");

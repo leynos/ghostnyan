@@ -113,14 +113,14 @@ impl Branch {
 #[cfg(test)]
 mod tests {
     //! A subject's treatment and reserve follow the shot on the correct branch.
-    use super::{Branch, Notice, Result, Utility};
+    use super::{Branch, Notice, Utility};
     use crate::play::{
         motion::Accent,
         trials::{Patrol, Scenario},
     };
 
     #[test]
-    fn camera_stays_with_the_patient() -> Result<()> {
+    fn camera_stays_with_the_patient() {
         let shot = Branch {
             mission: Scenario {
                 stage: 1,
@@ -130,7 +130,7 @@ mod tests {
             script: "rush,blackout,cover".into(),
             slot: 3,
         };
-        let (mut game, _) = shot.footage()?;
+        let (mut game, _) = shot.footage().expect("render footage");
         let mut tasks = Vec::new();
         let mut hits = 0;
         while game.playback.playing() {
@@ -141,7 +141,7 @@ mod tests {
             match frame.accent {
                 Some((Accent::Fire(_, _, true), 0)) => hits += 1,
                 Some((Accent::Task(i, Notice::Use(key)), 0)) => {
-                    tasks.push((i, key, frame.sight.unit(i).ok_or("missing patient")?.hp));
+                    tasks.push((i, key, frame.sight.unit(i).expect("missing patient").hp));
                 }
                 _ => {}
             }
@@ -152,11 +152,10 @@ mod tests {
             [(3, Utility::Heal, 2), (3, Utility::Guard, 37)],
             "omit the other operatives' kits and record Indigo's recovery"
         );
-        Ok(())
     }
 
     #[test]
-    fn film_writes_verification_to_its_clock() -> Result<()> {
+    fn film_writes_verification_to_its_clock() {
         let shot = Branch {
             mission: Scenario {
                 stage: 1,
@@ -167,11 +166,13 @@ mod tests {
             slot: 3,
         };
         let mut clock = Vec::new();
-        shot.film(&mut std::io::sink(), &mut clock)?;
+        shot.film(&mut std::io::sink(), &mut clock)
+            .expect("test fixture film");
         assert!(
-            String::from_utf8(clock)?.contains(" verified "),
+            String::from_utf8(clock)
+                .expect("complete fixture operation")
+                .contains(" verified "),
             "film must write its verification line to the supplied clock"
         );
-        Ok(())
     }
 }

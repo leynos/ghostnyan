@@ -9,7 +9,7 @@ mod depth;
 mod motion;
 #[cfg(test)]
 mod review_tests;
-mod scenery;
+pub(crate) mod scenery;
 #[cfg(test)]
 mod tests;
 
@@ -17,7 +17,7 @@ use std::collections::{HashMap, hash_map::Entry};
 
 use depth::Piece;
 use image::{ImageBuffer, Luma, Rgba, RgbaImage, imageops};
-pub(super) use motion::Motion;
+pub(super) use motion::{Ambient, Motion};
 
 use crate::{Result, scene::rectangle};
 

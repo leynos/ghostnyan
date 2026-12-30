@@ -3,6 +3,7 @@
 use image::{GenericImage, GenericImageView, Rgba, RgbaImage};
 
 use super::{Result, Scene, weather};
+use crate::district::Ambient;
 
 /// Intersect the viewport with one source axis, including negative pan positions.
 fn clipped(start: i32, span: u32, available: u32) -> (u32, u32, u32) {
@@ -17,7 +18,7 @@ impl Scene {
     /// Copy a moving viewport, e.g. a close view of one ladder during a climb.
     pub(crate) fn window(
         &self,
-        tick: usize,
+        ambient: Ambient,
         offset: (i32, i32),
         size: (u32, u32),
     ) -> Result<RgbaImage> {
@@ -32,10 +33,10 @@ impl Scene {
             out.copy_from(&*self.base.view(x, y, w, h), left, top)?;
         }
         if let Some(motion) = &self.district {
-            motion.draw_at(&mut out, tick, offset);
+            motion.draw_at(&mut out, ambient, offset);
         }
         if let Some(width) = self.rain {
-            weather::rain(&mut out, tick, size.0.min(width));
+            weather::rain(&mut out, ambient.tick, size.0.min(width));
         }
         Ok(out)
     }
@@ -53,8 +54,9 @@ mod tests {
     #[case((-19,-114))]
     #[case((1400,731))]
     #[case((1480,1000))]
-    fn cropped_art_and_particles(#[case] at: (i32, i32)) -> Result<()> {
-        let scene = Scene::district_view("@district dry\ndeck 0 0 0\nsparks 0 0 0", (1440, 810))?;
+    fn cropped_art_and_particles(#[case] at: (i32, i32)) {
+        let scene = Scene::district_view("@district dry\ndeck 0 0 0\nsparks 0 0 0", (1440, 810))
+            .expect("render district");
         let expected = scene.draw(7);
         let mut reference = RgbaImage::from_pixel(984, 520, Rgba([12, 13, 20, 255]));
         imageops::replace(
@@ -63,11 +65,19 @@ mod tests {
             -i64::from(at.0),
             -i64::from(at.1),
         );
-        let cut = scene.window(7, at, (984, 520))?;
+        let cut = scene
+            .window(
+                Ambient {
+                    tick: 7,
+                    flashes: true,
+                },
+                at,
+                (984, 520),
+            )
+            .expect("crop viewport");
         assert!(
             cut == reference,
             "aligned source and destination after pan {at:?}"
         );
-        Ok(())
     }
 }

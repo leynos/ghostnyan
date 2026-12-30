@@ -12,29 +12,36 @@ fn recorded() -> Result<Battle> {
 }
 
 #[rstest]
-fn selection_survives_phase_end(recorded: Result<Battle>) -> Result<()> {
-    let mut battle = recorded?;
+fn selection_survives_phase_end(recorded: Result<Battle>) {
+    let mut battle = recorded.expect("complete test operation");
     battle.select(2);
-    battle.end()?;
-    let replay = battle.tape.ok_or("no tape")?.replay()?;
+    battle.end().expect("test fixture end");
+    let replay = battle
+        .tape
+        .expect("no tape")
+        .replay()
+        .expect("test fixture ok or");
     assert_eq!(
         replay.selected, 2,
         "a phase boundary must retain the selected scout"
     );
-    Ok(())
 }
 
 #[rstest]
-fn replay_preserves_weapon_and_reserve(recorded: Result<Battle>) -> Result<()> {
-    let mut battle = recorded?;
+fn replay_preserves_weapon_and_reserve(recorded: Result<Battle>) {
+    let mut battle = recorded.expect("complete test operation");
     battle.select(3);
-    battle.utility(Utility::Guard)?;
+    battle.utility(Utility::Guard).expect("prepare guard");
     battle.aim = Aim::Aimed;
     battle.output = Weapon::Surge;
-    let target = battle.unit(5).ok_or("shield")?;
-    battle.act(target.pos)?;
-    let replay = battle.tape.ok_or("no tape")?.replay()?;
-    let actor = replay.unit(3).ok_or("operative")?;
+    let target = battle.unit(5).expect("shield");
+    battle.act(target.pos).expect("test fixture act");
+    let replay = battle
+        .tape
+        .expect("no tape")
+        .replay()
+        .expect("test fixture ok or");
+    let actor = replay.unit(3).expect("operative");
     assert_eq!(
         (actor.ap, actor.reserve, actor.heat, actor.rounds),
         (70, 20, 35, 5),
@@ -43,15 +50,14 @@ fn replay_preserves_weapon_and_reserve(recorded: Result<Battle>) -> Result<()> {
     assert_eq!(replay.aim, Aim::Aimed, "replay must retain aim");
     assert_eq!(replay.output, Weapon::Surge, "replay must retain output");
     assert_eq!(
-        replay.unit(5).ok_or("shield")?.hp,
+        replay.unit(5).expect("shield").hp,
         target.hp - 31,
         "a hit must account for frontal armour"
     );
-    Ok(())
 }
 
 #[test]
-fn occupied_and_blocked_steps_are_illegal() -> Result<()> {
+fn occupied_and_blocked_steps_are_illegal() {
     let mut board = Board::default();
     let [start, east, south, diagonal, up] = [
         Pos(0, 0, 0),
@@ -61,7 +67,9 @@ fn occupied_and_blocked_steps_are_illegal() -> Result<()> {
         Pos(1, 0, 1),
     ];
     board.floor.extend([start, east, south, diagonal, up]);
-    board.link(start, up, crate::play::board::LinkKind::Ladder)?;
+    board
+        .link(start, up, crate::play::board::LinkKind::Ladder)
+        .expect("test fixture link");
     let empty = Cells::new();
     for next in [east, diagonal, up] {
         assert!(
@@ -78,7 +86,6 @@ fn occupied_and_blocked_steps_are_illegal() -> Result<()> {
         !board.can_step(start, diagonal, &empty),
         "a diagonal may not cut a missing corner"
     );
-    Ok(())
 }
 
 #[test]

@@ -19,8 +19,8 @@ fn expected_facts(battle: &Battle) -> Result<Facts> {
     Ok(facts)
 }
 
-fn assert_fresh_relation(battle: &Battle) -> Result<()> {
-    let facts = expected_facts(battle)?;
+fn assert_fresh_relation(battle: &Battle) {
+    let facts = expected_facts(battle).expect("complete fixture operation");
     let expected = facts
         .offers
         .iter()
@@ -39,46 +39,51 @@ fn assert_fresh_relation(battle: &Battle) -> Result<()> {
         battle.tactics.active, expected,
         "consequence must refresh complete join"
     );
-    Ok(())
 }
 
-fn assert_replayed_relation(battle: &Battle) -> Result<()> {
-    assert_fresh_relation(battle)?;
-    let tape = battle.tape.as_ref().ok_or("missing command history")?;
-    let replay = tape.replay()?;
-    assert_fresh_relation(&replay)?;
+fn assert_replayed_relation(battle: &Battle) {
+    assert_fresh_relation(battle);
+    let tape = battle.tape.as_ref().expect("missing command history");
+    let replay = tape.replay().expect("complete fixture operation");
+    assert_fresh_relation(&replay);
     assert_eq!(
         battle.tactics.active, replay.tactics.active,
         "the recorded command must reconstruct the same complete relation"
     );
-    Ok(())
 }
 
 mod commands;
 
 #[test]
-fn committed_sensor_loss_and_power_cut_refresh_all_facts() -> Result<()> {
-    let mut battle = Battle::new(District::generate(2, 0)?)?;
+fn committed_sensor_loss_and_power_cut_refresh_all_facts() {
+    let mut battle = Battle::new(District::generate(2, 0).expect("complete fixture operation"))
+        .expect("complete fixture operation");
     battle.record();
-    battle.choose(5)?;
-    battle.choose(6)?;
+    battle.choose(5).expect("complete fixture operation");
+    battle.choose(6).expect("complete fixture operation");
     battle.select(3);
     battle.aim = Aim::Sensor;
     battle.output = Weapon::Surge;
-    let shield = battle.unit(5).ok_or("shield")?.pos;
+    let shield = battle.unit(5).expect("shield").pos;
     assert!(
         matches!(battle.preview(shield), Order::Shoot { .. }),
         "sensor is targetable"
     );
-    battle.act(shield)?;
+    battle.act(shield).expect("complete fixture operation");
     assert_eq!(
-        battle.unit(5).ok_or("shield")?.sensor,
+        battle.unit(5).expect("shield").sensor,
         0,
         "surge disables sensor"
     );
-    assert_fresh_relation(&battle)?;
+    assert_fresh_relation(&battle);
     assert_eq!(
-        battle.tape.as_ref().ok_or("tape")?.replay()?.unit(5),
+        battle
+            .tape
+            .as_ref()
+            .expect("tape")
+            .replay()
+            .expect("complete fixture operation")
+            .unit(5),
         battle.unit(5),
         "sensor order replays"
     );
@@ -88,31 +93,39 @@ fn committed_sensor_loss_and_power_cut_refresh_all_facts() -> Result<()> {
         matches!(battle.preview(SWITCH), Order::Walk(_)),
         "switch is reachable"
     );
-    battle.act(SWITCH)?;
+    battle.act(SWITCH).expect("complete fixture operation");
     assert!(battle.offline, "switch cuts power");
-    assert_fresh_relation(&battle)?;
+    assert_fresh_relation(&battle);
     assert!(
         !battle.tactics.facts.enabled.iter().any(|row| row.0 == 6),
         "loader inputs retract immediately"
     );
     assert!(
-        battle.tape.as_ref().ok_or("tape")?.replay()?.offline,
+        battle
+            .tape
+            .as_ref()
+            .expect("tape")
+            .replay()
+            .expect("complete fixture operation")
+            .offline,
         "power order replays"
     );
-    Ok(())
 }
 
 #[test]
-fn damage_retracts_a_fallen_defender_before_another_choice() -> Result<()> {
-    let mut battle = Battle::new(District::generate(2, 0)?)?;
+fn damage_retracts_a_fallen_defender_before_another_choice() {
+    let mut battle = Battle::new(District::generate(2, 0).expect("complete fixture operation"))
+        .expect("complete fixture operation");
     battle.edit(5, |unit| unit.hp = 1);
-    battle.choose(5)?;
+    battle.choose(5).expect("complete fixture operation");
     let previous = battle.work.input_changes;
     battle.select(3);
     battle.output = Weapon::Surge;
-    battle.act(battle.unit(5).ok_or("shield")?.pos)?;
+    battle
+        .act(battle.unit(5).expect("shield").pos)
+        .expect("complete fixture operation");
     assert_eq!(
-        battle.unit(5).ok_or("shield")?.hp,
+        battle.unit(5).expect("shield").hp,
         0,
         "shot must down the shield"
     );
@@ -120,12 +133,11 @@ fn damage_retracts_a_fallen_defender_before_another_choice() -> Result<()> {
         battle.work.input_changes > previous,
         "count immediate retractions"
     );
-    assert_fresh_relation(&battle)?;
+    assert_fresh_relation(&battle);
     assert!(
         !battle.tactics.active.iter().any(|row| row.0 == 5),
         "fallen shield has no row"
     );
-    Ok(())
 }
 
 /// Isolate one visible target and one guard with configurable retreat means.
@@ -143,36 +155,34 @@ fn exposed_guard(hp: i32, drive: i32) -> Result<Battle> {
 }
 
 #[test]
-fn wounded_guard_retreats_with_a_working_drive() -> Result<()> {
-    let mut battle = exposed_guard(20, 24)?;
-    let guard = battle.unit(4).ok_or("guard")?;
-    let target = battle.unit(0).ok_or("visible target")?;
-    let intent = battle.choose(4)?;
+fn wounded_guard_retreats_with_a_working_drive() {
+    let mut battle = exposed_guard(20, 24).expect("test fixture exposed guard");
+    let guard = battle.unit(4).expect("guard");
+    let target = battle.unit(0).expect("visible target");
+    let intent = battle.choose(4).expect("test fixture choose");
     let Intent::Step(next) = intent else {
-        return Err(format!("wounded guard must step, chose {intent:?}").into());
+        panic!("wounded guard must step, chose {intent:?}");
     };
     assert!(
         target.pos.planar(next) > target.pos.planar(guard.pos),
         "retreat must increase distance from the visible target"
     );
-    Ok(())
 }
 
 #[rstest]
 #[case::above_wound_threshold(21, 24)]
 #[case::drive_disabled(20, 0)]
-fn guard_shoots_without_retreat_priority(#[case] hp: i32, #[case] drive: i32) -> Result<()> {
-    let mut battle = exposed_guard(hp, drive)?;
+fn guard_shoots_without_retreat_priority(#[case] hp: i32, #[case] drive: i32) {
+    let mut battle = exposed_guard(hp, drive).expect("test fixture exposed guard");
     assert_eq!(
-        battle.choose(4)?,
+        battle.choose(4).expect("complete fixture operation"),
         Intent::Shoot(0),
         "{hp} HP with drive {drive} should favour the visible shot"
     );
-    Ok(())
 }
 #[test]
-fn disarmed_guard_detours_around_a_gap() -> Result<()> {
-    let mut battle = exposed_guard(21, 24)?;
+fn disarmed_guard_detours_around_a_gap() {
+    let mut battle = exposed_guard(21, 24).expect("test fixture exposed guard");
     let start = Pos(0, 0, 0);
     let detour = Pos(-1, 0, 0);
     let target = Pos(2, 0, 0);
@@ -198,23 +208,20 @@ fn disarmed_guard_detours_around_a_gap() -> Result<()> {
     ]
     .into();
     assert_eq!(
-        battle.choose(4)?,
+        battle.choose(4).expect("complete fixture operation"),
         Intent::Step(detour),
         "a visible target across the gap requires a step away first"
     );
     assert_eq!(battle.work.routes, 1, "count the disarmed pursuit route");
-    Ok(())
 }
 
 #[rstest]
 #[case::dead_guard(4, false)]
 #[case::disabled_loader(6, true)]
-fn inactive_defender_retracts_old_join_rows(
-    #[case] actor: usize,
-    #[case] power_cut: bool,
-) -> Result<()> {
-    let mut battle = Battle::new(District::generate(18, 0)?)?;
-    battle.choose(actor)?;
+fn inactive_defender_retracts_old_join_rows(#[case] actor: usize, #[case] power_cut: bool) {
+    let mut battle = Battle::new(District::generate(18, 0).expect("test fixture generate"))
+        .expect("test fixture new");
+    battle.choose(actor).expect("test fixture choose");
     assert!(
         battle.tactics.active.iter().any(|row| row.0 == actor),
         "positive control needs an active row"
@@ -240,7 +247,7 @@ fn inactive_defender_retracts_old_join_rows(
         battle.edit(actor, |unit| unit.hp = 0);
     }
     assert_eq!(
-        battle.choose(actor)?,
+        battle.choose(actor).expect("complete fixture operation"),
         Intent::Wait,
         "inactive actor cannot take an order"
     );
@@ -266,13 +273,12 @@ fn inactive_defender_retracts_old_join_rows(
         before + removed,
         "count every retracted input"
     );
-    Ok(())
 }
 
 type Change = (u8, u8, u8, i8, i8, i8);
 
-fn apply_change(facts: &mut Facts, (actor, kind, operation, x, y, score): Change) {
-    let actor = usize::from(actor) + 4;
+fn apply_change(facts: &mut Facts, (slot, kind, operation, x, y, score): Change) {
+    let actor = usize::from(slot) + 4;
     let capability = (actor, kind);
     let payload = (i32::from(x), i32::from(y), 0);
     match operation {
@@ -335,16 +341,16 @@ proptest! {
                     .chain(battle.living().filter(|(i, _)| *i >= 4).map(|(_, u)| u.pos))
                     .filter(|p| matches!(battle.preview(*p), Order::Walk(_) | Order::Shoot { .. }))
                     .collect::<Vec<_>>();
-                if pick % 3 == 0 || destinations.is_empty() {
+                if pick.is_multiple_of(3) || destinations.is_empty() {
                     battle.end().expect("legal handover");
                 } else {
-                    battle.act(destinations[usize::from(pick) % destinations.len()])
+                    battle.act(*destinations.get(usize::from(pick).rem_euclid(destinations.len())).expect("nonempty destination sample"))
                         .expect("previewed command");
                 }
                 let tape = battle.tape.as_ref().expect("recorded history");
                 let mut replay = tape.replay().expect("every committed state must replay");
-                assert_fresh_relation(&battle).expect("immediate relation after command");
-                assert_fresh_relation(&replay).expect("replayed relation before another choice");
+                assert_fresh_relation(&battle);
+                assert_fresh_relation(&replay);
                 prop_assert_eq!(&battle.tactics.active, &replay.tactics.active);
                 prop_assert_eq!(replay.status, battle.status);
                 prop_assert_eq!(replay.turn, battle.turn);

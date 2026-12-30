@@ -217,7 +217,7 @@ cp "$out/sections" examples/tenement/play/sections
 python tools/test_sculpt.py
 uv run --script tools/test_paint.py
 uv run tools/paint.py
-cargo test --example tenement
+cargo test --lib
 cargo build --release --locked --example tenement
 "$game" city 5 0 "$out/after.png" 10
 uv run tools/atlas.py "$out/atlas" --game "$game" --city

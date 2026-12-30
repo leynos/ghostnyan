@@ -4,21 +4,21 @@ use super::*;
 #[rstest::rstest]
 #[case(".", "missing deployment")]
 #[case("2", "duplicate post")]
-fn deployment_numbers_are_mandatory(#[case] edit: &str, #[case] message: &str) -> Result<()> {
+fn deployment_numbers_are_mandatory(#[case] edit: &str, #[case] message: &str) {
     let section = include_str!("../../sections")
         .split("\n\n")
         .next()
-        .ok_or("missing site")?;
-    let mut map = District::generate(1, 0)?;
+        .expect("missing site");
+    let mut map = District::generate(1, 0).expect("test fixture generate");
     map.board = Board::default();
-    map.load_grid(&mut section.lines())?;
+    map.load_grid(&mut section.lines())
+        .expect("test fixture load grid");
     let altered = section.replacen('1', edit, 1);
     map.board = Board::default();
     let error = map
         .load_grid(&mut altered.lines())
         .expect_err("a post is missing");
     assert_eq!(error.to_string(), message, "diagnose the invalid post");
-    Ok(())
 }
 
 #[test]
@@ -68,10 +68,10 @@ fn remove_overhead_art_at_its_top_floor(#[case] stamp: &str, #[case] last: i32) 
 #[case(16..=20)]
 #[case(21..=25)]
 #[case(26..=29)]
-fn sightlines_to_climbs(#[case] stages: std::ops::RangeInclusive<usize>) -> Result<()> {
+fn sightlines_to_climbs(#[case] stages: std::ops::RangeInclusive<usize>) {
     let mut obstructions = Vec::new();
     for id in stages {
-        let mut map = District::tower(id, 0)?;
+        let mut map = District::tower(id, 0).expect("test fixture tower");
         // The sloped handrail should hide boots at its posts. Test for
         // accidental obstructions from the surrounding architecture.
         map.stamps.retain(|(key, ..)| !key.starts_with("n."));
@@ -79,14 +79,18 @@ fn sightlines_to_climbs(#[case] stages: std::ops::RangeInclusive<usize>) -> Resu
             if p.2 >= q.destination.2 {
                 continue;
             }
-            let view = map.slice(Pos(p.0 + 5, p.1 - 5, p.2))?;
-            let (_, layers) = crate::district::assemble_at(&view, (544, 452))?;
-            let blocked = layers.climb_obstructions(q.kind == crate::play::board::LinkKind::Stairs);
-            if blocked > 0 {
+            let view = map
+                .slice(Pos(p.0 + 5, p.1 - 5, p.2))
+                .expect("test fixture slice");
+            let (_, layers) =
+                crate::district::assemble_at(&view, (544, 452)).expect("test fixture assemble at");
+            let count = layers.climb_obstructions(q.kind == crate::play::board::LinkKind::Stairs);
+            if count > 0 {
                 let blocked = crate::district::climb_blockers(
                     &view,
                     q.kind == crate::play::board::LinkKind::Stairs,
-                )?;
+                )
+                .expect("test fixture climb blockers");
                 obstructions.push((id, p, blocked));
             }
         }
@@ -95,14 +99,13 @@ fn sightlines_to_climbs(#[case] stages: std::ops::RangeInclusive<usize>) -> Resu
         obstructions.is_empty(),
         "blocked by foreground scenery (stage, foot, samples): {obstructions:?}"
     );
-    Ok(())
 }
 
 #[test]
-fn every_mission_has_its_own_landmark() -> Result<()> {
+fn every_mission_has_its_own_landmark() {
     let mut stages = Vec::new();
     for id in 1..=29 {
-        stages.push(District::tower(id, 0)?);
+        stages.push(District::tower(id, 0).expect("test fixture tower"));
     }
     for stage in &stages {
         let is_unique = |name: &str| {
@@ -122,5 +125,4 @@ fn every_mission_has_its_own_landmark() -> Result<()> {
             stage.id
         );
     }
-    Ok(())
 }

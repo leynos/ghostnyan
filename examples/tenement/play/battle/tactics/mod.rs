@@ -1,6 +1,5 @@
 //! Join available equipment with observer-specific opportunities.
 
-#[path = "tactics/counts.rs"]
 mod counts;
 use std::collections::BTreeSet;
 
@@ -386,5 +385,4 @@ impl Battle {
 }
 
 #[cfg(test)]
-#[path = "tactics/tests.rs"]
 mod tests;

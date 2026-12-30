@@ -22,12 +22,12 @@ pub(super) fn rain(image: &mut RgbaImage, tick: usize, width: u32) {
 }
 
 #[test]
-fn weather_spans_the_expanded_camera_but_respects_shelter() -> super::Result<()> {
+fn weather_spans_the_expanded_camera_but_respects_shelter() {
     let scene = |weather: &str| {
         super::Scene::parse(&format!("@district{weather}\n@night 0 0 0\ng.slab 0 0 0"))
     };
-    let exterior = scene(" exposed")?;
-    let interior = scene(" dry")?;
+    let exterior = scene(" exposed").expect("load scene");
+    let interior = scene(" dry").expect("load scene");
     let roof = interior.draw(0);
     assert!(roof == interior.draw(1), "no rain in a covered venue");
     let street = exterior.draw(0);
@@ -37,5 +37,4 @@ fn weather_spans_the_expanded_camera_but_respects_shelter() -> super::Result<()>
             .any(|(x, y, p)| x > 1100 && p != roof.get_pixel(x, y)),
         "rain reaches the right edge"
     );
-    Ok(())
 }

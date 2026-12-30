@@ -167,21 +167,23 @@ impl Camera {
 
 impl Game {
     /// Draw the exposed cut planes. No sprite is baked into this background.
-    pub(in crate::play) fn backdrop(&self, tick: usize) -> Result<RgbaImage> {
+    pub(in crate::play) fn backdrop(&self, ambient: crate::district::Ambient) -> Result<RgbaImage> {
         let area = self.camera.window;
         if !self.battle.map.expanded {
-            return self.scene.window(tick, (area.left, area.top), area.size());
+            return self
+                .scene
+                .window(ambient, (area.left, area.top), area.size());
         }
         let mut im = self
             .scene
-            .window(tick, area.source(self.level), area.size())?;
+            .window(ambient, area.source(self.level), area.size())?;
         if let Some(old) = &self.camera.previous {
             let source = self
                 .camera
                 .decks
                 .get(&old.floor)
                 .ok_or("missing previous deck")?;
-            let prev = source.window(tick, area.source(old.floor), area.size())?;
+            let prev = source.window(ambient, area.source(old.floor), area.size())?;
             let a = u16::from(self.camera.opacity());
             for (x, &y) in im.as_mut().iter_mut().zip(prev.as_raw()) {
                 let mixed = u16::from(*x) * a + u16::from(y) * (255 - a);

@@ -203,12 +203,12 @@ mod tests {
     }
 
     #[rstest]
-    fn all_pairs(tenement: Tree) -> Result<()> {
+    fn all_pairs(tenement: Tree) {
         let tree = Tree {
             bound: 2,
             ..tenement
         };
-        let mut census = tree.explore()?;
+        let mut census = tree.explore().expect("explore self-play states");
         let mut paths = vec![Vec::new()];
         for a in [Plan::Rush, Plan::Cover, Plan::Blackout] {
             paths.push(vec![a]);
@@ -222,15 +222,15 @@ mod tests {
             "two phases need deployment and twelve choices"
         );
         for path in paths {
-            let b = tree.mission.play(path.iter().copied())?;
+            let b = tree.mission.play(path.iter().copied()).expect("play trial");
             let node = census
                 .nodes
                 .iter()
                 .find(|n| n.history == path)
-                .ok_or("missing policy history")?;
+                .expect("missing policy history");
             assert_eq!(
                 node.sample,
-                Ok(Outcome::checked(&b)?),
+                Ok(Outcome::checked(&b).expect("verify terminal state")),
                 "direct execution must agree for {path:?}"
             );
         }
@@ -243,21 +243,20 @@ mod tests {
             completeness(&census.nodes, 2).is_err(),
             "a skipped leaf invalidates the entire count"
         );
-        Ok(())
     }
 
     #[rstest]
-    fn prefer_shortest_discovery(tenement: Tree) -> Result<()> {
+    fn prefer_shortest_discovery(tenement: Tree) {
         let root = Node::after(tenement.mission, vec![]);
         let path = stateright::Path::from_actions(&tenement, root, &[Plan::Blackout; 4])
-            .ok_or("no blackout path")?;
+            .expect("no blackout path");
         let nodes = path.clone().into_states();
         assert!(
             path.last_state().casualty(),
             "the later winning discovery must also contain a casualty"
         );
         assert_eq!(
-            earliest(&nodes, Some(&path), Node::casualty)?,
+            earliest(&nodes, Some(&path), Node::casualty).expect("find first loss"),
             Some(vec![Plan::Blackout; 3]),
             "the first casualty precedes extraction"
         );
@@ -265,7 +264,6 @@ mod tests {
             earliest(&nodes, None, Node::casualty).is_err(),
             "a missing checker discovery must invalidate the run"
         );
-        Ok(())
     }
 
     #[rstest]
@@ -287,21 +285,22 @@ mod tests {
     }
 
     #[rstest]
-    fn constructed_deployment_is_checked_before_any_order(tenement: Tree) -> Result<()> {
-        let valid = tenement.mission.deploy()?;
+    fn constructed_deployment_is_checked_before_any_order(tenement: Tree) {
+        let valid = tenement.mission.deploy().expect("test fixture deploy");
         assert_eq!(
-            valid.tape.as_ref().ok_or("missing tape")?.len(),
+            valid.tape.as_ref().expect("missing tape").len(),
             0,
             "no command is recorded"
         );
-        Outcome::checked(&valid)?;
+        Outcome::checked(&valid).expect("test fixture checked");
 
-        let mut district = District::tower(1, 0)?;
+        let mut district = District::tower(1, 0).expect("test fixture tower");
         district.crew[1] = district.crew[0];
-        let mut invalid = Battle::with_patrol(district, Patrol::Heavy)?;
+        let mut invalid =
+            Battle::with_patrol(district, Patrol::Heavy).expect("test fixture with patrol");
         invalid.record();
         assert_eq!(
-            invalid.tape.as_ref().ok_or("missing tape")?.len(),
+            invalid.tape.as_ref().expect("missing tape").len(),
             0,
             "invalid deployment precedes commands"
         );
@@ -310,11 +309,10 @@ mod tests {
             error.to_string().contains("invalid occupancy"),
             "wrong deployment failure: {error}"
         );
-        Ok(())
     }
 
     #[rstest]
-    fn bounded_histories_replay_witnesses_and_prune_terminal_nodes() -> Result<()> {
+    fn bounded_histories_replay_witnesses_and_prune_terminal_nodes() {
         let tree = Tree {
             mission: Scenario {
                 stage: 1,
@@ -323,7 +321,7 @@ mod tests {
             },
             bound: 4,
         };
-        let census = tree.explore()?;
+        let census = tree.explore().expect("test fixture explore");
         assert!(
             census.nodes.iter().all(|node| node.sample.is_ok()),
             "every visited transition must replay to a valid outcome"
@@ -349,13 +347,12 @@ mod tests {
             ("win", census.win.as_ref(), Node::won as fn(&Node) -> bool),
             ("casualty", census.casualty.as_ref(), Node::casualty),
         ] {
-            let history = witness.ok_or("expected Stateright witness")?;
+            let history = witness.expect("expected Stateright witness");
             let direct = Node::after(tree.mission, history.clone());
             assert!(
                 predicate(&direct),
                 "{label} witness must replay to its reported outcome: {history:?}"
             );
         }
-        Ok(())
     }
 }

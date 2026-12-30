@@ -4,26 +4,25 @@ use rstest::rstest;
 use super::*;
 
 #[test]
-fn scene_reaches_extraction() -> Result<()> {
-    let mut game = Game::city(1, 0, false)?;
+fn scene_reaches_extraction() {
+    let mut game = Game::city(1, 0, false).expect("test fixture city");
     game.battle.record();
     let mut tick = 0_usize;
     for line in include_str!("../../../../tools/preview/night/tenement.inputs").lines() {
-        let count = cue(&mut game, line, tick)?;
+        let count = cue(&mut game, line, tick).expect("test fixture cue");
         for _ in 0..count {
-            game.tick(tick)?;
+            game.tick(tick).expect("test fixture tick");
             tick += 1;
         }
     }
-    let tape = game.battle.tape.as_ref().ok_or("recording missing")?;
+    let tape = game.battle.tape.as_ref().expect("recording missing");
     assert_eq!(tape.len(), 25, "editorial timeline changed");
     assert_eq!(
-        tape.replay()?.status,
+        tape.replay().expect("complete fixture operation").status,
         Status::Won,
         "expanded operation must replay to victory"
     );
     assert_eq!(tick, 2634, "changes require a new edit");
-    Ok(())
 }
 
 #[rstest]
@@ -36,27 +35,27 @@ fn scene_reaches_extraction() -> Result<()> {
 #[case("1 g g", 0)]
 #[case("1 click", 0)]
 #[case("12 ok", 0)]
-fn invalid_sequence(#[case] line: &str, #[case] tick: usize) -> Result<()> {
-    let mut game = Game::start(1, 0, false)?;
+fn invalid_sequence(#[case] line: &str, #[case] tick: usize) {
+    let mut game = Game::start(1, 0, false).expect("test fixture start");
     assert!(
         cue(&mut game, line, tick).is_err(),
         "invalid instruction accepted at {tick}: {line}"
     );
-    Ok(())
 }
 
 #[test]
-fn printed_decisions_match_the_shield_orders() -> Result<()> {
+fn printed_decisions_match_the_shield_orders() {
     let script = include_bytes!("../../../../tools/preview/night/shield.inputs");
     let mut bytes = Vec::new();
-    explain(1, 0, script.as_slice(), &mut bytes)?;
-    let report: Vec<serde_json::Value> = serde_json::from_slice(&bytes)?;
+    explain(1, 0, script.as_slice(), &mut bytes).expect("test fixture explain");
+    let report: Vec<serde_json::Value> =
+        serde_json::from_slice(&bytes).expect("test fixture from slice");
     let shield = report
         .iter()
         .filter(|d| d.get("slot").and_then(serde_json::Value::as_u64) == Some(5))
         .collect::<Vec<_>>();
     let [first, second] = shield.as_slice() else {
-        return Err("expected both shield decisions".into());
+        panic!("expected both shield decisions");
     };
     assert_eq!(
         first.pointer("/admitted/shoot"),
@@ -68,7 +67,7 @@ fn printed_decisions_match_the_shield_orders() -> Result<()> {
         Some(&serde_json::json!(6)),
         "the loader must receive the report"
     );
-    insta::assert_snapshot!(serde_json::to_string_pretty(&second)?, @r#"
+    insta::assert_snapshot!(serde_json::to_string_pretty(&second).expect("read shield decisions"), @r#"
     {
       "added": {
         "report": 0,
@@ -102,7 +101,6 @@ fn printed_decisions_match_the_shield_orders() -> Result<()> {
       "turn": 2
     }
     "#);
-    Ok(())
 }
 
 #[test]

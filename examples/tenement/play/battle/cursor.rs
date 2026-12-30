@@ -1,13 +1,12 @@
 //! Verify legal replay prefixes and reject out-of-order defender commands.
 use super::{Battle, District, Intent, Order, Pos, Rejection};
-use crate::Result as TestResult;
 
 #[test]
-fn replay_prefix() -> TestResult<()> {
-    let b = crate::play::matches::run(2, 0)?;
-    let log = b.tape.as_ref().ok_or("no tape")?;
-    let after = log.through(1)?;
-    let mut response = log.through(7)?;
+fn replay_prefix() {
+    let b = crate::play::matches::run(2, 0).expect("test fixture run");
+    let log = b.tape.as_ref().expect("no tape");
+    let after = log.through(1).expect("test fixture through");
+    let mut response = log.through(7).expect("test fixture through");
     assert_eq!(response.defender, Some(5), "first defender has acted");
     assert!(
         response.resolve(4, Intent::Wait).is_err(),
@@ -15,17 +14,17 @@ fn replay_prefix() -> TestResult<()> {
     );
     response.select(2);
     response.edit(2, |unit| unit.ap = 100);
-    let mut unlocked = log.through(7)?;
+    let mut unlocked = log.through(7).expect("test fixture through");
     unlocked.select(2);
     unlocked.edit(2, |unit| unit.ap = 100);
     unlocked.defender = None;
     let destination = unlocked
         .map
         .board
-        .edges(unlocked.unit(2).ok_or("scout")?.pos, &unlocked.known(2))
+        .edges(unlocked.unit(2).expect("scout").pos, &unlocked.known(2))
         .map(|(pos, _)| pos)
         .find(|pos| matches!(unlocked.preview(*pos), Order::Walk(_)))
-        .ok_or("no affordable control move")?;
+        .expect("no affordable control move");
     assert!(
         matches!(unlocked.preview(destination), Order::Walk(_)),
         "the same move must be valid without the phase lock"
@@ -36,7 +35,7 @@ fn replay_prefix() -> TestResult<()> {
         "the defender phase must reject a viable player move"
     );
     let before = response.unit(2);
-    response.act(destination)?;
+    response.act(destination).expect("test fixture act");
     assert_eq!(
         response.unit(2),
         before,
@@ -52,7 +51,6 @@ fn replay_prefix() -> TestResult<()> {
     );
     assert!(b.work.pruned > 0, "a legal shot should bound movement");
     assert_eq!(b.work.regret, 0, "exact mode must match exhaustive search");
-    Ok(())
 }
 
 proptest::proptest! {
