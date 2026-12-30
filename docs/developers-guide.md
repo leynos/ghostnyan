@@ -779,9 +779,10 @@ Use `Site` in a recipe to author decks, links and solid props. Use
 `borough.services.chain` for a connected belt or pipeline. Both writers reserve
 space before emitting paint. Use `Site.mark` for surface details or components
 already covered by a reservation. The
-[section decision](adrs/adr-0003-district-sections.md) defines ownership.
-`Site` authoring methods take a point `(x, y, storey)`. `mark` also accepts an
-optional `(width, height)` extent. `prop`, `wall` and `fence` group their
+[section decision](adrs/adr-0003-district-sections.md) defines ownership. On
+`Site`, `mark`, `prop`, `wall` and `fence` take a point `(x, y, storey)`.
+`deck` takes the storey, material and rectangular bounds. `mark` also accepts
+an optional `(width, height)` extent. `prop`, `wall` and `fence` group their
 optional settings into `PropStyle`, `WallRun` and `FenceRun` respectively:
 
 ```python

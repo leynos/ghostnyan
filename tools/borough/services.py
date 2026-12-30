@@ -1,23 +1,28 @@
-from .site import PropStyle
-
 """Pipe and conveyor placement on the same cells as solid cover."""
 
+from collections.abc import Mapping, Sequence
 from itertools import pairwise
+
+from .site import PropStyle, Site
+
+Point = tuple[int, int]
 
 DELTAS = {"n": (0, -1), "e": (1, 0), "s": (0, 1), "w": (-1, 0)}
 
 
-def chain(site, material, z, points):
+def chain(site: Site, material: str, z: int, points: Sequence[Point]) -> None:
     """Route a belt or main through orthogonal control points on one level."""
     _place_chain(site, (material, z, points), parcels=False)
 
 
-def parcel_chain(site, material, z, points):
+def parcel_chain(site: Site, material: str, z: int, points: Sequence[Point]) -> None:
     """Route a conveyor and mark regularly spaced parcels along it."""
     _place_chain(site, (material, z, points), parcels=True)
 
 
-def _place_chain(site, route, parcels):
+def _place_chain(
+    site: Site, route: tuple[str, int, Sequence[Point]], parcels: bool
+) -> None:
     """Emit connectors in walk order so parcel spacing stays deterministic."""
     material, z, points = route
     cells = _route_cells(points)
@@ -29,7 +34,7 @@ def _place_chain(site, route, parcels):
             site.mark("p.packets", (x, y, z))
 
 
-def _route_cells(points):
+def _route_cells(points: Sequence[Point]) -> list[Point]:
     """Expand control points and reject loops before placing anything."""
     if len(points) < 2:
         raise ValueError("a service run needs at least two control points")
@@ -42,7 +47,7 @@ def _route_cells(points):
     return cells
 
 
-def _segment(start, end):
+def _segment(start: Point, end: Point) -> list[Point]:
     """Expand one non-empty orthogonal section without repeating its endpoint."""
     a, b = start
     x, y = end
@@ -54,7 +59,7 @@ def _segment(start, end):
     ]
 
 
-def _joint_key(cells, i, compass):
+def _joint_key(cells: Sequence[Point], i: int, compass: Mapping[Point, str]) -> str:
     """Name straight runs and bends from neighbouring service cells."""
     x, y = cells[i]
     ends = {
