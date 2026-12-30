@@ -7,7 +7,7 @@ use num_traits::ToPrimitive;
 
 use super::{
     Game,
-    battle::{Aim, Battle, NAMES, Order, Status, Unit},
+    battle::{Aim, Battle, NAMES, Order, Side, Status, Unit},
     district::{EXIT, SWITCH},
 };
 
@@ -23,7 +23,7 @@ const fn health_colour(i: usize, selected: usize, unit: Unit, offline: bool) -> 
     let disabled_loader = i == 6 && offline;
     if i == selected {
         GOLD
-    } else if i < 4 {
+    } else if matches!(Battle::side(i), Side::Crew) {
         GREEN
     } else if unit.gun == 0 || disabled_loader {
         PAPER
@@ -168,8 +168,11 @@ impl Hud {
         for &p in &b.map.board.floor {
             diamond(im, p.screen(g.pan), 55, [172, 206, 232, 46]);
         }
-        for (&p, q) in &b.map.board.links {
-            let tag = if p.planar(*q) > 1 { "STAIR" } else { "LADDER" };
+        for (&p, link) in &b.map.board.links {
+            let tag = match link.kind {
+                super::board::LinkKind::Stairs => "STAIR",
+                super::board::LinkKind::Ladder => "LADDER",
+            };
             self.marker(im, p.screen(g.pan), (tag, PAPER));
         }
         if !b.offline {

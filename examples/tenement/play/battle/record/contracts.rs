@@ -61,7 +61,7 @@ fn occupied_and_blocked_steps_are_illegal() -> Result<()> {
         Pos(1, 0, 1),
     ];
     board.floor.extend([start, east, south, diagonal, up]);
-    board.link(start, up)?;
+    board.link(start, up, crate::play::board::LinkKind::Ladder)?;
     let empty = Cells::new();
     for next in [east, diagonal, up] {
         assert!(

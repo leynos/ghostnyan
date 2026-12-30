@@ -1,0 +1,225 @@
+//! Export one complete campaign board without the player viewport or fog.
+use std::{fmt::Write as _, io::Write};
+
+use image::ImageEncoder;
+
+use super::{
+    battle::{Battle, Side},
+    board::{Cells, LinkKind, Pos},
+    district::{District, EXIT, SWITCH},
+};
+use crate::Result;
+
+/// Match the atlas translation in the district map, preserving texture phase.
+fn cell(text: &mut String, kind: &str, p: Pos) -> Result<()> {
+    let (sx, sy) = Pos(p.0 + 8, p.1 + 4, p.2).screen(0);
+    writeln!(text, "{kind} {} {} {} {sx} {sy}", p.0, p.1, p.2)?;
+    Ok(())
+}
+
+/// Append one projected record for every position of a single kind.
+fn cells(text: &mut String, kind: &str, positions: &Cells) -> Result<()> {
+    for &p in positions {
+        cell(text, kind, p)?;
+    }
+    Ok(())
+}
+
+/// Preserve each authored climb kind at both landings.
+fn links(text: &mut String, b: &Battle) -> Result<()> {
+    for (&p, link) in &b.map.board.links {
+        let kind = match link.kind {
+            LinkKind::Stairs => "stairs",
+            LinkKind::Ladder => "ladder",
+        };
+        cell(text, kind, p)?;
+    }
+    Ok(())
+}
+
+/// Export each living unit with its deployment side.
+fn units(text: &mut String, b: &Battle) -> Result<()> {
+    for (i, u) in b.living() {
+        let kind = match Battle::side(i) {
+            Side::Crew => "crew",
+            Side::Defender => "defender",
+        };
+        cell(text, kind, u.pos)?;
+    }
+    Ok(())
+}
+
+fn describe(b: &Battle) -> Result<String> {
+    let map = &b.map;
+    let mut text = format!("{}|{}|{}\n", map.name, map.area, map.item);
+    cells(&mut text, "floor", &map.board.floor)?;
+    cells(&mut text, "blocked", &map.board.cover)?;
+    links(&mut text, b)?;
+    cells(&mut text, "resident", &b.rescues)?;
+    for (kind, p) in [("exit", EXIT), ("power", SWITCH), ("cache", map.cache)] {
+        cell(&mut text, kind, p)?;
+    }
+    units(&mut text, b)?;
+    Ok(text)
+}
+
+/// Write the geometry manifest, an empty line and a PNG, e.g. atlas 1 0.
+pub(crate) fn write(id: usize, seed: u32, out: &mut impl Write) -> Result<()> {
+    let b = Battle::new(District::generate(id, seed)?)?;
+    let map = &b.map;
+    let extra = u32::try_from(map.extra)?;
+    let size = (2016 + 56 * extra, 1260 + 28 * extra);
+    let (mut im, motion) =
+        crate::district::assemble_at(&super::projection::translated(map, -8, -4)?, size)?;
+    motion.draw(&mut im, 0);
+    let text = describe(&b)?;
+    writeln!(out, "{text}")?;
+    image::codecs::png::PngEncoder::new(out).write_image(
+        im.as_raw(),
+        im.width(),
+        im.height(),
+        image::ExtendedColorType::Rgba8,
+    )?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    //! Verify that the board and the full canvas agree, including enlarged wings.
+    use proptest::prelude::*;
+    use rstest::rstest;
+
+    use super::{Battle, District, LinkKind, describe};
+
+    #[rstest]
+    #[case(1, 0)]
+    #[case(20, 1)]
+    #[case(29, 2)]
+    fn geometry(#[case] id: usize, #[case] seed: u32) -> crate::Result<()> {
+        let b = Battle::new(District::generate(id, seed)?)?;
+        let data = describe(&b)?;
+        let count = |key: &str| data.lines().filter(|l| l.starts_with(key)).count();
+        assert_eq!(
+            count("floor "),
+            b.map.board.floor.len(),
+            "include every playable tile"
+        );
+        assert_eq!(count("stairs "), 2, "include both stair landings");
+        assert_eq!(count("ladder "), 2, "include both ladder landings");
+        assert_eq!(
+            count("defender "),
+            3,
+            "include hidden defenders in reference material"
+        );
+        assert_eq!(count("crew "), 4, "include every deployed operative");
+        assert_eq!(
+            count("resident "),
+            if id == 1 { 2 } else { 0 },
+            "rescue objectives"
+        );
+        for line in data.lines().skip(1) {
+            let mut parts = line.split_whitespace().rev();
+            let y = parts.next().ok_or("y")?.parse::<i32>()?;
+            let x = parts.next().ok_or("x")?.parse::<i32>()?;
+            assert!(
+                (56..1960 + b.map.extra * 56).contains(&x)
+                    && (28..1232 + b.map.extra * 28).contains(&y),
+                "clipped {line}"
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_stage_writes_nothing() {
+        let mut data = Vec::new();
+        assert!(
+            super::write(30, 0, &mut data).is_err(),
+            "unknown mission must fail"
+        );
+        assert!(data.is_empty(), "do not emit a partial manifest");
+    }
+
+    #[test]
+    fn valid_stage_writes_complete_manifest_and_png() -> crate::Result<()> {
+        let mut bytes = Vec::new();
+        super::write(1, 0, &mut bytes)?;
+        let separator = bytes
+            .windows(2)
+            .position(|pair| pair == b"\n\n")
+            .ok_or("separator")?;
+        let manifest = std::str::from_utf8(&bytes[..separator])?;
+        let image = image::load_from_memory(&bytes[separator + 2..])?;
+        let expected = describe(&Battle::new(District::generate(1, 0)?)?)?;
+        assert_eq!(
+            manifest,
+            expected.trim_end(),
+            "write the complete board manifest"
+        );
+        assert_eq!(image.width(), 2016, "write the full isometric canvas width");
+        assert_eq!(
+            image.height(),
+            1260,
+            "write the full isometric canvas height"
+        );
+        assert!(
+            manifest.contains("exit -3 5 0 "),
+            "include projected extraction marker"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn link_markers_follow_authored_kind() -> crate::Result<()> {
+        let mut battle = Battle::new(District::generate(1, 0)?)?;
+        for link in battle.map.board.links.values_mut() {
+            link.kind = LinkKind::Ladder;
+        }
+        let manifest = describe(&battle)?;
+        assert_eq!(
+            manifest
+                .lines()
+                .filter(|line| line.starts_with("stairs "))
+                .count(),
+            0,
+            "stair geometry alone must not select the marker"
+        );
+        assert_eq!(
+            manifest
+                .lines()
+                .filter(|line| line.starts_with("ladder "))
+                .count(),
+            4,
+            "label both ends of the authored ladder links"
+        );
+        Ok(())
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(48))]
+        #[test]
+        fn every_seeded_marker_is_on_floor_and_inside_canvas(id in 1..=29_usize, seed in any::<u32>()) {
+            let battle = Battle::new(District::generate(id, seed).expect("campaign map"))
+                .expect("campaign battle");
+            let data = describe(&battle).expect("manifest");
+            let size = (2016 + 56 * battle.map.extra, 1260 + 28 * battle.map.extra);
+            let rows = data.lines().skip(1).map(|line| {
+                let fields = line.split_whitespace().collect::<Vec<_>>();
+                let numbers = fields[1..].iter().map(|field| field.parse::<i32>().expect("coordinate"))
+                    .collect::<Vec<_>>();
+                (fields[0], numbers)
+            }).collect::<Vec<_>>();
+            let floor = rows.iter().filter(|(kind, _)| *kind == "floor")
+                .map(|(_, numbers)| &numbers[..3]).collect::<Vec<_>>();
+            for (kind, numbers) in &rows {
+                prop_assert!((56..size.0 - 56).contains(&numbers[3]), "clipped {kind} at {numbers:?}");
+                prop_assert!((28..size.1 - 28).contains(&numbers[4]), "clipped {kind} at {numbers:?}");
+                if !matches!(*kind, "floor" | "blocked") {
+                    prop_assert!(floor.contains(&&numbers[..3]), "{kind} outside floor at {numbers:?}");
+                }
+            }
+            prop_assert_eq!(rows.iter().filter(|(kind, _)| *kind == "stairs").count(), 2);
+            prop_assert_eq!(rows.iter().filter(|(kind, _)| *kind == "ladder").count(), 2);
+        }
+    }
+}

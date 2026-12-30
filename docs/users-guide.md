@@ -625,3 +625,22 @@ independently to mute audio.
 Run `cargo run --locked --example tenement -- trace` for a privileged self-play
 log of No Hot Water, seed two. The last loader turn shows a remembered contact
 from round two.
+
+### Generate the operations atlas
+
+With the example prerequisites and uv installed, create a scratch task called
+`atlas` and run the following from the main checkout.
+
+```sh
+git scratch create active atlas --purpose "Inspect campaign maps"
+cargo build --locked --example tenement
+uv run --script tools/atlas.py ../ghostnyan.scratch/active/atlas --seed 0
+```
+
+Each of the 29 stages has a full isometric WebP image and a PNG plan showing
+the street and gallery separately. Hatched cells block movement. The two S
+symbols connect the stairs and the two L symbols connect the ladder. The plus
+signs mark squad deployment. Exclamation marks reveal defenders, including
+hidden ones. Use a separate output folder for another seed to preserve earlier
+images. The index in `stages.json` includes objectives, counts and marker
+positions in isometric image pixels.

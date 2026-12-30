@@ -15,7 +15,7 @@ game rules, balance, licensed dependencies or the base PRs are planned.
    option. Preserve 80 ms game ticks and travel duration. Exercise the real
    commands in the stage one film and show policy decisions and verified
    self-play in a separate film. Regenerate the six-location trailer.
-2. [ ] Stack a map workflow PR. Render full overhead and isometric maps for
+2. [x] Stack a map workflow PR. Render full overhead and isometric maps for
    the 29 playable missions from the same seeded geometry. Check every pair,
    both elevations, links and objectives. Use the output in a private Sites
    atlas with stage selection, projection switching and full-size inspection.
@@ -44,3 +44,10 @@ Inspection caught a last-contact label over the ladder and a loader hidden from
 the player. The explanatory film uses a separate, labelled observer view and
 reconstructs that step from the trace. Gameplay keeps its ordinary visibility
 mask.
+
+The atlas uses a larger render target and a whole-tile translation that
+preserves the four-cell material pattern. The overhead view separates the
+gallery so its supports cannot hide the lower approaches. The seed-zero export
+produced 29 pairs. Each map was decoded in a browser. The first mobile check
+showed overlapping pins at fit scale. Use smaller markers there and restore the
+larger labels on zoom.

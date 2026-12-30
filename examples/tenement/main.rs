@@ -285,6 +285,11 @@ fn main() -> Result<()> {
 fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Write) -> Result<()> {
     let mode = args.next();
     match mode.as_deref() {
+        Some("atlas") => play::atlas::write(
+            args.next().ok_or("missing mission")?.parse()?,
+            args.next().map_or(Ok(0), |s| s.parse())?,
+            out,
+        ),
         Some("stage-film") => play::capture::stage(out, &mut std::io::stderr().lock()),
         Some(name @ ("inference-film" | "trace")) => {
             play::capture::inference(out, &mut std::io::stderr().lock(), name == "inference-film")
