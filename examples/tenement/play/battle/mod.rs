@@ -1,5 +1,6 @@
 //! Validated orders and phase resolution over Bevy components.
 
+mod access;
 mod attack;
 #[cfg(test)]
 mod cursor;
@@ -275,22 +276,6 @@ impl Battle {
         Ok(None)
     }
 
-    /// Advance a validated route while retaining observations only for watchers.
-    fn cross_route(&mut self, slot: usize, path: &[Pos]) -> Result<Option<Vec<Sight>>> {
-        let mut sights = self.observing().map(|sight| vec![sight]);
-        self.observe();
-        self.remember();
-        for &step in path.iter().skip(1) {
-            self.edit(slot, |unit| unit.pos = step);
-            self.remember();
-            self.observe();
-            self.refresh_candidates()?;
-            if let Some(history) = &mut sights {
-                history.push(self.sight());
-            }
-        }
-        Ok(sights)
-    }
     /// Selection never spends AP or advances the random stream.
     pub fn select(&mut self, i: usize) {
         if i < 4 && self.unit(i).is_some_and(|u| u.hp > 0) {
