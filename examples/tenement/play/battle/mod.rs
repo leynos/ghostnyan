@@ -14,6 +14,7 @@ use crate::Result;
 
 mod model;
 mod record;
+mod tactics;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility};
 use record::{Command, Tape};
 
@@ -29,6 +30,7 @@ pub(super) struct Battle {
     world: World,
     ids: Vec<Entity>,
     circuit: Ballistics,
+    tactics: tactics::Tactics,
     pub turn: i32,
     pub selected: usize,
     pub aim: Aim,
@@ -85,6 +87,7 @@ impl Battle {
             world,
             ids,
             circuit: Ballistics::new()?,
+            tactics: tactics::Tactics::new()?,
             map,
             turn: 1,
             selected: 0,
