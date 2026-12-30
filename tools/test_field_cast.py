@@ -149,6 +149,30 @@ class Register(unittest.TestCase):
                         f"figure {index + 1} must retain its own colour",
                     )
 
+    def test_pack_rewrites_rosette_labels_in_new_guide(self):
+        people = [
+            {
+                "i": index,
+                "name": f"actor {index}",
+                "side": "resident",
+                "meta": "pink rosette" if 51 <= index <= 53 else "no marker",
+                "look": "coat",
+                "line": "ready",
+            }
+            for index in range(1, 61)
+        ]
+        figure = Image.new("RGBA", (1, 20), (220, 34, 120, 255))
+        plates = [[figure] * 10 for _ in range(6)]
+        with tempfile.TemporaryDirectory() as folder:
+            actors.pack(people, [], plates, Path(folder))
+            guide = json.loads((Path(folder) / "guide.json").read_text())
+        for index in (51, 52, 53):
+            self.assertEqual(
+                guide["people"][index - 1]["meta"],
+                "magenta rosette",
+                "packed guide uses the corrected role label",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

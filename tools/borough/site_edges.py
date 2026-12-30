@@ -29,15 +29,16 @@ def _finish_ground_edge(site, cell, neighbour, sign):
 
 def _finish_upper_edge(site, cell, neighbour, sign):
     """Close a gallery face only when its support is visible."""
-    x, y, z = cell
+    _, _, z = cell
     u, v, _ = neighbour
     prefix = "+" if cell in site.ledges else ""
     if site.block(*neighbour):
         if prefix and neighbour not in site.ledges:
             site.mark(":" + sign + "e." + site.lip, (u, v, z))
         return
-    if cell in site.exits:
+    # Flights run along y. Only that edge admits the climber.
+    if cell in site.exits and cell[0] == u:
         return
     site.mark(prefix + sign + "e." + site.lip, (u, v, z))
-    if cell not in site.openings and not site.block(x, y, z, 1):
+    if cell not in site.openings:
         site.mark(prefix + sign + "r." + site.rail, (u, v, z))

@@ -5,7 +5,9 @@
 # ///
 """Qualify contacts, overlaps and timing on field motion without any network requests."""
 
+import argparse
 import json
+import sys
 import tempfile
 import unittest
 from itertools import product
@@ -22,12 +24,12 @@ from cast_motion.slings import attach
 from cast_motion.stride import THIGH, TRACKS, Camera, legs, step
 from cast_motion.supports import BASES, floor_contact
 from cast_motion.wardrobe import SUITS, source
-from cast_motion.workshop import BOOKS, STEPS, local, performance, routines, stock
+from cast_motion.workshop import BOOKS, STEPS, local, performance, routines, stationary, stock
 from field_cast import ART, field_page
 from field_motion import build, station_grid
 from field_turns import STANCES
 from PIL import Image
-from scipy.ndimage import label
+from motion_checks import assert_role_markers, connected
 
 PAGES = ART / "motion"
 
@@ -61,6 +63,15 @@ class Contacts(unittest.TestCase):
             stride = TRACKS["pace"].run / 2 if bearing % 2 else 112
             projected = Camera(bearing).project([stride, 0, 0])
             np.testing.assert_allclose(projected[:2], expected, atol=1e-6)
+
+    def test_role_markers_keep_their_painted_colours_during_motion(self):
+        assert_role_markers(self, PAGES, ART)
+
+    def test_stationary_generator_keeps_tenant_marker_colours(self):
+        with tempfile.TemporaryDirectory() as folder:
+            candidate = Path(folder)
+            stationary("tenants", candidate)
+            assert_role_markers(self, candidate, ART)
 
     def test_support_foot_is_fixed_in_world(self):
         for name, suit in SUITS.items():
@@ -166,17 +177,6 @@ class Contacts(unittest.TestCase):
                 self.assertTrue(
                     all(pose.getbbox() for pose in poses), "body must remain visible"
                 )
-
-
-def connected(image, rect):
-    """Ignore isolated flecks, but fail a loose belt, boot or visible accessory."""
-    x, y, w, h, _, _ = rect
-    opaque = image[y : y + h, x : x + w] > 76
-    components, count = label(opaque, np.ones((3, 3)))
-    if count == 0:
-        return False
-    sizes = np.bincount(components.ravel())[1:]
-    return sizes.sum() - sizes.max() < 16
 
 
 class PackedArt(unittest.TestCase):
@@ -414,4 +414,8 @@ def lengths(page):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--pages", type=Path, default=PAGES)
+    options, remaining = parser.parse_known_args()
+    PAGES = options.pages
+    unittest.main(argv=[sys.argv[0], *remaining])

@@ -618,6 +618,32 @@ top of the wall below. Wall panels and railings vary by column. A mirrored face
 reverses that column. A four-cell flight rises one storey, so the tread, near
 handrail and rider recede by 168 units over the same 224-pixel run.
 
+For Anchor Tenant, `borough.risers.build` delegates the glazed flight to
+`borough.escalator.export`. Keep the treads and rear rail in `a.glass`. Only
+the front casing, grip and pane belong in `n.glass`. Register its translucent
+pixels for actor tinting so a boot behind the glass stays visible. Check both
+directions on the actual flight after changing its width or the upper balcony.
+
+The borough builder places exposed rail panels from deck-edge geometry. Props
+occupy floor cells, so they do not suppress an adjacent panel. Only the
+approach side of a climb or an authored opening removes one. At Deep End the
+starting blocks and pool ladders each require an opening. The stands run along
+the pool on 2 × 4 plinths, with the front seats facing the lanes. A 2 × 3
+plinth supports the tower on the second floor with the boards over open water.
+The shared alabaster support uses stepped isometric courses. Each panel carries
+its first upright; the builder derives an end-post stamp at an unsupported
+vertex on the same storey. It leaves stair and ladder arrivals clear of
+foreground uprights. Connected panels and turns share their upright. If the
+next panel disappears in cutaway, a temporary colon-prefixed post replaces its
+upright only when viewing from below. `borough.rail_caps` owns this internal
+post pass; only `Site.finish` calls it, after all panels have been placed.
+Recipes should author openings and landings through `Site`. Rebuild the scene
+art with `uv run --script tools/paint.py` and the sections with
+`tools/sculpt.py` after changing the rail rule. The matching `r.*-post` image
+is extracted from its panel, preserving the thickness and lighting. Run
+`tools/test_rails.py` with Voxel Forge on `PYTHONPATH` for edge and climb
+regressions, then run `tools/test_sculpt.py` for all 29 embedded sections.
+
 The static bake groups pieces by storey and surface, then by depth. A pixel
 with alpha of at least 128 writes depth unless it is a decal or glow. This
 approximates the coverage of translucent edges. A prop uses a single foot
@@ -1042,7 +1068,10 @@ explains the bounds. The following boundaries apply to the playable example.
   The film may show privileged explanation in separate graphics. Its
   `trial-contact` images use only the game camera. `night/edit.py` shares the
   source clock across both field films. `night/evidence.py` requires the named
-  tests to pass before encoding the explainer.
+  tests to pass before encoding the explainer. Only the historical film reader
+  accepts the pinned 28 December holdout. It verifies the full archive digest
+  and reuses the scorebook grouping and summaries. Keep fresh trial data on the
+  strict current schema.
 
 Build the release example once using the repository toolchain. Use the usual
 development flags for the five Cargo tests run by the editor. Render directly

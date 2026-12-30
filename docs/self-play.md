@@ -227,7 +227,13 @@ problem with the patrol. These small groups suggest places to play by hand.
 With the release game built as above, install the test dependencies with
 `cargo fetch --locked` or use an existing local cache. Run the following
 commands from the same checkout. The renderer runs the Rust checks offline and
-replays the original held-out matrix. Use the new opening results separately.
+records a fresh holdout in `holdout.json` and `summary.csv`. The spoken
+comparison uses `film-holdout.json`, the original 28 December series from
+executable SHA-256
+`f7d7a5f5244a07836dc4c954b4cafdd953f53ea6c48bdb8fd90c6771bfec1e79`. The reader
+verifies that archive before counting its 2,088 outcomes. Use the fresh results
+for balance decisions. The historical Rush result of 133 intact squads predates
+the change to mid-move contact memory.
 
 ```sh
 uv run tools/preview/test_logic.py

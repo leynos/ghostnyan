@@ -203,7 +203,7 @@ def _mall_part1(s: Site) -> None:
     s.deck(2, "granite", (-14, -10, 14, -7), (-14, -6, -9, 8), (10, -6, 14, 6))
     s.deck(2, "veined", (-10, -9, 10, -7), (-10, -6, -9, 7))
     s.deck(1, "veined", (-5, -5, -3, -4))
-    s.cut(1, (-5, -3, -3, 1))
+    s.cut(1, (-6, -3, -3, 1))
     s.flights(((-4, 1), (11, 6)), ((11, -2), (-12, -6)))
     for z in range(3):
         s.wall("boutique", (-14, -10, z), WallRun(count=9))

@@ -8,12 +8,26 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from borough import risers
+from borough import escalator, risers
 from PIL import Image, ImageDraw
 
 
 class RiserArt(unittest.TestCase):
     """Guard image registration, separate rail layers and material variants."""
+
+    def test_escalator_keeps_treads_behind_the_rider(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            escalator.export(root)
+            with Image.open(root / "a.glass.png") as rear, Image.open(
+                root / "n.glass.png"
+            ) as front:
+                for step in range(16):
+                    x, y = 128 + 14 * step, 446 - 19 * step
+                    with self.subTest(step=step):
+                        self.assertEqual(rear.getpixel((x, y - 6))[3], 255)
+                        self.assertEqual(front.getpixel((x, y - 56))[3], 0)
+                        self.assertIn(front.getpixel((x + 36, y - 22))[3], range(1, 128))
 
     def test_registered_landings_keep_both_mask_layers(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -47,8 +61,7 @@ class RiserArt(unittest.TestCase):
             output = root / "output"
             source.mkdir()
             output.mkdir()
-            for name in ("baluster", "escalator"):
-                Image.new("RGBA", (320, 400), "#c08e66").save(source / f"{name}.png")
+            Image.new("RGBA", (320, 400), "#c08e66").save(source / "baluster.png")
             risers.build(source, output)
             images = {}
             for path in output.glob("*.png"):
