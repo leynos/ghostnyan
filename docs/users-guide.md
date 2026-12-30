@@ -1,5 +1,8 @@
 # User Guide
 
+Upgrading from the prototype? Read the
+[migration guide](v0-2-0-migration-guide.md) for save paths and control changes.
+
 ## Play the campaign
 
 Open a graphical desktop and run the following command from the checkout with
@@ -27,25 +30,61 @@ Water*. Read the briefing, check **Controls** if needed and choose **Deploy**.
 1. Press **1** to select Onyx. Click the centre of a **SAVE** diamond on
    floor 1. Check the route and action point (AP) cost. Click again or press
    **Enter** to move. Finish a move on each of the two **SAVE** diamonds with
-   any operative. Two operatives can split the work.
+   any operative. Two operatives can split the work. The resident carries rent
+   slips. Helios has the registry that proves who lives here.
 2. Select a courier with **1–4**. Press **Page Up** twice to inspect floor 3.
    Click a destination on that floor. The route includes the stairs or ladder.
    If the whole route costs too much, choose a nearer tile. Press **Space** to
    end the squad's turn and let the patrol respond.
-3. Finish a move on **TAKE** to collect the registry. Return the carrier to
-   **EXIT** on floor 1 by the end of round ten. A fallen carrier drops the
-   package. The optional **POWER** tile shuts down the loader for an extra 40
-   AP.
+3. Finish a move on **TAKE** to collect the registry. Return the named carrier
+   to **EXIT** on floor 1 by the end of round ten. Clear the square first if
+   another operative is there. Both residents need to be safe. Only the carrier
+   needs to be on **EXIT**. A fallen carrier drops the package. Hover over
+   **EXIT** to see who needs to move and what is left to do.
 
-**Home** centres the selected operative. Use **Q** and **E** to pan left and
-right, **W** and **D** to pan up and down, and **Z** to change zoom. **Page
-Up** and **Page Down** change the active floor. A dim lower floor is visible
-for context. Only the active floor accepts orders. **Enter** skips playback of
-a committed order. Further orders are ignored until playback ends.
+To take a flight one floor at a time, click **STAIR F2** or **LADDER F2** and
+confirm the walk to the sign. Its arrow and floor number show where the link
+goes. Once there, press **U** or click the sign again. Check the 20 AP
+crossing, then press **Enter**. Use the same steps to come back down. The
+**POWER** square shuts down the loader for an extra 40 AP.
+
+Walk to a square beyond a door to open it. A straight step through costs 8 AP
+including the 4 AP opening charge. Check the **INCL DOOR** amount before
+confirming. The door shuts behind you. A closed door blocks a shot, even when
+another operative sees the target. You can stand right against a wall.
+
+**Hold the middle mouse button and drag** to move the map. **Home** centres the
+selected operative. Use **Q** and **E** to pan left and right, **W** and **D**
+to pan up and down, and **Z** to change zoom. **Page Up** and **Page Down**
+change the active floor. A dim lower floor is visible for context. Only the
+active floor accepts orders. **Enter** skips playback of a committed order.
+Further orders are ignored until playback ends.
 
 Press **Escape** to pause. Choose **Resume**, **Controls** or **Options**
 without spending AP. **Restart Mission** (also **R** in battle) and **Return to
 Title** ask for confirmation. Cancelling keeps the current battle.
+
+### Turn and aim
+
+Click the selected operative's body or press **T**. Choose **Left** to turn
+**anticlockwise** or **Right** to turn **clockwise**. The dial and the arrow at
+your feet show the proposed facing. Each 45° step costs 1 AP. The price follows
+the shortest arc, up to 4 AP. At 180° either direction works. **Enter**
+confirms once. **Escape** cancels for free. Walking and firing also update
+facing. Facing has no separate armour or sight modifier in this build.
+
+Click a visible guard once. **Right-click** in the map to switch between a
+snapshot and an aimed shot. Compare the price, hit chance and damage before
+confirming. **A** cycles through aim and equipment targets. **P** changes
+output. Neither key fires the weapon.
+
+Try Indigo against the shield guard at the tenement. A standard body hit deals
+18 damage through 18 armour. Aiming improves the chance to hit from 70% to 85%
+with a cool rig. The damage stays the same. Cycle to **WEAPON** for a 40 AP
+shot against 6 armour. A 30 damage hit disables the fresh 24-point gun and
+leaves the guard's health untouched.
+
+![Turn, rescue and compare shots against a shield](production/fieldwork.jpg)
 
 ### Change options
 
@@ -53,16 +92,18 @@ Choose **Options** at the title or while paused. **Enter** or a click toggles a
 setting. **Left** sets it off and **Right** sets it on. Changes take effect
 immediately and are saved for the next launch.
 
-| Option         | Default | Effect                                                                                         |
-| -------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| Voice          | On      | Play squad radio lines. Footsteps and other effects have their own channel.                    |
-| Subtitles      | On      | Print each radio line even with voice off or no audio device.                                  |
-| Reduced motion | Off     | Skip route playback and camera travel. Hold rain, operative poses and moving highlights still. |
-| Strobe effects | On      | Show weapon flashes, bright impacts and scenery sparks.                                        |
+| Option         | Default | Effect                                                                        |
+| -------------- | ------- | ----------------------------------------------------------------------------- |
+| Voice          | On      | Play squad radio lines. Footsteps and other effects have their own channel.   |
+| Subtitles      | On      | Print each radio line even with voice off or no audio device.                 |
+| Reduced motion | Off     | Skip route playback and camera travel. Hold rain and moving highlights still. |
+| Strobe effects | On      | Show weapon flashes, bright impacts and scenery sparks.                       |
+| Music          | On      | Loop the instrumental score during a mission. Pausing also pauses the music.  |
 
 **F** changes the saved reduced motion setting during a mission. **M** mutes or
 restores all sound for this battle only. Turning off strobe effects keeps
-movement animations available.
+movement animations available. Older settings files keep all four previous
+choices and begin with music enabled.
 
 ### Continue and replay
 
@@ -126,6 +167,9 @@ campaign. Only the example allows free movement between stages and seeds.
 | --------------------------------------- | ----------------------------------------------------------------- |
 | 1–4 or click ally                       | Select an operative.                                              |
 | Hover, click, then Enter or click again | Preview, pin and commit a move or attack. Aim at the tile centre. |
+| Right-click                             | Toggle snapshot and aimed shot on the map.                        |
+| T or click selected operative           | Preview a turn with Left or Right. Enter commits, Escape cancels. |
+| U at a landing                          | Preview the crossing. Enter confirms.                             |
 | A                                       | Cycle snapshot, aimed shot, weapon, drive and sensor.             |
 | P                                       | Cycle standard, surge, pistol, baton and quiet.                   |
 | G                                       | Toggle a 20 action point (AP) reserve for one reaction shot.      |
@@ -817,10 +861,11 @@ Existing launch commands require no migration. Select `city` when you want the
 larger three-storey maps; keep `play` for compact encounters and the earlier
 film fixtures.
 
-Use Q and E to pan left and right, W and D to pan up and down. Page Up and Page
-Down expose the next storey or cut away the one above. Home centres the
-selected operative. Press Z to move between the wide opening view and a close
-view at native resolution. Neither changes the cost of an order.
+Drag with the middle button, or use Q and E to pan left and right and W and D
+to pan up and down. Page Up and Page Down expose the next storey or cut away
+the one above. Home centres the selected operative. Press Z to move between the
+wide opening view and a close view at native resolution. Neither changes the
+cost of an order.
 
 Lower floors stay visible in dim light. A strip of the floor above a stair or
 ladder shows where it leads. The Korean bell pavilion, the courtroom and the
@@ -829,8 +874,8 @@ away a gallery reveals the route underneath. Only the current floor accepts
 clicks. Switch floors and click a destination twice to confirm a route through
 a stair or ladder. The route price includes each ascent or descent. Only the
 current floor's route segment is highlighted. The camera follows the climb and
-changes the cutaway partway up the flight. Retrieve the objective on the roof,
-then return to the ground exit. Left and right arrows change venues.
+changes the cutaway near the top step. Retrieve the objective on the roof, then
+return to the ground exit. Left and right arrows change venues.
 
 Try operation 5 for the parcel conveyors, 9 for the bell pavilion and 24 for
 the sidings and substation. The [location guide](location-guide.md) lists all

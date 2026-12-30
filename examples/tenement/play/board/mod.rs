@@ -1,10 +1,13 @@
 //! Traversable cells and the common movement graph for orders and previews.
 
+mod partitions;
 use std::{
     cmp::Reverse,
     collections::{BTreeMap, BTreeSet, BinaryHeap},
     sync::atomic::{AtomicUsize, Ordering},
 };
+
+pub(super) use partitions::{Partition, Partitions, Side};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, serde::Serialize)]
 pub(super) struct Pos(pub i32, pub i32, pub i32);
@@ -41,6 +44,7 @@ impl Pos {
 #[derive(Debug, Default)]
 pub(super) struct Board {
     searches: Option<AtomicUsize>,
+    pub partitions: Partitions,
     pub floor: Cells,
     pub cover: Cells,
     pub links: BTreeMap<Pos, Link>,
@@ -105,9 +109,12 @@ impl Board {
                     return None;
                 }
                 if dx * dy == 0 {
-                    return Some((next, 4));
+                    return self.straight(p, next).map(|price| (next, price));
                 }
-                (clear(&Pos(x + dx, y, z)) && clear(&Pos(x, y + dy, z))).then_some((next, 6))
+                (clear(&Pos(x + dx, y, z))
+                    && clear(&Pos(x, y + dy, z))
+                    && self.partitions.corner(p, next))
+                .then_some((next, 6))
             })
             .chain(
                 self.links
@@ -172,6 +179,9 @@ impl Board {
         if a.2 != b.2 {
             return self.links.get(&a).is_some_and(|link| link.destination == b);
         }
+        if !self.partitions.sight(a, b) {
+            return false;
+        }
         let offset = |delta: i32, i: i32| (delta * i + n.div_euclid(2)).div_euclid(n);
         (1..n).all(|i| {
             !self
@@ -192,3 +202,6 @@ fn trace(previous: &BTreeMap<Pos, Pos>, start: Pos, end: Pos, ap: i32) -> Option
     steps.reverse();
     Some(Route { steps, ap })
 }
+
+#[cfg(test)]
+mod tests;

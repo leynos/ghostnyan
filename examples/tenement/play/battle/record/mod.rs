@@ -20,6 +20,7 @@ use super::{
 pub(in crate::play) enum Command {
     Target(usize, Pos, Aim, Weapon),
     Use(usize, Utility),
+    Turn(usize, super::Turn),
     End(usize),
     Defender(usize, Intent),
 }
@@ -181,6 +182,10 @@ impl Battle {
             Command::Use(i, key) => {
                 self.select(i);
                 self.utility(key)?;
+            }
+            Command::Turn(i, turn) => {
+                self.select(i);
+                self.turn_in_place(turn);
             }
             Command::End(actor) => {
                 self.select(actor);

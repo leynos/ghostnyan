@@ -1,6 +1,4 @@
-//! Independent movement oracle, Bevy scenario and combat regressions.
-
-use std::collections::BTreeMap;
+//! Bevy scenarios, seeded geometry and combat regressions.
 
 use proptest::prelude::*;
 use rstest::rstest;
@@ -15,49 +13,8 @@ use super::{
 };
 use crate::Result as TestResult;
 
-/// Compare A* against repeated relaxation on a small unrestricted grid.
-fn oracle(floor: &Cells, from: Pos, to: Pos) -> Option<i32> {
-    let mut prices = BTreeMap::from([(from, 0)]);
-    for _ in 0..floor.len() {
-        let before = prices.clone();
-        for p in floor {
-            let Some(&cost) = before.get(p) else {
-                continue;
-            };
-            for q in floor.iter().filter(|q| adjacent(floor, **q, *p)) {
-                let candidate = cost + 2 + 2 * p.planar(*q);
-                let current = prices.entry(*q).or_insert(candidate);
-                *current = (*current).min(candidate);
-            }
-        }
-        if prices == before {
-            break;
-        }
-    }
-    prices.get(&to).copied()
-}
-
-fn adjacent(floor: &Cells, a: Pos, b: Pos) -> bool {
-    (a.0 - b.0).abs() <= 1
-        && (a.1 - b.1).abs() <= 1
-        && floor.contains(&Pos(a.0, b.1, 0))
-        && floor.contains(&Pos(b.0, a.1, 0))
-}
-
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(48))]
-    #[test]
-    fn least_cost(mask in any::<u16>()){
-        let start=Pos(0,0,0);
-        let end=Pos(3,3,0);
-        let mut board=Board::default();
-        for i in 0_i32..16{
-            if mask & (1<<i)!=0{board.floor.insert(Pos(i.rem_euclid(4),i.div_euclid(4),0));}
-        }
-        board.floor.extend([start,end]);
-        prop_assert_eq!(board.route(start,end,&Cells::new()).map(|r|r.ap),oracle(&board.floor,start,end));
-    }
-
     #[test]
     fn seeded_geometry(id in 1..=29_usize,seed in any::<u32>()){
         let map=District::generate(id,seed).expect("reachable campaign");

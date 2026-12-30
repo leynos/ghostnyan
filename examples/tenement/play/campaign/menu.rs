@@ -15,6 +15,7 @@ pub(super) enum Action {
     Subtitles,
     Reduced,
     Flashes,
+    Music,
     Back,
     Deploy,
     Resume,
@@ -35,6 +36,7 @@ impl Action {
             Self::Subtitles => Some(options.dialogue.subtitles),
             Self::Reduced => Some(options.reduced),
             Self::Flashes => Some(options.flashes),
+            Self::Music => Some(options.music),
             _ => None,
         }
     }
@@ -46,6 +48,7 @@ impl Action {
             Self::Subtitles => &mut options.dialogue.subtitles,
             Self::Reduced => &mut options.reduced,
             Self::Flashes => &mut options.flashes,
+            Self::Music => &mut options.music,
             _ => return options,
         };
         *target = desired.unwrap_or(!*target);
@@ -67,6 +70,7 @@ impl Action {
             Self::Subtitles => "SUBTITLES",
             Self::Reduced => "REDUCED MOTION",
             Self::Flashes => "STROBE EFFECTS",
+            Self::Music => "MUSIC",
             Self::Back => "BACK",
             Self::Deploy => "DEPLOY",
             Self::Resume => "RESUME",
@@ -81,16 +85,7 @@ impl Action {
     }
 }
 
-#[derive(Clone, Copy)]
-pub(super) struct Bounds(pub i32, pub i32, pub i32, pub i32);
-
-impl Bounds {
-    /// Test a native canvas point against a menu strip, excluding the far edges.
-    pub(super) fn contains(self, (x, y): (i32, i32)) -> bool {
-        let Self(left, top, width, height) = self;
-        (left..left + width).contains(&x) && (top..top + height).contains(&y)
-    }
-}
+pub(super) use super::super::controls::Bounds;
 
 pub(super) const BACK: Bounds = Bounds(44, 905, 215, 63);
 pub(super) const PREV: Bounds = Bounds(538, 823, 93, 61);
@@ -124,9 +119,14 @@ impl Screen {
         match self {
             Self::Warning => &[A::Continue, A::Disable],
             Self::Title => &[A::Start, A::Archive, A::Options, A::Quit],
-            Self::Options | Self::Sortie(_, Field::Options) => {
-                &[A::Voice, A::Subtitles, A::Reduced, A::Flashes, A::Back]
-            }
+            Self::Options | Self::Sortie(_, Field::Options) => &[
+                A::Voice,
+                A::Subtitles,
+                A::Reduced,
+                A::Flashes,
+                A::Music,
+                A::Back,
+            ],
             Self::Archive | Self::Sortie(_, Field::Live | Field::Finishing) => &[],
             Self::Sortie(_, Field::Briefing(_)) => &[A::Deploy, A::Controls, A::Back],
             Self::Sortie(_, Field::Paused) => {
@@ -151,7 +151,7 @@ impl Screen {
             Self::Warning => Bounds(105, 635 + i * 91, 617, 78),
             Self::Title => Bounds(77, 536 + i * 86, 541, 73),
             Self::Archive => Bounds(63, 219 + 98 * i, 669, 86),
-            Self::Options | Self::Sortie(_, Field::Options) => Bounds(87, 270 + 101 * i, 680, 85),
+            Self::Options | Self::Sortie(_, Field::Options) => Bounds(87, 263 + 86 * i, 680, 74),
             Self::Sortie(_, Field::Briefing(_)) => Bounds(72, 658 + 77 * i, 457, 66),
             Self::Sortie(_, Field::Paused) => Bounds(86, 378 + 91 * i, 595, 77),
             Self::Sortie(_, Field::Controls(_)) => Bounds(67, 812, 320, 68),

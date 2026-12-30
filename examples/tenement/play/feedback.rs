@@ -7,6 +7,7 @@ impl Rejection {
             Self::Ended => "R to replay",
             Self::Actor => "Choose operative",
             Self::Blocked => "Blocked",
+            Self::Landing => "Stop on a STAIR or LADDER square first.",
             Self::Ap => "Insufficient AP",
             Self::Hot => "Thermal limit / P for pistol",
             Self::Empty => "Reload first",
@@ -34,7 +35,7 @@ impl Notice {
 
     pub fn text(self) -> String {
         match self {
-            Self::Ready => "Secure the gold targets. Bring the package to EXIT.",
+            Self::Ready => "Click a gold sign to preview a route.",
             Self::Win => "Extraction complete",
             Self::Loss => "Extraction failed",
             Self::Pickup => "Package secure  /  Return to EXIT",
@@ -49,6 +50,7 @@ impl Notice {
                 Utility::Smoke => "Smoke deployed",
             },
             Self::Denied(reason) => reason.text(),
+            Self::Turned(turn) => return format!("Turned  /  -{} AP", turn.cost()),
             Self::Moved(ap) => return format!("Moved  /  -{ap} AP"),
             Self::Fire {
                 target,

@@ -16,6 +16,7 @@ pub(crate) struct Options {
     pub dialogue: Dialogue,
     pub reduced: bool,
     pub flashes: bool,
+    pub music: bool,
 }
 
 impl Default for Options {
@@ -27,6 +28,7 @@ impl Default for Options {
             },
             reduced: false,
             flashes: true,
+            music: true,
         }
     }
 }

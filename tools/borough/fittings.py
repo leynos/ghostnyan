@@ -110,31 +110,35 @@ def span(text):
     return a, b
 
 
+def _missing_module(name, names):
+    """Only named modules in a supplied asset registry may be reserved."""
+    return names is not None and "." in name and name not in names
+
+
+def _reservation(line, stage, names):
+    """Read one stamped fitting and reject unknown named modules."""
+    key, _, size = line.split()[0].lstrip("+:").partition("@")
+    name = key.lstrip("-")
+    kind, _, panel = name.partition(".")
+    if kind in {"door", "cut", "breach"}:
+        name = "w." + panel
+    if _missing_module(name, names):
+        raise ValueError(f"stage {stage}: missing module {name}")
+    if not name.startswith("p."):
+        return None
+    return name[2:], (span(size or "1x1"), key.startswith("-"))
+
+
 def reservations(source=SCENERY.parents[1] / "play/sections", names=None):
     """Sample every distinct orientation and footprint, including mirrored props."""
     sites = defaultdict(dict)
     for stage, section in enumerate(source.read_text().split("\n\n"), 1):
         for line in section.splitlines()[63:]:
-            if reservation := _reservation(line, names, stage):
-                name, shape = reservation
-                sites[name[2:]].setdefault(shape, stage)
+            found = _reservation(line, stage, names)
+            if found is not None:
+                name, shape = found
+                sites[name].setdefault(shape, stage)
     return sites
-
-
-def _reservation(line, names, stage):
-    """Validate one section entry and decode a furniture reservation."""
-    key, _, size = line.split()[0].lstrip("+:").partition("@")
-    name = key.lstrip("-")
-    if _missing_module(name, names):
-        raise ValueError(f"stage {stage}: missing module {name}")
-    if name.startswith("p."):
-        return name, (span(size or "1x1"), key.startswith("-"))
-    return None
-
-
-def _missing_module(name, names):
-    """Validate every named module, including non-furniture scenery."""
-    return names is not None and "." in name and name not in names
 
 
 def certificates(stock, sites):

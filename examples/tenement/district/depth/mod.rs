@@ -42,19 +42,44 @@ pub(super) enum Surface {
 impl Surface {
     /// Choose the geometry of the visible face before mirroring it.
     fn of(name: &str) -> Self {
-        match name.trim_start_matches('-') {
+        let visible_name = name.trim_start_matches('-');
+        Self::module(visible_name).unwrap_or_else(|| Self::legacy(visible_name))
+    }
+
+    /// Classify the authored module names from the sculpted district kit.
+    fn module(name: &str) -> Option<Self> {
+        Self::direct_module(name).or_else(|| Self::prefixed_module(name))
+    }
+
+    /// Classify modules whose complete name determines their face.
+    fn direct_module(name: &str) -> Option<Self> {
+        Some(match name {
             "p.pagodaroof" | "p.pergola" => Self::Canopy,
             "p.loom" | "p.hook" | "p.suspension" | "p.skeleton" | "p.railmast" | "p.crossbeam" => {
                 Self::Hanging
             }
-            key if key.starts_with("a.") => Self::Flight,
-            key if key.starts_with("n.") => Self::Stringer,
             "t.cap" => Self::Trim,
-            key if key.starts_with("g.") => Self::Floor,
-            key if key.starts_with("w.") => Self::Wall,
             "i.helix" => Self::Decal,
-            key if key.starts_with("d.") => Self::Decal,
-            key if matches!(key.split_once('.'), Some(("r" | "e", _))) => Self::Railing,
+            _ => return None,
+        })
+    }
+
+    /// Classify families whose prefix determines their face.
+    fn prefixed_module(name: &str) -> Option<Self> {
+        Some(match name.split_once('.')?.0 {
+            "a" => Self::Flight,
+            "n" => Self::Stringer,
+            "g" => Self::Floor,
+            "w" | "door" | "cut" | "breach" => Self::Wall,
+            "d" => Self::Decal,
+            "r" | "e" => Self::Railing,
+            _ => return None,
+        })
+    }
+
+    /// Preserve depth assignment for the original free-standing scenery names.
+    fn legacy(name: &str) -> Self {
+        match name {
             "asphalt" => Self::Street,
             "deck" | "tiles" | "basin" | "iron" | "plank" => Self::Floor,
             "litter" | "helipad" | "ripples" | "slick" | "shine" | "pool" | "shade" => Self::Decal,
@@ -109,6 +134,9 @@ impl<'map> Piece<'map> {
             footprint,
         })
     }
+
+    /// Identify an active panel, e.g. the mirrored flat front on this storey.
+    pub(super) const fn location(self) -> (&'map str, Cell) { (self.name, self.cell) }
 
     /// All passes use this same origin for the shape and its shadow.
     fn centre(self) -> (i64, i64) { self.footprint.centre(self.cell.centre()) }

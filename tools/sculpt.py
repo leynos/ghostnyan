@@ -15,6 +15,7 @@ from borough import (
     quay,
     transit,
 )
+from borough.partitions import walls
 from borough.site import MISSION, RESERVED, encode
 from voxel_forge.vox_io import export_vox
 
@@ -55,7 +56,7 @@ def verify(section):
         raise ValueError("a district needs three complete 29 by 21 surfaces")
     grid = _read_board(rows)
     _validate_board(grid)
-    _check_reachability(grid)
+    _check_reachability(grid, walls(section.splitlines(), grid.floor, grid.links))
     return len(grid.floor)
 
 
@@ -147,7 +148,16 @@ def _validate_deployment(grid):
         raise ValueError("expected six unique ground posts")
 
 
-def _check_reachability(grid):
+def _open_neighbours(point, partitions):
+    """Return horizontal steps that do not cross a structural partition."""
+    x, y, z = point
+    adjacent = [(x + 1, y, z), (x - 1, y, z), (x, y - 1, z), (x, y + 1, z)]
+    return [
+        next_point for next_point in adjacent if (point, next_point) not in partitions
+    ]
+
+
+def _check_reachability(grid, partitions):
     """Flood through horizontal cells and the authored vertical links."""
     todo = [(-3, 5, 0)]
     unseen = grid.floor.copy()
@@ -156,8 +166,7 @@ def _check_reachability(grid):
         if p not in unseen:
             continue
         unseen.remove(p)
-        x, y, z = p
-        todo.extend([(x + 1, y, z), (x - 1, y, z), (x, y - 1, z), (x, y + 1, z)])
+        todo.extend(_open_neighbours(p, partitions))
         if p in grid.links:
             todo.append(grid.links[p])
     if unseen:

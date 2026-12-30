@@ -31,6 +31,7 @@ fn live_repaints_do_not_advance_poses_or_repeat_effects(home: TempDir) {
             sight,
             action: Action::Handle(0, Notice::Use(Utility::Heal)),
         }],
+        &game.battle.map.board.partitions,
         false,
     );
     let first_pose = game.playback.sample();

@@ -296,7 +296,8 @@ incremental compilation, linker and gate flags still apply.
 
 - `src/window.rs` owns the `winit` event loop and `pixels` surface. Translate
   window positions to canvas pixels here. Both callers pass the same point to
-  the tactical picker. Ignore clicks in the letterbox.
+  the tactical picker. Ignore clicks in the letterbox. Release a drag even if
+  the pointer leaves the map or the window loses focus.
 - `play/campaign` owns page transitions, input and menu layout. Use the same
   action and bounds for each printed row and its hit test. Keep one deployed
   `Game` through the pause menu. A briefing uses a still from that game's
@@ -305,6 +306,21 @@ incremental compilation, linker and gate flags still apply.
   window calls `Campaign::tick` on the 30 Hz clock; repaint requests only call
   `Campaign::draw`. A second redraw at the same tick cannot retire a radio
   caption, advance a move or switch the finishing panel to a report.
+- `play/controls.rs` owns the idle, compass and drag gestures. Share `Bounds`
+  between the artwork and the hit test. Pass `Grab` the original pointer and
+  camera so the drag cannot accumulate rounding errors. A landing sign previews
+  the connected square in the same way as **U**. Refuse a blocked link even
+  when the ordinary order at its destination would be a shot.
+- `play/battle/facing.rs` owns `Bearing` and the signed shortest `Turn`.
+  Positive steps are clockwise from screen east. Preserve the sign at four
+  steps. `turn_preview` checks the free AP above the reserve. The commit checks
+  again and records one command. Playback rotates through the signed arc and
+  reads the final orientation from the observation. The dial uses the same
+  direction as the floor arrow before vertical foreshortening.
+- `play/hud/guidance.rs` uses the current frame's `Sight` for residents, the
+  item and the carrier. Show target advice only for observed contacts and price
+  a hit with `Battle::forecast`. Do not read ahead into a queued animation. A
+  film and a live game must see the same hand-off.
 - `play/audio.rs` binds each spoken sample to its caption and reading time.
   `play/radio.rs` advances captions on game ticks, even on a machine without
   speakers. The campaign constructs an optional output and supplies it to
@@ -324,7 +340,10 @@ incremental compilation, linker and gate flags still apply.
   opened directories or their errors into `Profile::open`. The campaign printer
   maps `Profile::issues()` to player-facing save warnings; returning to the
   title retries pending writes. Test the adapter with private temporary
-  directories, leaving the process environment unchanged.
+  directories, leaving the process environment unchanged. Options stored before
+  music was added default to music on. Start the music sink paused on
+  deployment. Resume it with the game and preserve it when skipping movement.
+  The [audio workshop](production/motion.md#loop-the-score) covers the seam.
 
 Run `cargo test --locked --lib campaign` for menu input, player journeys,
 accessibility and persistence. The
@@ -376,14 +395,16 @@ such as Mesa Lavapipe. The two-minute window budget starts after the build. The
 driver isolates home, configuration, data and audio. It keeps logs and the two
 JSON records under a fresh `window.*` directory. This opt-in check needs no
 desktop session. The driver waits for gold ink on the warning, title,
-deployment button and tactical header. If those move, check the captured page
-before adjusting the probe. Ordinary Rust tests need none of the display tools.
+deployment button, tactical header and turn controls. If those move, check the
+captured page before adjusting the probe. Ordinary Rust tests need none of the
+display tools.
 
 The [window orders](../tests/campaign.orders) express two winning routes from
 the Rush policy as native 1440 × 980 clicks. The first run turns off flashes,
-enables reduced motion and clears *No Hot Water*. The second run assumes those
-choices persisted and uses **Continue** to clear *Wash Day*. Verify that
-progress reaches one and then two. To update a route after a board change, use
+enables reduced motion, opens and cancels a turn, switches aim twice, drags the
+map and clears *No Hot Water*. The second run assumes those choices persisted
+and uses **Continue** to clear *Wash Day*. Verify that progress reaches one and
+then two. To update a route after a board change, use
 `trial-log 1 0 live-v1 rush` or the equivalent for operation 2. Check the route
 against the [player controls](users-guide.md#play-the-campaign) before
 replacing the fixture. Never initialize the save to the desired result.
@@ -586,14 +607,16 @@ blockout. It cannot reconstruct the artwork or import sculpted changes.
 
 ### Check the simulation
 
-[Board](../examples/tenement/play/board.rs) forbids corner cutting. Each edge
-costs at least three times its planar Manhattan displacement and at least 20
-times its change in level. A climb spans at most five horizontal steps. Taking
-the larger bound preserves admissibility. Adding both would count a climb
-twice. Static checks ignore actors. Orders recheck with live occupants.
+[Board](../examples/tenement/play/board/mod.rs) forbids corner cutting. Each
+edge costs at least three times its planar Manhattan displacement and at least
+20 times its change in level. A climb spans at most five horizontal steps.
+Taking the larger bound preserves admissibility. Adding both would count a
+climb twice. Static checks ignore actors. Orders recheck with live occupants.
 
-The [property tests](../examples/tenement/play/tests.rs) compare small random
-boards with an independent relaxation algorithm and check seed replay,
+The [board properties](../examples/tenement/play/board/tests.rs) compare small
+random boards with an independent relaxation algorithm. They check ray
+crossings against line segments. The
+[operation tests](../examples/tenement/play/tests.rs) check seed replay,
 reciprocal links and clear endpoints. This samples inputs. A Verus proof via
 [rust-prover-tools](https://github.com/leynos/rust-prover-tools) would need a
 separate model relating the queue, neighbour function and costs. Revisit that
@@ -919,6 +942,23 @@ edits to a VOX file do not flow back into the recipes. Run
 material variants. It checks generated PNG dimensions, layer masks and landing
 alignment in temporary directories.
 
+Keep one blank line between operations. Use
+[`play::embedded::sections`](../examples/tenement/play/embedded.rs) in the
+district loader and any test that inspects generated maps. It borrows the
+checked-in text or converts Windows line endings once when first needed. The
+converted maps retain one stable string per operation, so grid offsets and
+borrowed stamp names remain valid across all missions. The loader test passes a
+CRLF-converted copy of all 29 sections through the real grid parser. The film
+recorder uses the same conversion on its reference inference trace. Only a
+carriage return followed by a line feed becomes a single line feed. Spaces,
+lone carriage returns and the final newline still affect the trace. Run
+`cargo test --locked --lib play::embedded` for the reader and property cases,
+then
+`cargo test --locked --lib crlf_checkout_uses_the_real_district_grid_loader`
+for the real map parser. Run
+`cargo run --locked --release --example tenement -- trace` to compare an actual
+battle with the recorded bytes.
+
 Each section has three groups of 21 rows and 29 columns followed by a list of
 stamps. Dashes mean void or water. Dots are floors. Capital S and H mark the
 lower stair and ladder ends. A caret reserves a stair shaft. A hash blocks
@@ -943,6 +983,42 @@ depth and contact shadow to the centre of the rectangle. An upper cutaway must
 keep the whole support when exposing a prop. Register high parts in
 `borough.headroom` so a gallery cannot pass through them. A conflict with a
 landing, objective or another solid rejects the build.
+
+In `play/board/partitions.rs`, `Side::between` gives both neighbours the same
+key. `Partitions::insert` registers a `Partition::Wall` or `Partition::Door`.
+Use `get` for a crossing, `iter` for drawing and `opening_cost` for a route.
+The board uses `straight`, `corner` and `sight` to distinguish walking from
+visibility. The HUD shares projected hit areas with input through
+`play/hud/markers.rs` for floor instructions and `play/hud/compass.rs` for turn
+previews and confirmation. Neither module commits an order.
+
+Use [shared sides](adrs/adr-0007-shared-sides.md) for thin partitions. For
+example, in the tenement recipe `s.room(0, (8, 1, 13, 9))` declares a six by
+nine room, including its occupied interior squares. Each of its four sides must
+be complete. Place `s.mark("-door.flat1", 8, 4, 0)` between two ordinary
+panels. The middle of the bay connects (7, 5) to (8, 5). The other two sides
+stay solid. An unmirrored bay runs along X, separating the named row from the
+one immediately above. The pool faces `w.bath` and `w.turn` span a single side
+each.
+
+The `door.` prefix selects a working leaf. The painter has hinge cuts for
+`flat1`, `ward3` and `cells1`. Use `w.` for a fixed elevation, `cut.` for a low
+view of an intact wall and `breach.` for a missing middle square in a ruin.
+Keep the opening clear of furniture and landings. Check a recipe with
+`python tools/test_partitions.py` in the Voxel Forge environment. The
+[loader](../examples/tenement/play/district/towers/shell.rs) checks the
+embedded geometry again. In the atlas manifest, `door-x` at (8, 5) means a
+crossing along X from (7, 5). A `wall-y` blocks the approach along Y. Both are
+symmetric. The atlas draws walls in white and doors in gold.
+
+`play/board/partitions.rs` owns each architectural side and its wall or door
+kind. `Partitions::insert` rejects non-adjacent and duplicate sides;
+`Partitions::get` reads the same side from either direction. The district shell
+converts wall, cutaway, door and breach stamps into this graph, then checks
+intact perimeters, thresholds and reachability. Board routes, sight, combat
+checks and previews consume the graph. A breach leaves its middle side absent
+while its neighbouring bay sides remain solid. Scenery keys remain separate
+from this traversability contract.
 
 Use `Site.wall` for three-cell panels. `borough.bays` selects the elevation
 family and varies the run. `borough.wear` selects small marks once per site,

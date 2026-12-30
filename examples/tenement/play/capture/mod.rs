@@ -11,7 +11,7 @@ use super::{
 };
 use crate::Result;
 
-/// Parse one exact board coordinate and require a playable cell.
+/// Check the film cursor against the active mission.
 fn square(game: &Game, tile: &str) -> Result<Pos> {
     let mut fields = tile.split(',');
     let mut coord = || -> Result<i32> { Ok(fields.next().ok_or("missing coordinate")?.parse()?) };
@@ -22,17 +22,32 @@ fn square(game: &Game, tile: &str) -> Result<Pos> {
     Ok(cell)
 }
 
+/// Route named keys through the same handlers as the window.
+fn named(token: &str, turning: bool) -> Option<NamedKey> {
+    match token {
+        "ok" => Some(NamedKey::Enter),
+        "end" => Some(NamedKey::Space),
+        "home" => Some(NamedKey::Home),
+        "up" => Some(NamedKey::PageUp),
+        "down" => Some(NamedKey::PageDown),
+        "left" if turning => Some(NamedKey::ArrowLeft),
+        "right" if turning => Some(NamedKey::ArrowRight),
+        "cancel" if turning => Some(NamedKey::Escape),
+        _ => None,
+    }
+}
+
+/// Apply one cursor, key or button token.
 fn input(game: &mut Game, token: &str) -> Result<()> {
+    if let Some(key) = named(token, game.turning().is_some()) {
+        return game.key(&Key::Named(key));
+    }
     match token {
         "click" => game.click()?,
-        "ok" => game.key(&Key::Named(NamedKey::Enter))?,
-        "end" => game.key(&Key::Named(NamedKey::Space))?,
+        "aim" => game.right_click(),
         "off" => game.hover = None,
-        "home" => game.key(&Key::Named(NamedKey::Home))?,
-        "up" => game.key(&Key::Named(NamedKey::PageUp))?,
-        "down" => game.key(&Key::Named(NamedKey::PageDown))?,
         tile if tile.contains(',') => game.hover = Some(square(game, tile)?),
-        key if key.len() == 1 && "1234zqwedapgvhls".contains(key) => {
+        key if key.len() == 1 && "1234zqwedapgvhlstu".contains(key) => {
             game.key(&Key::Character(key.into()))?;
         }
         _ => return Err(format!("unknown camera or game input {token}").into()),
@@ -136,7 +151,7 @@ pub(crate) fn inference(
         }
     }
     diagnostics.write_all(&trace)?;
-    if trace != include_bytes!("../../../../tools/preview/inference.trace") {
+    if !super::embedded::inference_trace_matches(&trace) {
         return Err("review inference captions against changed trace".into());
     }
     out.flush()?;
@@ -172,9 +187,8 @@ mod tests {
         let mut diagnostics = Vec::new();
         inference(&mut frames, &mut diagnostics, false).expect("test fixture inference");
         assert_eq!(frames.bytes, 0, "trace mode must emit no image bytes");
-        assert_eq!(
-            diagnostics,
-            include_bytes!("../../../../tools/preview/inference.trace"),
+        assert!(
+            crate::play::embedded::inference_trace_matches(&diagnostics),
             "decision diagnostics must match the verified caption source"
         );
     }
@@ -218,16 +232,20 @@ mod tests {
             360 * 1440 * 980 * 4,
             "inference must emit full native RGBA frames"
         );
-        assert_eq!(
-            diagnostics,
-            include_bytes!("../../../../tools/preview/inference.trace"),
+        assert!(
+            crate::play::embedded::inference_trace_matches(&diagnostics),
             "pixel and trace exports must describe the same decisions"
         );
     }
 }
 
-/// Reject mistimed actions before the camera or battle changes.
-fn valid_input(game: &Game, token: &str, tick: usize) -> Result<()> {
+/// The confirm key can skip playback or commit a preview.
+const fn can_confirm(game: &Game) -> bool {
+    game.playback.playing() || game.confirm.is_some() || game.turning().is_some()
+}
+
+/// Reject an impossible command before it can change the timeline.
+fn validate_input(game: &Game, token: &str, tick: usize) -> Result<()> {
     if game.playback.playing() && !matches!(token, "ok" | "off") {
         return Err(format!(
             "at frame {tick}, let the action finish or skip with ok before {token}"
@@ -237,11 +255,10 @@ fn valid_input(game: &Game, token: &str, tick: usize) -> Result<()> {
     if token == "click" && game.hover.is_none() {
         return Err(format!("at frame {tick}, click requires a target").into());
     }
-    let idle = !game.playback.playing() && game.confirm.is_none();
-    if token == "ok" && idle {
+    let ready = can_confirm(game);
+    if token == "ok" && !ready {
         return Err(format!("at frame {tick}, no action to commit or skip").into());
     }
-
     Ok(())
 }
 
@@ -256,7 +273,7 @@ fn cue(game: &mut Game, line: &str, tick: usize) -> Result<usize> {
         return Err("clip must contain 1 to 5400 frames".into());
     }
     for token in words {
-        valid_input(game, token, tick)?;
+        validate_input(game, token, tick)?;
         input(game, token)?;
         if let super::battle::Notice::Denied(reason) = game.battle.notice {
             return Err(format!("order denied at frame {tick}: {reason:?}").into());

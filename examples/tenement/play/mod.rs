@@ -7,7 +7,9 @@ mod board;
 pub(crate) mod campaign;
 pub(super) mod capture;
 mod combat;
+mod controls;
 mod district;
+mod embedded;
 mod feedback;
 mod hud;
 pub(super) mod matches;
@@ -43,6 +45,8 @@ pub(super) struct Game {
     row: i32,
     level: i32,
     lens: view::Lens,
+    gesture: controls::Gesture,
+    pointer: Option<motion::Point>,
     hover: Option<Pos>,
     confirm: Option<Pos>,
 }
@@ -76,6 +80,8 @@ impl Game {
             row: 0,
             level: 0,
             lens: view::Lens::Close,
+            gesture: controls::Gesture::Idle,
+            pointer: None,
             hover: None,
             confirm: None,
         })
@@ -93,6 +99,7 @@ impl Game {
     }
 
     fn restart(&mut self, id: usize, seed: u32) -> Result<()> {
+        self.gesture = controls::Gesture::Idle;
         self.playback = Playback::default();
         self.feedback.reset();
         self.camera = view::Camera::default();
@@ -125,7 +132,7 @@ impl Game {
         }
     }
 
-    /// Handle a character shortcut and report whether it consumed the key.
+    /// Report whether the shortcut should clear the pending preview.
     fn shortcut(&mut self, key: &str, id: usize, seed: u32) -> Result<bool> {
         match key {
             "f" => {
@@ -136,23 +143,18 @@ impl Game {
             }
             "r" => self.restart(id, seed)?,
             "n" => self.restart(id, seed.wrapping_add(1))?,
-            "m" => {
-                if let Some(a) = &mut self.audio {
-                    a.toggle();
-                }
-            }
             "q" => self.camera(self.pan - 3),
             "e" => self.camera(self.pan + 3),
             "a" => {
-                self.battle.aim = match self.battle.aim {
-                    Aim::Snap => Aim::Aimed,
-                    Aim::Aimed => Aim::Rifle,
-                    Aim::Rifle => Aim::Drive,
-                    Aim::Drive => Aim::Sensor,
-                    Aim::Sensor => Aim::Snap,
-                }
+                self.battle.aim = self.battle.aim.next();
+                self.reprice_shot();
+                return Ok(false);
             }
-            "p" => self.battle.output = self.battle.output.next(),
+            "p" => {
+                self.battle.output = self.battle.output.next();
+                self.reprice_shot();
+                return Ok(false);
+            }
             k @ ("1" | "2" | "3" | "4") => {
                 self.battle.select(k.parse::<usize>()? - 1);
                 if let Some(actor) = self.battle.unit(self.battle.selected) {
@@ -169,9 +171,12 @@ impl Game {
         Ok(true)
     }
 
-    /// Bind preview and execution to the same state, e.g. Enter confirms a path.
+    /// Apply one mapped key, for example Enter to confirm the pending route.
     pub fn key(&mut self, key: &Key) -> Result<()> {
         if self.playback.playing() && !Self::during_playback(key) {
+            return Ok(());
+        }
+        if self.gesture_key(key)? {
             return Ok(());
         }
         self.feedback.invalidate();
@@ -180,8 +185,15 @@ impl Game {
         if self.inspect(key)? {
             return Ok(());
         }
-        self.battle.notice = battle::Notice::Quiet;
-        self.battle.cue = "select";
+        if !matches!(key, Key::Named(NamedKey::Enter)) {
+            self.battle.notice = battle::Notice::Quiet;
+            self.battle.cue = "select";
+        }
+        self.issue_key(key, id, seed)
+    }
+
+    /// Dispatch tactical orders after handling camera and gesture input.
+    fn issue_key(&mut self, key: &Key, id: usize, seed: u32) -> Result<()> {
         match key {
             Key::Named(NamedKey::ArrowLeft) => {
                 self.restart(if id == 1 { 29 } else { id - 1 }, seed)?;
@@ -217,6 +229,10 @@ impl Game {
         {
             self.cue(cue)?;
         }
+        if let Some(device) = &mut self.audio {
+            device.stop_effects();
+        }
+        self.scene.doorway(None);
         self.playback.finish();
         self.camera.settle();
         if moving && let Some(u) = self.battle.unit(self.battle.selected) {
@@ -230,7 +246,11 @@ impl Game {
         let events = self.battle.take_events();
         self.feedback
             .commit(&events, self.last_tick.unwrap_or_default());
-        self.playback.schedule(events, self.feedback.reduced);
+        self.playback.schedule(
+            events,
+            &self.battle.map.board.partitions,
+            self.feedback.reduced,
+        );
         if self.playback.playing() {
             self.hover = None;
             self.confirm = None;
@@ -259,41 +279,6 @@ impl Game {
         }
         self.present();
         self.hover = None;
-        Ok(())
-    }
-
-    /// Confirm on the second click. Selecting a friendly unit is immediate.
-    pub fn click(&mut self) -> Result<()> {
-        if self.playback.playing() {
-            return Ok(());
-        }
-        let Some(pos) = self.hover else {
-            self.confirm = None;
-            return Ok(());
-        };
-        match self.battle.preview(pos) {
-            Order::Select(_) => {
-                self.skip()?;
-                self.battle.act(pos)?;
-                self.feedback.invalidate();
-                self.hover = None;
-                self.confirm = None;
-            }
-            Order::Denied(_) => self.confirm_order(pos)?,
-            _ if self.confirm == Some(pos) => self.confirm_order(pos)?,
-            _ => {
-                self.confirm = Some(pos);
-                self.battle.notice = battle::Notice::Quiet;
-                self.battle.cue = "select";
-            }
-        }
-        self.sound()
-    }
-
-    /// Consume the preview after executing or rejecting the confirmed target.
-    fn confirm_order(&mut self, pos: Pos) -> Result<()> {
-        self.execute(pos)?;
-        self.confirm = None;
         Ok(())
     }
 
@@ -332,10 +317,19 @@ impl Game {
         let frame = self
             .playback
             .sample()
-            .unwrap_or_else(|| self.playback.rest(&self.battle.sight()));
+            .unwrap_or_else(|| motion::Frame::rest(&self.battle.sight()));
         let target = (!self.playback.playing())
             .then(|| self.confirm.or(self.hover))
             .flatten();
+        let opening = frame
+            .opening
+            .filter(|(side, _)| self.visible(side.front))
+            .map(|(side, phase)| crate::district::Opening {
+                front: (side.front.0, side.front.1),
+                along_y: side.back.0 != side.front.0,
+                phase,
+            });
+        self.scene.doorway(opening);
         self.feedback.update(&self.battle, &frame, (target, tick));
         Ok(())
     }
@@ -345,7 +339,7 @@ impl Game {
         let frame = self
             .playback
             .sample()
-            .unwrap_or_else(|| self.playback.rest(&self.battle.sight()));
+            .unwrap_or_else(|| motion::Frame::rest(&self.battle.sight()));
         let weather = if self.feedback.reduced {
             0
         } else {
@@ -378,3 +372,6 @@ pub(super) fn verify_demo() -> Result<()> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod control_tests;

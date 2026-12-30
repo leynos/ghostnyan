@@ -26,8 +26,8 @@ pub(super) fn mission(id: usize) -> Result<&'static Brief> {
 const BRIEFS: [Brief; STAGES] = [
     dispatch(
         "riot",
-        "Mrs Ortiz keeps rent receipts in a tin.",
-        "Helios sent a van for the register.",
+        "Helios has the rent registry.",
+        "Lose it and they can evict the block.",
     ),
     dispatch(
         "slideunit",
@@ -179,7 +179,7 @@ mod tests {
 
     #[test]
     fn mission_select_illustrates_the_right_district() {
-        let mut districts = include_str!("../../sections").split("\n\n");
+        let mut districts = crate::play::embedded::sections();
         for brief in &BRIEFS {
             let p = format!("p.{}", brief.exhibit);
             let district = districts.next().expect("one section per operation");

@@ -3,12 +3,14 @@
 use image::RgbaImage;
 
 use super::{Game, Lens, Pos, Scene};
-use crate::{Result, play::motion::Point};
+use crate::{
+    Result,
+    play::motion::{FLOOR_FADE, Point},
+};
 
 /// Overscan includes the front wall and the top of a rear tower.
 pub(super) const SIZE: (u32, u32) = (3360, 2160);
 pub(super) const BASE: Pos = Pos(-20, -3, 0);
-const FADE: i32 = 10;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::play) struct Window {
@@ -124,7 +126,10 @@ impl Camera {
     /// A level cut replaces the geometry under a continuous world-space path.
     pub(super) fn replace(&mut self, scene: Scene, floor: i32) {
         self.decks.insert(floor, scene);
-        self.previous = Some(Dissolve { floor, left: FADE });
+        self.previous = Some(Dissolve {
+            floor,
+            left: FLOOR_FADE,
+        });
     }
 
     /// Advance once, even if the window receives several redraws in one tick.
@@ -144,7 +149,7 @@ impl Camera {
     /// Fade newly exposed floor markers in with their deck.
     pub(in crate::play) fn opacity(&self) -> u8 {
         self.previous.as_ref().map_or(255, |old| {
-            u8::try_from(((FADE - old.left) * 255).div_euclid(FADE)).unwrap_or_default()
+            u8::try_from(((FLOOR_FADE - old.left) * 255).div_euclid(FLOOR_FADE)).unwrap_or_default()
         })
     }
 
@@ -283,5 +288,45 @@ impl Game {
         self.pan = (y + left + 56).div_euclid(112) + self.lens.columns();
         self.row = (y - left + 56).div_euclid(112);
         Ok(())
+    }
+}
+
+/// The projection captured under the pointer. Always measure from this origin.
+#[derive(Clone, Copy)]
+pub(in crate::play) struct Grab {
+    anchor: Point,
+    start: Window,
+}
+
+impl Camera {
+    /// Stop a camera glide at the actual frame grabbed by the player.
+    pub(in crate::play) const fn grab(&mut self, anchor: Point) -> Grab {
+        self.target = self.window;
+        self.remaining = 0;
+        Grab {
+            anchor,
+            start: self.window,
+        }
+    }
+}
+
+impl Game {
+    /// Move the grabbed world point with the pointer, keeping fractional tile offsets.
+    pub(in crate::play) fn drag(&mut self, grab: Grab, (x, y): Point) {
+        let Window { left, top, scale } = grab.start;
+        let (dx, dy) = grab.start.canvas((x - grab.anchor.0, y - grab.anchor.1));
+        let u = left - dx;
+        let v = 2 * (top - dy + 192 * self.level);
+        let margin = 112 * self.lens.columns();
+        let col = (v + u + margin).clamp(-14 * 112, 14 * 112);
+        let row = (v - u).clamp(-10 * 112, 10 * 112);
+        let window = Window {
+            left: (col - margin - row).div_euclid(2),
+            top: (col - margin + row).div_euclid(4) - 192 * self.level,
+            scale,
+        };
+        self.camera.aim(window, false);
+        self.pan = (col + 56).div_euclid(112);
+        self.row = (row + 56).div_euclid(112);
     }
 }

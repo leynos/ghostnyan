@@ -80,7 +80,7 @@ impl Pose {
             Clip::Rise => 0,
             Clip::Descend => 1,
             Clip::Rungs => 2,
-            _ => self.facing.0,
+            _ => self.facing.index(),
         }
     }
 }
@@ -258,7 +258,7 @@ impl Game {
                         foot: Anchor::from(p),
                         clip: Clip::Rest,
                         image: 0,
-                        facing: Bearing(0),
+                        facing: Bearing::default(),
                         alpha: self.strength(p.2),
                     },
                 )

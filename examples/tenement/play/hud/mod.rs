@@ -1,7 +1,12 @@
 //! Print-style operation masthead, on-map markers and contextual command ribbon.
 
+mod compass;
 mod ground;
+mod guidance;
+#[cfg(test)]
+mod guidance_tests;
 mod labels;
+mod markers;
 mod overhead;
 mod scale;
 pub(super) mod signals;
@@ -239,22 +244,18 @@ impl Hud {
             ((201, 882), 21, GREEN),
             &format!("RESERVE {:02}", actor.reserve),
         );
-        self.orders(im, g, (frame, hint));
-        self.controls(im, g)
+        if let Some(turn) = g.turning() {
+            self.compass(im, g, (turn, actor));
+        } else {
+            self.orders(im, g, (frame, hint));
+            self.tips(im, &guidance::Guide::new(g, &frame.sight));
+        }
+        self.ribbon(im, g);
+        Ok(())
     }
     fn orders(&self, im: &mut RgbaImage, g: &Game, (frame, hint): (&Frame, &str)) {
         let b = &g.battle;
-        let order = if b.status != Status::Live && !g.playback.playing() {
-            "OPERATION OVER".into()
-        } else if let Some((i, carrier)) = frame.sight.cast().find(|(_, u)| u.cargo) {
-            if carrier.pos == EXIT {
-                "SAVE RESIDENTS".into()
-            } else {
-                format!("{} TO EXIT", NAMES.get(i).unwrap_or(&"CARRIER"))
-            }
-        } else {
-            format!("TAKE {}", b.map.item.to_uppercase())
-        };
+        let order = guidance::Guide::new(g, &frame.sight).goal();
         self.fonts.text(im, ((448, 760), 34, GOLD), &order);
         self.fonts.text(
             im,
@@ -280,35 +281,28 @@ impl Hud {
         );
         self.fonts.text(im, ((452, 889), 21, PAPER), hint);
     }
-    fn controls(&self, im: &mut RgbaImage, g: &Game) -> crate::Result<()> {
-        for (j, line) in [
-            "1-4  SELECT      G  COVER 20",
-            "V  VENT 25       H  HEAL 25",
-            "L  RELOAD 12     S  SMOKE 20",
-            "SPACE   END PHASE",
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            self.fonts.text(
-                im,
-                (
-                    (1040, 769 + 36 * i32::try_from(j)?),
-                    22,
-                    if j == 3 { GOLD } else { PAPER },
-                ),
-                line,
-            );
-        }
+    fn ribbon(&self, im: &mut RgbaImage, g: &Game) {
         bar(im, (181, 926), (1259, 54), [31, 39, 51, 255]);
         let sound = if g.audio.as_ref().is_some_and(|a| !a.muted) {
             "ON"
         } else {
             "OFF"
         };
+        if let Some(line) = g.subtitle() {
+            self.fonts.subtitle(im, line);
+            return;
+        }
+        if g.turning().is_some() {
+            self.fonts.text(
+                im,
+                ((205, 939), 22, PAPER),
+                "TURN    LEFT / RIGHT TO PREVIEW    ENTER TO COMMIT    ESC TO CANCEL",
+            );
+            return;
+        }
         if g.radio.is_some() {
             self.campaign_controls(im, g, sound);
-            return Ok(());
+            return;
         }
         self.fonts.text(
             im,
@@ -318,7 +312,6 @@ impl Hud {
                 if g.feedback.reduced { "LOW" } else { "FULL" }
             ),
         );
-        Ok(())
     }
 
     /// Show the active line or the controls that replace it between radio cues.
@@ -331,7 +324,7 @@ impl Hud {
                 ((205, 939), 22, PAPER),
                 &format!(
                     concat!(
-                        "CLICK  PREVIEW    ENTER  CONFIRM / SKIP    HOME  FOCUS    ",
+                        "CLICK PREVIEW  ENTER GO/SKIP  T TURN  U CLIMB  RMB AIM  ",
                         "M  SOUND {}    ESC  PAUSE"
                     ),
                     sound

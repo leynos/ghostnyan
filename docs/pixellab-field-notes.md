@@ -43,6 +43,23 @@ subscription fields. An active subscription had generations even though the
 dollar balance was zero. Check both before diagnosing a quota problem. A
 submitted job can have null usage until completion.
 
+## Measure the object inside the sprite
+
+The tenement bin looked tiny next to the hydrant. Measuring the whole cutout
+missed the problem because the rubbish bags contributed much of its height.
+Check the right-hand quarter containing the can. Use a
+[scale proof](production/qualification.md) with a person, a monitor, the grid
+and a neighbouring prop. Keep the camera and occupied square fixed.
+
+A fresh 184 by 152 PixelLab cutout used seed 583781363, low top-down view,
+south-east direction and selective outline. Asking for a tall ribbed metal
+dustbin on the right, two smaller tied bags on the left at half its height, a
+fitted lid and a rusty lower rim gave a legible shape. At 56 pixels wide the
+right-hand sample stands 59 pixels tall against a 63-pixel hydrant. The
+[qualification test](../tools/test_qualify.py) guards that local measure.
+Enlarging the entire old cutout would also have enlarged the bags and spilled
+over the next square.
+
 ## Start with the cheapest silhouette test
 
 Use `POST /v2/create-image-pixflux` for individual actors and props. The

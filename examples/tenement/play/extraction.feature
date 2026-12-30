@@ -26,3 +26,15 @@ Feature: A squad shares one operation
     When Indigo disables the rifle
     Then four shots disappear
     And the shield reports to the loader
+
+  Scenario: Enter a flat
+    Given Indigo is on the tenement street
+    When Indigo walks through the flat door and back
+    Then the two openings and five steps cost 28 AP
+    And the door closes after each trip
+
+  Scenario: Turn to cover the stair
+    Given Onyx has reserved a snapshot
+    When she turns anticlockwise across east
+    Then she faces north-east with 99 AP and 20 in reserve
+    And replay holds the new direction

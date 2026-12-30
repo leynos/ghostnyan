@@ -203,7 +203,7 @@ impl Battle {
             return Ok(());
         }
         let start = self.observing();
-        self.edit(i, |enemy| enemy.pos = step);
+        self.edit(i, |enemy| enemy.arrive_from(unit.pos, step));
         self.crossing(i, start.as_ref());
         self.interrupt(i, step)
     }

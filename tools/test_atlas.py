@@ -31,6 +31,26 @@ def stream(rows: list[str], *, size: tuple[int, int] = (640, 480)) -> bytes:
         + data.getvalue()
     )
 
+    def test_grid_has_edges_beside_the_tenement_door(self):
+        _, _, cells = atlas.read(GAME, 1, floor=0)
+        edges = [(k, x, y) for k, x, y, *_ in cells if k.startswith(("wall", "door"))]
+        self.assertIn(("door-x", 8, 5), edges)
+        self.assertIn(("wall-x", 8, 6), edges)
+        self.assertIn(("wall-y", 9, 10), edges)
+        plan = atlas.floor_plan(cells)
+        a, b = 780 + 8 * 50 - 25, 580 + 5 * 50
+        self.assertNotEqual(plan.getpixel((a, b)), plan.getpixel((a, b + 50)))
+        self.assertEqual(
+            plan.getpixel((a - 15, b + 50)), plan.getpixel((a + 15, b + 50))
+        )
+
+    def test_compact_board_keeps_the_chosen_seed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            out = Path(folder)
+            meta = atlas.export(GAME, out, 21, 101)
+            self.assertEqual(meta["seed"], 101)
+            with Image.open(out / "21-iso.webp") as image:
+                self.assertEqual(image.size, (meta["width"], meta["height"]))
 
 class AtlasTests(unittest.TestCase):
     """Exercise the consumer and its file output at observable boundaries."""

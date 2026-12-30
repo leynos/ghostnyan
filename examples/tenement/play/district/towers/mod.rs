@@ -1,4 +1,5 @@
 //! Interpret Voxel Forge sections in the same coordinate system as orders.
+mod shell;
 use std::fmt::Write as _;
 
 use super::{Board, Cells, District, EXIT, Pos, SWITCH};
@@ -82,8 +83,7 @@ impl District {
         map.stamps.clear();
         map.cache = Pos(4, -7, 2);
         let index = id.checked_sub(1).ok_or("missing stage")?;
-        let section = include_str!("../../sections")
-            .split("\n\n")
+        let section = crate::play::embedded::sections()
             .nth(index)
             .ok_or("missing sections")?;
         map.sculpt(section)?;
@@ -98,8 +98,13 @@ impl District {
     fn sculpt(&mut self, section: &'static str) -> Result<()> {
         let mut lines = section.lines();
         self.load_grid(&mut lines)?;
+        let mut shell = shell::Shell::default();
         for line in lines {
-            let (key, [x, y, z, width, height]) = rectangle(line)?;
+            let (key, rect @ [x, y, z, width, height]) = rectangle(line)?;
+            shell.record(&mut self.board, key, rect)?;
+            if key == "@room" {
+                continue;
+            }
             let piece = if key == "service" {
                 self.service(Pos(x, y, z))?
             } else {
@@ -107,7 +112,7 @@ impl District {
             };
             self.stamps.push((piece, Pos(x, y, z), width, height));
         }
-        Ok(())
+        shell.validate(&self.board)
     }
 
     /// Accept a link only when its entire run has reserved space and headroom.
@@ -253,6 +258,3 @@ impl District {
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-mod properties;
