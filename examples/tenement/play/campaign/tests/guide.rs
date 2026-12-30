@@ -26,7 +26,6 @@ fn lou_has_room_for_the_hoist_and_its_labels(home: TempDir) {
     click(&mut app, (200, 773));
     buttons(&mut app, &[PageDown, PageDown, PageDown]);
     assert_eq!(app.focus, 18, "page four opens on Lou");
-    buttons(&mut app, &[Space]);
     let sheet = app.draw(0).expect("watch the crane");
     let labels = image::imageops::crop_imm(&sheet, 1040, 30, 346, 90);
     for ink in [GREEN, GOLD] {
@@ -53,7 +52,7 @@ fn field_guide_has_an_entry_for_every_design(home: TempDir) {
         first != last,
         "changing index must also change the printed sheet"
     );
-    app.scroll(true);
+    app.scroll(true).expect("browse guide");
     assert_eq!(app.focus, 0, "the wheel wraps to Luz");
     buttons(&mut app, &[PageDown]);
     assert_eq!(app.focus, 6, "the same row on page two");
@@ -123,7 +122,16 @@ fn motion_samples_never_start_a_sortie(home: TempDir, #[case] reduced: bool) {
     buttons(&mut app, &[Enter, Enter]);
     app.profile.options.reduced = reduced;
     click(&mut app, (1099, 807));
+    assert_eq!(
+        app.animating(),
+        !reduced,
+        "mission cast follows the motion setting"
+    );
     buttons(&mut app, &[End]);
+    if !reduced {
+        // Input can reach the guide before the new character's first redraw.
+        buttons(&mut app, &[Space]);
+    }
     let quiet = figure(&mut app, 2);
     assert!(!app.animating(), "let the reader compare still silhouettes");
     click(&mut app, (1210, 860));
@@ -166,28 +174,164 @@ fn motion_samples_never_start_a_sortie(home: TempDir, #[case] reduced: bool) {
 }
 
 #[rstest]
-fn changing_rows_releases_the_previous_sample(home: TempDir) {
+#[case::playing(true)]
+#[case::stopped(false)]
+fn browsing_keeps_the_playback_choice(home: TempDir, #[case] playing: bool) {
     let mut app = open(&home).expect("campaign");
-    buttons(&mut app, &[Enter, End, ArrowUp, Enter, Space]);
-    assert!(
-        app.animating(),
-        "start a sample from the title's full guide"
+    buttons(&mut app, &[Enter, End, ArrowUp, Enter]);
+    assert!(app.animating(), "the full guide opens playing");
+    if !playing {
+        click(&mut app, (1210, 860));
+    }
+    let first = figure(&mut app, 1);
+    app.scroll(true).expect("browse guide");
+    let guide = app.screen.guide().expect("open field guide");
+    assert_eq!(
+        guide
+            .sample
+            .as_ref()
+            .map(|sample| sample.shows(guide.entries.get(app.focus).expect("selected row"))),
+        playing.then_some(true),
+        "the input command selects the sample before a redraw"
     );
-    let _ = figure(&mut app, 1);
-    app.scroll(true);
     let next = figure(&mut app, 1);
     assert!(
-        !app.animating(),
-        "a wheel event between ticks must stop the previous sample"
+        first != next,
+        "a wheel change replaces the figure even within a tick"
+    );
+    assert_eq!(app.animating(), playing, "the wheel preserves playback");
+    buttons(&mut app, &[PageDown, ArrowRight]);
+    click(&mut app, (420, 850));
+    let _ = figure(&mut app, 2);
+    assert_eq!(app.animating(), playing, "page turns preserve playback");
+    click(&mut app, (155, 535));
+    assert_eq!(app.focus, 21, "row four on page four selects Regular");
+    let shield = figure(&mut app, 2);
+    assert_eq!(
+        app.animating(),
+        playing,
+        "clicking a row preserves playback"
+    );
+    let changed = (3..=16).any(|tick| figure(&mut app, tick) != shield);
+    assert_eq!(changed, playing, "only a running figure should move");
+}
+
+#[rstest]
+fn restarting_after_a_flip_plays_the_new_row(home: TempDir) {
+    let mut app = open(&home).expect("campaign");
+    buttons(&mut app, &[Enter, End, ArrowUp, Enter, Space, End, Space]);
+    let pip = figure(&mut app, 1);
+    assert!(
+        app.animating(),
+        "Space starts Pip after browsing while stopped"
+    );
+    buttons(&mut app, &[Home]);
+    let luz = figure(&mut app, 1);
+    assert!(
+        pip != luz && app.animating(),
+        "Luz takes over the running sample"
+    );
+    buttons(&mut app, &[Space, Escape, Enter]);
+    assert!(app.animating(), "a fresh visit starts playing again");
+}
+
+#[rstest]
+fn reduced_motion_leaves_poses_on_their_own_row(home: TempDir) {
+    let mut app = open(&home).expect("campaign");
+    app.profile.options.reduced = true;
+    buttons(&mut app, &[Enter, End, ArrowUp, Enter]);
+    let first = figure(&mut app, 0);
+    buttons(&mut app, &[Space, Space]);
+    assert!(
+        first != figure(&mut app, 1),
+        "Space steps through still poses"
+    );
+    app.scroll(true).expect("browse guide");
+    let second = figure(&mut app, 1);
+    assert!(
+        first != second,
+        "the new character replaces the manual pose"
     );
     assert!(
-        next == figure(&mut app, 2),
-        "the new row starts with a still figure"
-    );
-    buttons(&mut app, &[Space, PageDown]);
-    let _ = figure(&mut app, 3);
-    assert!(
         !app.animating(),
-        "changing pages must also drop the previous sample"
+        "browsing cannot start reduced-motion playback"
+    );
+    buttons(&mut app, &[Home]);
+    assert!(
+        first == figure(&mut app, 2),
+        "returning shows the original card"
+    );
+}
+
+#[rstest]
+fn reduced_motion_resets_each_row_to_its_own_first_pose(home: TempDir) {
+    let mut app = open(&home).expect("campaign");
+    app.profile.options.reduced = true;
+    buttons(&mut app, &[Enter, End, ArrowUp, Enter, Space]);
+    let row_zero_step = figure(&mut app, 0);
+    app.scroll(true).expect("select next row");
+    let row_one_printed = figure(&mut app, 1);
+
+    let mut oracle = open(&home).expect("fresh guide");
+    oracle.profile.options.reduced = true;
+    buttons(&mut oracle, &[Enter, End, ArrowUp, Enter, ArrowDown]);
+    assert_eq!(
+        row_one_printed,
+        figure(&mut oracle, 1),
+        "after redraw, row one shows its own printed figure"
+    );
+    buttons(&mut app, &[Space]);
+    buttons(&mut oracle, &[Space]);
+    let row_one_step = figure(&mut app, 2);
+    assert_eq!(
+        row_one_step,
+        figure(&mut oracle, 2),
+        "Space after redraw starts row one's own first manual pose"
+    );
+    assert_ne!(
+        row_one_printed, row_one_step,
+        "the first pose replaces the printed figure"
+    );
+    buttons(&mut app, &[Home]);
+    buttons(&mut oracle, &[Home]);
+    assert_eq!(
+        figure(&mut app, 2),
+        figure(&mut oracle, 2),
+        "returning to row zero resets its manual pose"
+    );
+    assert_ne!(
+        row_zero_step,
+        figure(&mut app, 2),
+        "row zero does not retain its prior stepped pose"
+    );
+}
+
+#[rstest]
+fn sample_open_failure_preserves_the_selected_row(home: TempDir) {
+    use crate::play::cast::{Id, roster};
+
+    let mut app = open(&home).expect("campaign");
+    buttons(&mut app, &[Enter, Enter]);
+    click(&mut app, (1099, 807));
+    let outsider = roster().expect("roster").person(Id(1)).expect("Luz");
+    *app.screen
+        .guide_mut()
+        .expect("mission cast")
+        .entries
+        .get_mut(1)
+        .expect("second entry") = outsider;
+    let failure = app.key(&winit::keyboard::Key::Named(ArrowDown));
+    assert!(
+        failure.is_err(),
+        "an actor outside the mission cannot open a sample"
+    );
+    assert_eq!(app.focus, 0, "failed selection keeps the original focus");
+    let group = app.screen.guide().expect("mission cast");
+    assert!(
+        group
+            .sample
+            .as_ref()
+            .is_some_and(|sample| sample.shows(group.entries.first().expect("first entry"))),
+        "failed selection keeps the original sample"
     );
 }

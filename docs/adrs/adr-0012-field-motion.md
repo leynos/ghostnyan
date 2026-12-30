@@ -5,6 +5,8 @@
 Accepted on 2026-12-29. Compile the named cast's actions offline. Select poses
 from observations in battle and from an independent clock in the guide.
 
+[Amended by ADR-0013 (2026-12-30)](adr-0013-guide-selection.md).
+
 ## Date
 
 2026-12-29.
@@ -52,3 +54,26 @@ Compare the boot contacts, shoulder and return pose at a fixed ground pivot.
 Check every visible shot with each endpoint hidden in turn. Compare command
 records with movement shown and skipped. The
 [workshop](../production/field-motion.md) covers the packer and playback tests.
+
+## Addendum: guide selection and playback (2026-12-30)
+
+Guide browsing now keeps the playback choice. Selecting another character while
+playback runs opens that character's sample at its first tick and releases the
+previous cached page. Selecting another character while playback is stopped
+keeps playback stopped and clears the old manual pose. Reduced motion remains
+still: **Space** or **Next pose** begins a manual sample for the selected row,
+and a row change clears it. Returning to a row starts at its printed figure
+when playback is stopped or reduced motion is enabled. While playback runs, the
+new row starts its own sample at the first tick.
+
+Selection reconciles its sample during the input command, before a frame is
+drawn. A new presentation tick advances only a running sample; drawing that
+tick again leaves the sample still. This keeps rendering free of row-selection
+side effects while preserving the independent guide clock and the battle's
+observation boundary.
+
+## Amendments
+
+[ADR 0013](adr-0013-guide-selection.md) qualifies the printed-figure rule and
+records how presentation ticks advance a running sample. The addendum above is
+preserved as the decision recorded when guide selection was introduced.

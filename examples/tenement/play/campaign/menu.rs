@@ -131,10 +131,10 @@ pub(super) struct Guide {
 }
 
 impl Guide {
-    /// Show the full cast or the people on one operation, e.g. the four in No Hot Water.
-    pub(super) fn open(operation: Option<usize>) -> crate::Result<Self> {
+    /// Start the first entry in either list. Reduced motion waits for Next pose.
+    pub(super) fn open(operation: Option<usize>, reduced: bool) -> crate::Result<Self> {
         let book = cast::roster()?;
-        let entries = match operation {
+        let entries: Vec<_> = match operation {
             None => book.people.iter().collect(),
             Some(id) => book
                 .stage(id)?
@@ -142,35 +142,49 @@ impl Guide {
                 .map(|&key| book.person(key))
                 .collect::<crate::Result<_>>()?,
         };
+        let sample = if reduced {
+            None
+        } else {
+            let first = entries.first().ok_or("empty cast list")?;
+            Some(Study::open(first, operation, false)?)
+        };
         Ok(Self {
+            sample,
             operation,
             entries,
-            sample: None,
         })
     }
 
-    /// Inspect one entry, e.g. stop the current sample with a second click.
+    /// Reconcile a selected row at the command boundary before the next draw.
+    pub(super) fn select(&mut self, focus: usize) -> crate::Result<()> {
+        let actor = self.entries.get(focus).ok_or("invalid cast row")?;
+        let Some(study) = &self.sample else {
+            return Ok(());
+        };
+        if study.shows(actor) {
+            return Ok(());
+        }
+        self.sample = if study.playing() {
+            Some(Study::open(actor, self.operation, false)?)
+        } else {
+            None
+        };
+        Ok(())
+    }
+
+    /// Stop playback or step a still for the selected row.
     pub(super) fn toggle(&mut self, focus: usize, reduced: bool) -> crate::Result<()> {
         let actor = self.entries.get(focus).ok_or("invalid cast row")?;
         self.sample = match self.sample.take() {
-            Some(study) if study.shows(actor) => study.next(),
+            Some(study) if study.playing() || study.shows(actor) => study.next(),
             _ => Some(Study::open(actor, self.operation, reduced)?),
         };
         Ok(())
     }
 
-    /// Drop a previous selection even on a second redraw of the same tick.
-    pub(super) fn advance(&mut self, focus: usize, fresh: bool) {
-        let Some(study) = &mut self.sample else {
-            return;
-        };
-        if !self
-            .entries
-            .get(focus)
-            .is_some_and(|actor| study.shows(actor))
-        {
-            self.sample = None;
-        } else if fresh {
+    /// Advance the selected running sample once per new presentation tick.
+    pub(super) const fn advance(&mut self, fresh: bool) {
+        if fresh && let Some(study) = &mut self.sample {
             study.advance();
         }
     }

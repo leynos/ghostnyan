@@ -45,7 +45,7 @@ impl Study {
         })
     }
 
-    /// Stop a preview on a different record, e.g. after paging to another book.
+    /// Identify the cached figure, e.g. after paging to a different book.
     pub(in crate::play) fn shows(&self, person: &Person) -> bool { self.actor.id == person.id }
 
     /// A single manual sample, e.g. a radio gesture, cannot wake the window loop.

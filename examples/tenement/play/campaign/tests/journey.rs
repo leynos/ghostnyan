@@ -15,7 +15,7 @@ struct Player {
 
 /// Check picking separately, so a lost click cannot be mistaken for a failed attack.
 fn order(game: &mut Campaign, xy: (i32, i32), target: Pos) {
-    game.pointer(Some(xy));
+    game.pointer(Some(xy)).expect("select a map point");
     let Screen::Sortie(board, Field::Live) = &game.screen else {
         panic!("not in play");
     };

@@ -154,3 +154,35 @@ budget and the saved options named above retain their meanings.
 - **Error:** A room recipe reports `open perimeter`.
   **Fix:** Add the missing wall side, or declare an intentional breach in an
   open structure rather than an intact room.
+
+## Field Guide playback
+
+The register also renames card 07 from **Floodlight Kaur** to **Floodlight
+Singh**, and card 10 from **Evelyn Quill, acting registrar** to **Albion Quill,
+acting registrar**. Their card numbers remain the same.
+
+Open **Field Guide** from the title or **Mission Cast** from a briefing. At
+full motion, each new character begins playing automatically. Press **Space**
+or **Stop** once to pause. Browsing then remains paused until **Space** or
+**Watch** starts the selected character.
+
+With **Reduced Motion** enabled, the printed pose remains still. Press
+**Space** or **Next pose** to step through the selected character's poses.
+Selecting another character clears the prior manual pose.
+
+### Unchanged battle settings
+
+Field Guide browsing does not deploy a mission, spend action points, alter
+campaign progress or change battle animation settings.
+
+### Playback checklist
+
+- [ ] Set **Reduced Motion** in Options if automatic playback is unwanted.
+- [ ] Use **Space** or the playback button to keep the preferred play state
+  while browsing.
+
+### Troubleshooting playback
+
+No error message is expected. If a new character starts moving, press **Space**
+or **Stop**. If a stepped still disappears on a row change, press **Next pose**
+on the newly selected row.

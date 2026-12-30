@@ -242,6 +242,12 @@ mod tests {
         battle.select(3);
         battle.record();
         battle.act(outside).expect("approach");
+        let approach = battle.tape.as_ref().expect("recorded approach");
+        assert_eq!(
+            approach.digest().expect("closed door digest"),
+            "ef281260a690efdb74797cd1e266829ac9e4dbcc844c18e890fb1b012cf3753f",
+            "preserve the district-v1 approach"
+        );
         battle
             .operate(DoorAction::Open(Side::between(outside, inside)))
             .expect("refresh door action");

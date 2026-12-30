@@ -84,6 +84,7 @@ function launch_game() {
     wait_for_page title 398 549
     if [[ $operation == 1 ]]; then
         jq -e '.value.flashes == false' "$options" >/dev/null
+        check_guide_playback
         keys Down Down Return Down Down Right Escape
     fi
     keys Home
@@ -149,6 +150,28 @@ function wait_for_strip() {
 
 function click_control() {
     xdotool mousemove --window "$window" "$1" "$2" click 1
+}
+
+# Check the moving figure separately from the gold Stop button.
+function check_guide_playback() {
+    local button=260x45+1092+835 figure=170x166+1116+341 playing stopped pose
+    keys End Up Return
+    wait_for_page autoplay 1230 838
+    playing=$(strip_signature "$button")
+    keys Down
+    wait_for_page second-entry 100 298
+    pose=$(strip_signature "$figure")
+    wait_for_strip "$figure" "$pose" different
+    click_control 1210 860
+    wait_for_strip "$button" "$playing" different
+    stopped=$(strip_signature "$button")
+    xdotool click 5
+    wait_for_page third-entry 100 402
+    wait_for_strip "$button" "$stopped" same
+    keys space
+    wait_for_strip "$button" "$playing" same
+    keys Escape Home
+    wait_for_page title 398 549
 }
 
 function check_floor_and_weapon() {

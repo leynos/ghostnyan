@@ -128,6 +128,15 @@ impl Campaign {
         }
     }
 
+    /// Commit a new menu row and its guide sample as one input operation.
+    fn select(&mut self, focus: usize) -> Result<()> {
+        if let Some(group) = self.screen.guide_mut() {
+            group.select(focus)?;
+        }
+        self.focus = focus;
+        Ok(())
+    }
+
     fn title(&mut self, focus: usize) {
         self.profile.retry();
         self.enter(Screen::Title, focus);
@@ -215,7 +224,7 @@ impl Campaign {
     /// Advance the active order and report once, independently of repaints.
     pub(crate) fn tick(&mut self, tick: usize) -> Result<()> {
         if let Some(group) = self.screen.guide_mut() {
-            group.advance(self.focus, self.last != Some(tick));
+            group.advance(self.last != Some(tick));
         }
         if self.last == Some(tick) {
             return Ok(());
