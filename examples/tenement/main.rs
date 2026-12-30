@@ -352,20 +352,7 @@ fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Wri
 }
 
 #[cfg(test)]
-mod cli_tests {
-    //! Check the headless replay command at the example's dispatch boundary.
-
-    use super::dispatch;
-
-    #[test]
-    fn replay_check_exits_successfully() {
-        dispatch(
-            &mut [String::from("replay-check")].into_iter(),
-            &mut Vec::new(),
-        )
-        .expect("the replay-check command should complete without a display");
-    }
-}
+mod cli_tests;
 
 /// Run an interactive viewer or export a requested frame.
 fn present(command: Option<&str>, mut args: impl ExactSizeIterator<Item = String>) -> Result<()> {
