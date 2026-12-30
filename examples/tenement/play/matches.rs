@@ -1,7 +1,7 @@
 //! Fixed-size, display-free encounters using the same commands as interactive play.
 use super::{
     battle::{Battle, Status, Utility},
-    board::{Cells, Pos},
+    board::Pos,
     district::{District, EXIT},
 };
 use crate::Result;
@@ -11,11 +11,7 @@ fn advance(b: &mut Battle, slot: usize, goal: Pos) -> Result<()> {
     let Some(actor) = b.unit(slot).filter(|u| u.hp > 0) else {
         return Ok(());
     };
-    let occupied: Cells = b
-        .living()
-        .filter(|(id, _)| *id != slot)
-        .map(|(_, u)| u.pos)
-        .collect();
+    let occupied = b.known(slot);
     b.select(slot);
     if let Some(path) = b.map.board.route(actor.pos, goal, &occupied) {
         let destination = path
@@ -60,7 +56,7 @@ fn squad(b: &mut Battle) -> Result<()> {
 
 /// The carrier extracts; otherwise the first live runner recovers the cache.
 fn runner_goal(b: &Battle) -> Option<(usize, Pos)> {
-    if let Some((slot, _)) = b.living().find(|(_, unit)| unit.cargo) {
+    if let Some((slot, _)) = b.observed().find(|(_, unit)| unit.cargo) {
         return Some((slot, EXIT));
     }
     [2, 1, 3, 0]

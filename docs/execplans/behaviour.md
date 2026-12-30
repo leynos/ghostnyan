@@ -27,7 +27,7 @@ development headers. Keep logs under a dated scratch task.
    Compare every incremental update with a reference evaluator on generated
    histories. Run a seeded player policy against defenders through the same
    commands and reproduce its trace.
-4. [ ] Restrict targeting to local observations. Exercise sound, last known
+4. [x] Restrict targeting to local observations. Exercise sound, last known
    positions and explicit reports across a switchable link. Two worlds with the
    same observations must yield identical intentions.
 5. [ ] Coordinate reservations and support. Demonstrate two defenders
@@ -86,3 +86,12 @@ The reactive policy joins equipment to observer-specific proposals. The
 prototype has three hostile slots, so each refresh replaces just one slot's
 facts. The reference scan checks the entire materialized relation after
 arbitrary updates. Four seeded encounters compare every frame on repeat runs.
+
+The observer tests moved a hidden operative after a noise event. Investigation
+kept the same first step. A separate smoke fixture verifies that a preview can
+propose a route that physical occupancy rejects without spending AP.
+
+The rescue regression exposed a lost sighting. Onyx saw a guard before reaching
+the first resident, then tried to cut across its corner on the second route.
+Retain observed blockers until the next hostile phase or confirmed death.
+Remembering a blocker grants no targeting information.

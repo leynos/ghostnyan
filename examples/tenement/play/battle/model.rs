@@ -67,6 +67,7 @@ pub(in crate::play) enum Utility {
 pub(in crate::play) enum Intent {
     Shoot(usize),
     Step(Pos),
+    Report(usize),
     Wait,
 }
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]

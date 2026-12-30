@@ -166,7 +166,7 @@ impl Game {
             self.hover = None;
             return;
         }
-        let body = self.battle.living().find(|(_, u)| {
+        let body = self.battle.observed().find(|(_, u)| {
             let (a, b) = u.pos.screen(self.pan);
             (a - x).abs() < 26 && (b - 90..=b).contains(&y)
         });
@@ -236,7 +236,7 @@ impl Game {
         let skins = [
             "onyx", "silver", "copper", "indigo", "guard", "shield", "walker",
         ];
-        for (i, u) in self.battle.living() {
+        for (i, u) in self.battle.observed() {
             actors.push((
                 *skins.get(i).ok_or("missing skin")?,
                 [u.pos.0 - self.pan, u.pos.1, u.pos.2],
