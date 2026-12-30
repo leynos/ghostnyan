@@ -82,7 +82,7 @@ impl District {
         map.stamps.clear();
         map.cache = Pos(4, -7, 2);
         let index = id.checked_sub(1).ok_or("missing stage")?;
-        let section = include_str!("../sections")
+        let section = include_str!("../../sections")
             .split("\n\n")
             .nth(index)
             .ok_or("missing sections")?;

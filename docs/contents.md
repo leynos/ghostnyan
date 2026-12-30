@@ -1,18 +1,15 @@
 # Documentation contents
 
-[Documentation contents](contents.md) is the index for the generated project's
-documentation set.
-
 ## Project guides
 
-- [Vertical stage expansion](execplans/vertical-stages.md) covers the full
-  campaign maps.
-
-- [User guide](users-guide.md) explains how to use the generated project and
-  its public build and test commands.
+- [Documentation contents](contents.md) is the index for this guide set.
+- [Play the campaign](users-guide.md#play-the-campaign) covers the first
+  mission, flash warning, settings, controls, replay and save files.
+- [Migration to v0.2.0](v0-2-0-migration-guide.md) explains the new campaign
+  entrypoint and local progress files for players of the v0.1.0 prototype.
 - [Developer guide](developers-guide.md) explains the local workflow and
   implementation tooling for contributors.
-- [Repository layout](repository-layout.md) explains the generated project's
+- [Repository layout](repository-layout.md) explains the project's
   top-level files, directories, and ownership boundaries.
 - [Documentation style guide](documentation-style-guide.md) defines the
   spelling, structure, Markdown, Architecture Decision Record (ADR), Request
@@ -41,6 +38,12 @@ documentation set.
 
 ## Tactical prototype
 
+- [Portable action evaluation](adrs/adr-0006-portable-action-evaluation.md)
+  defines the common shot and equipment rules on Unix and Windows.
+- [Local campaign progress](adrs/adr-0005-local-campaign-progress.md) defines
+  how wins unlock operations and what the two local files store.
+- [Campaign ExecPlan](execplans/campaign.md) covers the title, settings,
+  mission selection and persistence.
 - [DBSP behaviour proposal](rfcs/rfc-0001-dbsp-behaviour.md) covers
   perception, decisions, pruning and self-play.
 - [Behaviour ExecPlan](execplans/behaviour.md) sequences the gameplay stack.

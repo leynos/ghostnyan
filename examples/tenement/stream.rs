@@ -61,12 +61,10 @@ mod tests {
     }
 
     #[test]
-    fn export_stops_on_error() -> Result<()> {
+    fn export_stops_on_error() {
         let mut first = First(Vec::new());
-        let scene = Scene::parse("@district\nscope 0 0 0")?;
-        let err = shot(&scene, &mut first)
-            .err()
-            .ok_or("lost the write failure")?;
+        let scene = Scene::parse("@district\nscope 0 0 0").expect("test fixture parse");
+        let err = shot(&scene, &mut first).expect_err("lost the write failure");
         assert_eq!(
             err.downcast_ref::<Error>().map(Error::kind),
             Some(ErrorKind::BrokenPipe),
@@ -76,14 +74,13 @@ mod tests {
             first.0 == scene.draw(0).into_raw(),
             "export the unscaled first frame"
         );
-        Ok(())
     }
 
     #[test]
-    fn export_writes_one_hundred_complete_frames_and_flushes() -> Result<()> {
-        let scene = Scene::parse("@district\nscope 0 0 0")?;
+    fn export_writes_one_hundred_complete_frames_and_flushes() {
+        let scene = Scene::parse("@district\nscope 0 0 0").expect("test fixture parse");
         let mut output = FrameCount::default();
-        shot(&scene, &mut output)?;
+        shot(&scene, &mut output).expect("test fixture shot");
         assert_eq!(output.frames, 100, "export exactly one hundred frames");
         assert_eq!(
             output.bytes,
@@ -91,17 +88,18 @@ mod tests {
             "each frame must contain complete RGBA pixels"
         );
         assert!(output.flushed, "flush the completed shot");
-        Ok(())
     }
 
     #[test]
-    fn reject_other_layouts() -> Result<()> {
+    fn reject_other_layouts() {
         let mut output = Vec::new();
-        let result = shot(&crate::layout("raid")?, &mut output);
+        let result = shot(
+            &crate::commands::layout("raid").expect("test fixture layout"),
+            &mut output,
+        );
         assert!(
             result.is_err() && output.is_empty(),
             "reject incompatible sizes before writing"
         );
-        Ok(())
     }
 }

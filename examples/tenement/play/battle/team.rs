@@ -89,22 +89,21 @@ impl Battle {
 
 #[cfg(test)]
 mod tests {
+    //! Verify that proposal order cannot change a claim.
     use proptest::prelude::*;
     use rstest::rstest;
 
     use super::{Battle, Bid, Claims, Intent, Pos};
-    use crate::{Result, play::district::District};
+    use crate::play::district::District;
 
     #[rstest]
     #[case::dead(0, false)]
     #[case::barely_alive(1, true)]
     #[case::critical_limit(20, true)]
     #[case::above_limit(21, false)]
-    fn protection_requires_a_living_critical_guard(
-        #[case] hp: i32,
-        #[case] expected: bool,
-    ) -> Result<()> {
-        let mut battle = Battle::new(District::generate(1, 0)?)?;
+    fn protection_requires_a_living_critical_guard(#[case] hp: i32, #[case] expected: bool) {
+        let mut battle = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+            .expect("test fixture new");
         let guard = Pos(1, 0, 0);
         battle.edit(4, |unit| {
             unit.hp = hp;
@@ -117,7 +116,6 @@ mod tests {
             "shield support requires a living guard at or below 20 HP"
         );
         assert_eq!(battle.protect(4), None, "only the shield can protect");
-        Ok(())
     }
 
     #[rstest]
@@ -131,8 +129,9 @@ mod tests {
         #[case] hp: i32,
         #[case] drive: i32,
         #[case] expected: bool,
-    ) -> Result<()> {
-        let mut battle = Battle::new(District::generate(1, 0)?)?;
+    ) {
+        let mut battle = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+            .expect("test fixture new");
         let guard = Pos(1, 0, 0);
         battle.edit(4, |unit| {
             unit.hp = 20;
@@ -149,12 +148,12 @@ mod tests {
             expected.then_some(guard),
             "shield support requires power, health, drive and separation"
         );
-        Ok(())
     }
 
     #[test]
-    fn adjacent_shield_has_no_gap_to_close() -> Result<()> {
-        let mut battle = Battle::new(District::generate(1, 0)?)?;
+    fn adjacent_shield_has_no_gap_to_close() {
+        let mut battle = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+            .expect("test fixture new");
         battle.edit(4, |unit| {
             unit.hp = 20;
             unit.pos = Pos(1, 0, 0);
@@ -165,12 +164,12 @@ mod tests {
             None,
             "adjacent shield has no approach to close"
         );
-        Ok(())
     }
 
     #[test]
-    fn guard_keeps_step_when_shield_does_not_bid_for_it() -> Result<()> {
-        let mut battle = Battle::new(District::generate(1, 0)?)?;
+    fn guard_keeps_step_when_shield_does_not_bid_for_it() {
+        let mut battle = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+            .expect("test fixture new");
         battle.map.board.floor = [
             Pos(0, 0, 0),
             Pos(1, 0, 0),
@@ -195,23 +194,22 @@ mod tests {
             unit.gun = 0;
         });
         battle.budget = 1;
-        battle.begin()?;
-        let shield_bid = battle.choose(5)?;
+        battle.begin().expect("apply test order");
+        let shield_bid = battle.choose(5).expect("test fixture choose");
         assert_ne!(
             shield_bid,
             Intent::Step(Pos(2, 0, 0)),
             "budget one omits support"
         );
-        let guard = battle.coordinated(4)?;
+        let guard = battle.coordinated(4).expect("test fixture coordinated");
         assert_eq!(guard, Intent::Step(Pos(2, 0, 0)), "guard retains retreat");
-        battle.resolve(4, guard)?;
-        let shield = battle.coordinated(5)?;
+        battle.resolve(4, guard).expect("test fixture resolve");
+        let shield = battle.coordinated(5).expect("test fixture coordinated");
         assert_ne!(
             shield,
             Intent::Step(Pos(2, 0, 0)),
             "shield cannot claim retreat"
         );
-        Ok(())
     }
 
     proptest! {
@@ -219,7 +217,7 @@ mod tests {
         fn grants_do_not_depend_on_arrival(order in any::<[u8;3]>(), support in any::<bool>()){
             let p=Pos(1,1,0);
             let mut slots=[4_usize,5,6];
-            slots.sort_by_key(|i|order[*i-4]);
+            slots.sort_by_key(|i|order.get(*i-4).expect("priority per defender"));
             let mut grants=Claims::default();
             for i in slots{
                 grants.submit(p,Bid{support:support && i==5,priority:std::cmp::Reverse(i)});

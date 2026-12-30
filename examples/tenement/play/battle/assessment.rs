@@ -7,8 +7,9 @@ use super::{Battle, District, Intent, Pos, Result};
 #[rstest]
 #[case::single_route(false)]
 #[case::two_commands(true)]
-fn remember_crossing(#[case] stop: bool) -> Result<()> {
-    let mut b = Battle::new(District::generate(18, 0)?)?;
+fn remember_crossing(#[case] stop: bool) {
+    let mut b = Battle::new(District::generate(18, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     b.map.board.floor = (-4..=4).map(|x| Pos(x, 0, 0)).collect();
     b.map.board.cover.clear();
     b.map.board.links.clear();
@@ -20,23 +21,27 @@ fn remember_crossing(#[case] stop: bool) -> Result<()> {
     b.observe();
     assert_eq!(b.contacts[4], None, "start outside the guard's range");
     if stop {
-        b.act(Pos(1, 0, 0))?.ok_or("expected a walk into view")?;
+        b.act(Pos(1, 0, 0))
+            .expect("test fixture act")
+            .expect("expected a walk into view");
     }
-    b.act(Pos(4, 0, 0))?.ok_or("expected a walk beyond view")?;
+    b.act(Pos(4, 0, 0))
+        .expect("test fixture act")
+        .expect("expected a walk beyond view");
     assert!(b.sightings(Pos(0, 2, 0)).is_empty(), "the guard lost sight");
     assert_eq!(
         b.goal(4),
         Some(Pos(1, 0, 0)),
         "remember the last visible step"
     );
-    Ok(())
 }
 
 #[rstest]
 #[case::detour(false, Pos(0, 1, 0))]
 #[case::upstairs(true, Pos(0, 1, 1))]
-fn shield_takes_detour(#[case] upstairs: bool, #[case] expected: Pos) -> Result<()> {
-    let mut b = Battle::new(District::generate(18, 0)?)?;
+fn shield_takes_detour(#[case] upstairs: bool, #[case] expected: Pos) {
+    let mut b = Battle::new(District::generate(18, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     b.map.board.floor = [
         Pos(0, 0, 0),
         Pos(0, 1, 0),
@@ -52,7 +57,8 @@ fn shield_takes_detour(#[case] upstairs: bool, #[case] expected: Pos) -> Result<
         b.map.board.floor = [Pos(0, 0, 0), expected, guard].into();
         b.map
             .board
-            .link(Pos(0, 0, 0), expected, crate::play::board::LinkKind::Ladder)?;
+            .link(Pos(0, 0, 0), expected, crate::play::board::LinkKind::Ladder)
+            .expect("test fixture link");
         guard
     } else {
         Pos(2, 0, 0)
@@ -66,16 +72,16 @@ fn shield_takes_detour(#[case] upstairs: bool, #[case] expected: Pos) -> Result<
     });
     b.edit(5, |u| u.pos = Pos(0, 0, 0));
     assert_eq!(
-        b.choose(5)?,
+        b.choose(5).expect("complete fixture operation"),
         Intent::Step(expected),
         "support must follow the open corridor"
     );
-    Ok(())
 }
 
 #[rstest]
-fn contested_fallback_is_scored_again() -> Result<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
+fn contested_fallback_is_scored_again() {
+    let mut b = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     b.map.board.floor = (0..4).map(|x| Pos(x, 0, 0)).collect();
     b.map.board.cover.clear();
     for i in [1, 2, 3, 6] {
@@ -88,16 +94,16 @@ fn contested_fallback_is_scored_again() -> Result<()> {
     });
     b.edit(5, |u| u.pos = Pos(3, 0, 0));
     b.record();
-    b.begin()?;
-    let actual = b.coordinated(4)?;
-    let tape = b.tape.as_ref().ok_or("missing tape")?;
+    b.begin().expect("apply test order");
+    let actual = b.coordinated(4).expect("test fixture coordinated");
+    let tape = b.tape.as_ref().expect("missing tape");
     let guard = tape
         .evaluations
         .iter()
         .filter(|evaluation| evaluation.actor == 4)
         .collect::<Vec<_>>();
     let [bid, fallback] = guard.as_slice() else {
-        return Err("expected bid and fallback".into());
+        panic!("expected bid and fallback");
     };
     assert_eq!(
         bid.winner,
@@ -119,27 +125,26 @@ fn contested_fallback_is_scored_again() -> Result<()> {
             .any(|(_, intent)| *intent == bid.winner),
         "exclude the reserved approach"
     );
-    b.resolve(4, actual)?;
-    let recording = b.tape.as_ref().ok_or("missing recording")?;
+    b.resolve(4, actual).expect("test fixture resolve");
+    let recording = b.tape.as_ref().expect("missing recording");
     let committed = recording
         .evaluation(recording.len())
-        .ok_or("missing committed evaluation")?;
+        .expect("missing committed evaluation");
     assert_eq!(
         committed.winner, actual,
         "review must show the committed fallback"
     );
-    Ok(())
 }
 
 #[rstest]
-fn investigate_reachable_neighbour() -> Result<()> {
-    let mut b = Battle::new(District::generate(18, 0)?)?;
+fn investigate_reachable_neighbour() {
+    let mut b = Battle::new(District::generate(18, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     b.map.board.floor = [Pos(0, 0, 0), Pos(1, 0, 0), Pos(3, 0, 0)].into();
     b.map.board.links.clear();
     let (step, attempted) = b.approach(Pos(0, 0, 0), Pos(3, 0, 0), &super::Cells::new());
     assert!(attempted, "the report warrants a route");
     assert_eq!(step, Some(Pos(1, 0, 0)), "approach the isolated report");
-    Ok(())
 }
 
 /// Keep the planning horizon fixed while varying one relation operation.
@@ -165,10 +170,11 @@ impl Comparison {
 #[rstest]
 #[case::tenement(1, 0)]
 #[case::radio(18, 1)]
-fn policies_choose_the_same_commands(#[case] id: usize, #[case] seed: u32) -> Result<()> {
-    let reference = trial((id, seed), 0, false, Comparison::FullScan)?;
-    let incremental = trial((id, seed), 0, false, Comparison::Incremental)?;
-    let full = trial((id, seed), 0, false, Comparison::FullGeneration)?;
+fn policies_choose_the_same_commands(#[case] id: usize, #[case] seed: u32) {
+    let reference = trial((id, seed), 0, false, Comparison::FullScan).expect("test fixture trial");
+    let incremental =
+        trial((id, seed), 0, false, Comparison::Incremental).expect("test fixture trial");
+    let full = trial((id, seed), 0, false, Comparison::FullGeneration).expect("test fixture trial");
     assert_eq!(
         reference, incremental,
         "join policy must preserve decisions"
@@ -177,19 +183,21 @@ fn policies_choose_the_same_commands(#[case] id: usize, #[case] seed: u32) -> Re
         incremental, full,
         "generation policy must preserve decisions"
     );
-    Ok(())
 }
 
 /// Compare the join, generation and search policies with the same horizon.
 #[test]
 #[ignore = "run explicitly in release mode for same-host timing evidence"]
-fn paired_latency() -> Result<()> {
+fn paired_latency() {
     for (id, seed) in (1..=29).flat_map(|id| (0..3).map(move |seed| (id, seed))) {
         for hold in [0, 6] {
             for recording in [false, true] {
-                let reference = trial((id, seed), hold, recording, Comparison::FullScan)?;
-                let incremental = trial((id, seed), hold, recording, Comparison::Incremental)?;
-                let full = trial((id, seed), hold, recording, Comparison::FullGeneration)?;
+                let reference = trial((id, seed), hold, recording, Comparison::FullScan)
+                    .expect("run the comparison");
+                let incremental = trial((id, seed), hold, recording, Comparison::Incremental)
+                    .expect("run the comparison");
+                let full = trial((id, seed), hold, recording, Comparison::FullGeneration)
+                    .expect("run the comparison");
                 assert_eq!(
                     reference, incremental,
                     "decision mismatch for {id}/{seed}/{hold}/{recording}"
@@ -201,7 +209,6 @@ fn paired_latency() -> Result<()> {
             }
         }
     }
-    Ok(())
 }
 
 /// Time deployment, complete play and defender decisions as separate spans.
@@ -211,7 +218,7 @@ fn trial(
     recording: bool,
     variant: Comparison,
 ) -> Result<Vec<Intent>> {
-    use std::time::Instant;
+    use std::{io::Write, time::Instant};
     let start = Instant::now();
     let tactics = variant.tactics()?;
     let mut b = Battle::with_tactics(District::generate(id, seed)?, super::Patrol::Live, tactics)?;
@@ -245,9 +252,11 @@ fn trial(
     if let Some(tape) = &b.tape {
         tape.replay()?;
     }
-    println!(
+    writeln!(
+        std::io::stdout().lock(),
         "trial,{id},{seed},{hold},{recording},{variant:?},{setup},{play},{},{},{durations:?}",
-        b.work.routes, b.work.candidates
-    );
+        b.work.routes,
+        b.work.candidates
+    )?;
     Ok(log)
 }

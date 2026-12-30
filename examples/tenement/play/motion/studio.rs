@@ -124,8 +124,25 @@ impl Player {
         i32::from((21..74).contains(&t)) + i32::from((33..61).contains(&t))
     }
 
+    /// Some firing frames contain several painted bursts. Recoil the steady
+    /// torso instead, using the same bearing and planted boots.
+    fn shooting_pose(&self, g: &Game) -> (Pose, i32) {
+        let mut pose = self.pose;
+        if pose.clip != Clip::Fire || g.flashes() {
+            return (pose, 0);
+        }
+        let lift = match pose.image {
+            2 | 5 => 1,
+            3 | 4 => 3,
+            _ => 0,
+        };
+        pose.clip = Clip::Rest;
+        pose.image = 0;
+        (pose, lift)
+    }
+
     fn paint(&self, g: &Game, out: &mut RgbaImage) -> Result<()> {
-        let pose = self.pose;
+        let (pose, recoil) = self.shooting_pose(g);
         let page = sheet(self.slot, pose.clip)?;
         let (w, h) = if self.slot >= 7 {
             page.dimensions()
@@ -138,7 +155,7 @@ impl Player {
         let tile = imageops::crop_imm(page, pose.image * w, pose.row() * h, w, h);
         let left = self.origin.0 - i32::try_from(w.midpoint(0))?;
         let top = self.origin.1 - if self.slot >= 7 { 91 } else { 111 };
-        let breathing = self.breath(g);
+        let breathing = self.breath(g) + recoil;
         for (x, y, pixel) in tile.pixels() {
             if pixel.0.last() == Some(&0) {
                 continue;
@@ -283,15 +300,16 @@ mod glass_tests {
     use rstest::rstest;
 
     use super::{Occlusion, paint_texel};
-    use crate::{Result, district::assemble};
+    use crate::district::assemble;
 
     #[rstest]
     #[case("glass")]
     #[case("r.glass")]
     #[case("-r.glass")]
-    fn pane_tints_actor_behind_but_not_in_front(#[case] asset: &str) -> Result<()> {
-        let (background, motion) = assemble(&format!("@district dry\n{asset} 0 0 0"))?;
-        let &(cx, cy) = motion.glass.keys().next().ok_or("no translucent glass")?;
+    fn pane_tints_actor_behind_but_not_in_front(#[case] asset: &str) {
+        let (background, motion) =
+            assemble(&format!("@district dry\n{asset} 0 0 0")).expect("complete fixture operation");
+        let &(cx, cy) = motion.glass.keys().next().expect("no translucent glass");
         let (left, top) = (cx.saturating_sub(4), cy.saturating_sub(4));
         let mut front = RgbaImage::new(9, 9);
         let mut behind = RgbaImage::new(9, 9);
@@ -303,8 +321,13 @@ mod glass_tests {
                 let base = *background.get_pixel(point.0, point.1);
                 *front.get_pixel_mut(x, y) = base;
                 *behind.get_pixel_mut(x, y) = base;
-                let rear_pane = motion
-                    .foreground_glass((i32::try_from(point.0)?, i32::try_from(point.1)?), i64::MIN);
+                let rear_pane = motion.foreground_glass(
+                    (
+                        i32::try_from(point.0).expect("test fixture try from"),
+                        i32::try_from(point.1).expect("test fixture try from"),
+                    ),
+                    i64::MIN,
+                );
                 pane_pixels += usize::from(rear_pane.is_some());
                 paint_texel(front.get_pixel_mut(x, y), actor, 255, Occlusion::Clear);
                 paint_texel(
@@ -327,7 +350,6 @@ mod glass_tests {
             front.pixels().zip(behind.pixels()).any(|(a, b)| a != b),
             "foreground pane must tint the actor behind it"
         );
-        Ok(())
     }
 
     #[rstest]

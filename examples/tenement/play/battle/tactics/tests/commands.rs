@@ -7,33 +7,36 @@ use super::{Aim, Battle, District, Order, SWITCH, Weapon, assert_replayed_relati
 use crate::play::battle::{Notice, Rejection, Utility};
 
 #[test]
-fn every_defender_phase_transition_publishes_and_replays_current_facts() -> super::Result<()> {
-    let mut battle = Battle::new(District::generate(2, 0)?)?;
+fn every_defender_phase_transition_publishes_and_replays_current_facts() {
+    let mut battle = Battle::new(District::generate(2, 0).expect("complete fixture operation"))
+        .expect("complete fixture operation");
     battle.record();
-    battle.begin()?;
-    assert_replayed_relation(&battle)?;
+    battle.begin().expect("complete fixture operation");
+    assert_replayed_relation(&battle);
     for actor in 4..7 {
-        let intent = battle.coordinated(actor)?;
-        battle.resolve(actor, intent)?;
-        assert_replayed_relation(&battle)?;
+        let intent = battle
+            .coordinated(actor)
+            .expect("complete fixture operation");
+        battle
+            .resolve(actor, intent)
+            .expect("complete fixture operation");
+        assert_replayed_relation(&battle);
     }
-    Ok(())
 }
 
 #[rstest]
 #[case::no_heat(Utility::Vent)]
 #[case::full_health(Utility::Heal)]
 #[case::full_magazine(Utility::Reload)]
-fn rejected_utility_records_notice_without_regenerating_offers(
-    #[case] utility: Utility,
-) -> crate::Result<()> {
-    let mut battle = Battle::new(District::generate(2, 0)?)?;
+fn rejected_utility_records_notice_without_regenerating_offers(#[case] utility: Utility) {
+    let mut battle = Battle::new(District::generate(2, 0).expect("complete fixture operation"))
+        .expect("complete fixture operation");
     battle.record();
     let before = battle.work;
     let enabled = battle.tactics.facts.enabled.clone();
     let offers = battle.tactics.facts.offers.clone();
     let active = battle.tactics.active.clone();
-    battle.utility(utility)?;
+    battle.utility(utility).expect("complete fixture operation");
     assert_eq!(
         battle.notice,
         Notice::Denied(Rejection::Unavailable),
@@ -44,34 +47,38 @@ fn rejected_utility_records_notice_without_regenerating_offers(
     assert_eq!(battle.tactics.facts.offers, offers, "keep offers");
     assert_eq!(battle.tactics.active, active, "keep eligible actions");
     assert_eq!(
-        battle.tape.as_ref().ok_or("missing tape")?.len(),
+        battle.tape.as_ref().expect("missing tape").len(),
         1,
         "record the denial"
     );
-    assert_replayed_relation(&battle)
+    assert_replayed_relation(&battle);
 }
 
 #[test]
-fn utility_refresh_counts_defender_routes_outside_decision_calls() -> super::Result<()> {
-    let mut battle = super::exposed_guard(21, 24)?;
+fn utility_refresh_counts_defender_routes_outside_decision_calls() {
+    let mut battle = super::exposed_guard(21, 24).expect("complete fixture operation");
     battle.edit(4, |guard| guard.gun = 0);
     let mut expected = 0;
     for actor in (4..7).filter(|&slot| battle.online(slot)) {
-        let unit = battle.unit(actor).ok_or("missing defender")?;
-        expected += battle.opportunities(actor, unit)?.2;
+        let unit = battle.unit(actor).expect("missing defender");
+        expected += battle
+            .opportunities(actor, unit)
+            .expect("complete fixture operation")
+            .2;
     }
     assert!(
         expected > 0,
         "fixture must request at least one defender route"
     );
     let before = battle.work.routes;
-    battle.utility(Utility::Guard)?;
+    battle
+        .utility(Utility::Guard)
+        .expect("complete fixture operation");
     assert_eq!(
         battle.work.routes - before,
         expected,
         "count routes requested by consequence refresh"
     );
-    Ok(())
 }
 
 proptest! {
@@ -90,7 +97,7 @@ proptest! {
             let expected=super::expected_facts(&battle).expect("independent offers").offers.len();
             prop_assert!(expected>1, "guard must exercise multiple offers");
             prop_assert_eq!(battle.work.generated - prior_generated, expected);
-            assert_replayed_relation(&battle).expect("reserve command relation");
+            assert_replayed_relation(&battle);
         }
 
         battle.select(3);
@@ -101,42 +108,42 @@ proptest! {
         prop_assert!(sensor_shot, "shield sensor shot must be legal");
         battle.act(shield).expect("legal sensor shot");
         prop_assert_eq!(battle.unit(5).expect("shield").sensor, 0);
-        assert_replayed_relation(&battle).expect("sensor command relation");
+        assert_replayed_relation(&battle);
 
         battle.select(2);
         prop_assert!(matches!(battle.preview(SWITCH), Order::Walk(_)));
         battle.act(SWITCH).expect("legal power command");
         prop_assert!(battle.offline);
-        assert_replayed_relation(&battle).expect("power command relation");
+        assert_replayed_relation(&battle);
         prop_assert!(!battle.tactics.facts.enabled.iter().any(|row| row.0 == 6));
 
         battle.select(0);
         battle.utility(Utility::Smoke).expect("legal smoke order");
-        assert_replayed_relation(&battle).expect("smoke command relation");
+        assert_replayed_relation(&battle);
     }
 }
 
 /// Neither selection nor rejection changes a defender input.
 #[test]
-fn uncommitted_targets_generate_no_offers() -> super::Result<()> {
-    let mut battle = Battle::new(District::generate(2, 0)?)?;
+fn uncommitted_targets_generate_no_offers() {
+    let mut battle = Battle::new(District::generate(2, 0).expect("complete fixture operation"))
+        .expect("complete fixture operation");
     let before = battle.work.generated;
     assert!(before > 1, "this board must expose several offers");
-    let ally = battle.unit(1).ok_or("missing ally")?.pos;
+    let ally = battle.unit(1).expect("missing ally").pos;
     assert!(
         matches!(battle.preview(ally), Order::Select(1)),
         "select a friendly unit"
     );
-    battle.act(ally)?;
+    battle.act(ally).expect("complete fixture operation");
     let outside = super::Pos(99, 99, 0);
     assert!(
         matches!(battle.preview(outside), Order::Denied(_)),
         "outside the board"
     );
-    battle.act(outside)?;
+    battle.act(outside).expect("complete fixture operation");
     assert_eq!(
         battle.work.generated, before,
         "unchanged inputs must not rebuild the relation"
     );
-    Ok(())
 }

@@ -25,18 +25,42 @@ pub(super) struct District {
     pub(super) stamps: Vec<(&'static str, Pos, i32, i32)>,
 }
 
+/// The venue is shared by the briefing, mission select and map compiler.
+pub(super) struct Venue {
+    pub name: &'static str,
+    pub area: &'static str,
+    pub item: &'static str,
+    art: &'static str,
+}
+
+/// Read the same row for the briefing and the board, e.g. 2 gives Wash Day.
+pub(super) fn venue(id: usize) -> Result<Venue> {
+    let line = include_str!("../venues")
+        .lines()
+        .nth(id.checked_sub(1).ok_or("mission starts at 1")?)
+        .ok_or("mission outside 1..29")?;
+    let [name, area, item, art] = line
+        .split('|')
+        .collect::<Vec<_>>()
+        .try_into()
+        .map_err(|_| "broken mission")?;
+    Ok(Venue {
+        name,
+        area,
+        item,
+        art,
+    })
+}
+
 impl District {
     /// Generate an operation. Seed zero keeps the first wing compact.
     pub fn generate(id: usize, seed: u32) -> Result<Self> {
-        let line = include_str!("../venues")
-            .lines()
-            .nth(id.checked_sub(1).ok_or("mission starts at 1")?)
-            .ok_or("mission outside 1..29")?;
-        let [name, area, item, art] = line
-            .split('|')
-            .collect::<Vec<_>>()
-            .try_into()
-            .map_err(|_| "broken mission")?;
+        let Venue {
+            name,
+            area,
+            item,
+            art,
+        } = venue(id)?;
         let [floor, wall, window, hero, side, small, light] = art
             .split_whitespace()
             .collect::<Vec<_>>()

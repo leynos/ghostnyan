@@ -2,81 +2,86 @@
 //! Bevy scenarios also verify that live phase orders use the coordination rules.
 use rstest::rstest;
 
-use super::{Aim, Battle, District, Notice, Order, Pos, Result as TestResult, Weapon};
+use super::{Aim, Battle, District, Notice, Order, Pos, Result as TestResult, Utility, Weapon};
 
 #[rstest]
 #[case(Aim::Rifle)]
 #[case(Aim::Sensor)]
 #[case(Aim::Drive)]
-fn compartment_hit(#[case] aim: Aim) -> TestResult<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
+fn compartment_hit(#[case] aim: Aim) {
+    let mut b = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     b.aim = aim;
-    let hp = b.unit(4).ok_or("guard")?.hp;
+    let hp = b.unit(4).expect("guard").hp;
     let damage = b.forecast(4);
-    b.fire((0, 4), (32, aim.armour(4), 100), aim)?;
-    let mut guard = b.unit(4).ok_or("guard")?;
+    b.fire((0, 4), (32, aim.armour(4), 100), aim)
+        .expect("test fixture fire");
+    let mut guard = b.unit(4).expect("guard");
     assert_eq!(damage, 30, "preview should account for component armour");
     assert_eq!(*aim.pool(&mut guard), 0, "standard hit disables {aim:?}");
     assert_eq!(guard.hp, hp, "excess damage must not spill");
-    Ok(())
 }
 
 #[test]
-fn lock_and_contact() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
+fn lock_and_contact() {
+    let mut b = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     let target = Pos(-2, 3, 0);
     b.edit(4, |u| u.pos = target);
     b.edit(0, |u| u.heat = 82);
-    b.act(target)?;
-    b.utility(crate::play::Utility::Vent)?;
+    b.act(target).expect("test fixture act");
+    b.utility(Utility::Vent).expect("use utility");
     assert!(
         matches!(b.preview(target), Order::Denied(_)),
         "vent cannot bypass a lock"
     );
     b.output = Weapon::Pistol;
-    b.act(target)?;
+    b.act(target).expect("test fixture act");
     b.edit(0, |u| u.rounds = 0);
     b.output = Weapon::Baton;
-    b.act(target)?;
-    let actor = b.unit(0).ok_or("scout")?;
+    b.act(target).expect("test fixture act");
+    let actor = b.unit(0).expect("scout");
     assert_eq!(
         (actor.heat, actor.ap, actor.rounds),
         (65, 15, 0),
         "two unpowered attacks during lock"
     );
     assert!(actor.locked, "unpowered attacks do not clear a lock");
-    b.end()?;
-    assert!(!b.unit(0).ok_or("scout")?.locked, "cooled under 60");
-    Ok(())
+    b.end().expect("test fixture end");
+    assert!(!b.unit(0).expect("scout").locked, "cooled under 60");
 }
 
 #[test]
-fn reserved_points_cannot_cool() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
+fn reserved_points_cannot_cool() {
+    let mut b = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     for i in 4..7 {
         b.edit(i, |u| u.hp = 0);
     }
     b.edit(0, |u| u.heat = 80);
-    b.utility(crate::play::Utility::Guard)?;
-    b.end()?;
+    b.utility(Utility::Guard).expect("use utility");
+    b.end().expect("test fixture end");
     assert_eq!(
-        b.unit(0).ok_or("scout")?.heat,
+        b.unit(0).expect("scout").heat,
         45,
         "only 80 AP for rest, then passive cooling"
     );
-    Ok(())
 }
 
 #[test]
-fn replay_choices() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(2, 0)?)?;
+fn replay_choices() {
+    let mut b = Battle::new(District::generate(2, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     b.record();
     b.select(2);
     let Order::Walk(expected) = b.preview(b.map.cache) else {
-        return Err("package route should be walkable".into());
+        panic!("package route should be walkable");
     };
-    let origin = b.unit(2).ok_or("scout")?.pos;
-    let route = b.act(b.map.cache)?.ok_or("accepted route missing")?;
+    let origin = b.unit(2).expect("scout").pos;
+    let route = b
+        .act(b.map.cache)
+        .expect("test fixture act")
+        .expect("accepted route missing");
     assert_eq!(
         route, expected,
         "execution should return every previewed path edge"
@@ -86,15 +91,15 @@ fn replay_choices() -> TestResult<()> {
         Some(&origin),
         "the animation route must start at the actor's feet"
     );
-    b.end()?;
-    b.act(super::EXIT)?;
-    let mut tape = b.tape.take().ok_or("missing recording")?;
+    b.end().expect("test fixture end");
+    b.act(super::EXIT).expect("test fixture act");
+    let mut tape = b.tape.take().expect("missing recording");
     assert_eq!(
         tape.frames.len(),
         6,
         "move, phase boundary, three defenders and return"
     );
-    let replay = tape.replay()?;
+    let replay = tape.replay().expect("test fixture replay");
     assert_eq!(
         replay.status,
         super::Status::Won,
@@ -102,18 +107,20 @@ fn replay_choices() -> TestResult<()> {
     );
     tape.frames.pop();
     assert!(tape.replay().is_err(), "truncation must be detected");
-    Ok(())
 }
 
 #[test]
-fn carrier_drop_preserves_shot_cue() -> TestResult<()> {
-    let mut battle = Battle::new(District::generate(1, 0)?)?;
+fn carrier_drop_preserves_shot_cue() {
+    let mut battle = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     battle.record();
     battle.edit(4, |unit| {
         unit.hp = 1;
         unit.cargo = true;
     });
-    battle.fire((0, 4), (32, 6, 100), Aim::Snap)?;
+    battle
+        .fire((0, 4), (32, 6, 100), Aim::Snap)
+        .expect("test fixture fire");
     assert_eq!(
         battle.notice,
         Notice::Drop,
@@ -125,18 +132,18 @@ fn carrier_drop_preserves_shot_cue() -> TestResult<()> {
     );
     assert_eq!(
         battle.map.cache,
-        battle.unit(4).ok_or("guard")?.pos,
+        battle.unit(4).expect("guard").pos,
         "package should fall at the guard"
     );
-    Ok(())
 }
 
 #[test]
-fn retracted_winner() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
+fn retracted_winner() {
+    let mut b = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     b.edit(4, |u| u.pos = Pos(-2, 3, 0));
     assert_eq!(
-        b.choose(4)?,
+        b.choose(4).expect("complete fixture operation"),
         super::Intent::Shoot(0),
         "visible target should win"
     );
@@ -145,8 +152,11 @@ fn retracted_winner() -> TestResult<()> {
         u.drive = 0;
         u.sensor = 0;
     });
-    assert_eq!(b.choose(4)?, super::Intent::Wait, "stale shot must retract");
-    Ok(())
+    assert_eq!(
+        b.choose(4).expect("complete fixture operation"),
+        super::Intent::Wait,
+        "stale shot must retract"
+    );
 }
 
 use rstest_bdd_harness_bevy::{BevyAttributePolicy, BevyHarness, BevyScenario};
@@ -163,8 +173,7 @@ fn ambush(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
     for i in 5..7 {
         b.edit(i, |u| u.hp = 0);
     }
-    b.utility(super::Utility::Guard)
-        .expect("reserve reaction AP");
+    b.utility(Utility::Guard).expect("reserve reaction AP");
     assert_eq!(
         b.choose(4).expect("decision"),
         super::Intent::Shoot(0),
@@ -199,8 +208,9 @@ fn stopped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 fn interruption() {}
 
 #[test]
-fn unseen_guard_is_not_a_target() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(18, 0)?)?;
+fn unseen_guard_is_not_a_target() {
+    let mut b = Battle::new(District::generate(18, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     let hidden = Pos(-2, 3, 0);
     b.edit(4, |u| u.pos = hidden);
     b.smoke = Some(hidden);
@@ -210,21 +220,21 @@ fn unseen_guard_is_not_a_target() -> TestResult<()> {
         "preview must match an empty tile"
     );
     let before = b.unit(0);
-    assert!(b.act(hidden)?.is_none(), "the real guard blocks execution");
+    assert!(
+        b.act(hidden).expect("complete fixture operation").is_none(),
+        "the real guard blocks execution"
+    );
     assert_eq!(
         before,
         b.unit(0),
         "blocked route must leave position and AP intact"
     );
-    Ok(())
 }
 
 #[test]
-fn unseen_guard_is_absent_from_picker_and_render() -> TestResult<()> {
-    use winit::dpi::{PhysicalPosition, PhysicalSize};
-
+fn unseen_guard_is_absent_from_picker_and_render() {
     let hidden = Pos(-2, 3, 0);
-    let mut game = super::super::Game::start(18, 0, false)?;
+    let mut game = super::super::Game::start(18, 0, false).expect("test fixture start");
     game.battle.edit(4, |unit| unit.pos = hidden);
     game.battle.smoke = Some(hidden);
     assert!(
@@ -236,22 +246,24 @@ fn unseen_guard_is_absent_from_picker_and_render() -> TestResult<()> {
         "smoke must hide the guard from the squad"
     );
 
-    let mut without_guard = super::super::Game::start(18, 0, false)?;
+    let mut without_guard = super::super::Game::start(18, 0, false).expect("test fixture start");
     without_guard.battle.edit(4, |unit| {
         unit.pos = hidden;
         unit.hp = 0;
     });
     without_guard.battle.smoke = Some(hidden);
-    game.prepare_frame(0)?;
-    without_guard.prepare_frame(0)?;
+    game.prepare_frame(0).expect("test fixture prepare frame");
+    without_guard
+        .prepare_frame(0)
+        .expect("test fixture prepare frame");
     assert!(
-        game.draw(0)? == without_guard.draw(0)?,
+        game.draw(0).expect("complete fixture operation")
+            == without_guard.draw(0).expect("complete fixture operation"),
         "rendering must not disclose a hidden actor"
     );
 
     let (x, y) = hidden.screen(0);
-    let size = PhysicalSize::new(super::super::CANVAS.0, super::super::CANVAS.1);
-    game.pointer(PhysicalPosition::new(x.try_into()?, y.try_into()?), size);
+    game.point(Some((x, y)));
     assert_eq!(
         game.hover,
         Some(hidden),
@@ -261,10 +273,7 @@ fn unseen_guard_is_absent_from_picker_and_render() -> TestResult<()> {
         matches!(game.battle.preview(hidden), Order::Walk(_)),
         "the cursor must offer movement rather than a hidden target"
     );
-    game.pointer(
-        PhysicalPosition::new(x.try_into()?, (y - 70).try_into()?),
-        size,
-    );
+    game.point(Some((x, y - 70)));
     assert_ne!(
         game.hover,
         Some(hidden),
@@ -277,13 +286,15 @@ fn unseen_guard_is_absent_from_picker_and_render() -> TestResult<()> {
         game.battle.observed().any(|(id, _)| id == 4),
         "the same guard must be visible when smoke clears"
     );
-    game.prepare_frame(1)?;
-    without_guard.prepare_frame(1)?;
+    game.prepare_frame(1).expect("test fixture prepare frame");
+    without_guard
+        .prepare_frame(1)
+        .expect("test fixture prepare frame");
     assert!(
-        game.draw(1)? != without_guard.draw(1)?,
+        game.draw(1).expect("complete fixture operation")
+            != without_guard.draw(1).expect("complete fixture operation"),
         "a visible guard must change the rendered frame"
     );
-    Ok(())
 }
 
 #[given("a guard and a shield sharing one approach")]

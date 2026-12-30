@@ -34,32 +34,34 @@ mod tests {
         super::{Battle, District, Intent},
         Patrol,
     };
-    use crate::Result;
 
     #[rstest]
     #[case(Patrol::Live, 24)]
     #[case(Patrol::Line, 32)]
     #[case(Patrol::Heavy, 45)]
-    fn combat_power(#[case] pack: Patrol, #[case] power: i32) -> Result<()> {
-        let mut battle = Battle::with_patrol(District::tower(1, 0)?, pack)?;
+    fn combat_power(#[case] pack: Patrol, #[case] power: i32) {
+        let mut battle =
+            Battle::with_patrol(District::tower(1, 0).expect("test fixture tower"), pack)
+                .expect("test fixture with patrol");
         battle.record();
-        battle.begin()?;
-        let guard = battle.unit(4).ok_or("guard")?;
+        battle.begin().expect("apply test order");
+        let guard = battle.unit(4).expect("guard");
         let (target, before) = battle
             .sightings(guard.pos)
             .into_iter()
             .next()
-            .ok_or("no target")?;
-        battle.resolve(4, Intent::Shoot(target))?;
+            .expect("no target");
+        battle
+            .resolve(4, Intent::Shoot(target))
+            .expect("test fixture resolve");
         let expected = before.hp - (power - 6);
-        let tape = battle.tape.as_ref().ok_or("no tape")?;
-        let replay = tape.replay()?;
+        let tape = battle.tape.as_ref().expect("no tape");
+        let replay = tape.replay().expect("test fixture replay");
         assert_eq!(replay.patrol, pack, "a replay must retain {pack:?}");
         assert_eq!(
             replay.unit(target).map(|u| u.hp),
             Some(expected),
             "the guard must hit on seed zero with power {power}"
         );
-        Ok(())
     }
 }

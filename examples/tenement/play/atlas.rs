@@ -131,9 +131,10 @@ mod tests {
     #[case(1, 0)]
     #[case(20, 1)]
     #[case(29, 2)]
-    fn geometry(#[case] id: usize, #[case] seed: u32) -> crate::Result<()> {
-        let b = Battle::new(District::generate(id, seed)?)?;
-        let data = describe(&b, None)?;
+    fn geometry(#[case] id: usize, #[case] seed: u32) {
+        let b = Battle::new(District::generate(id, seed).expect("generate compact map"))
+            .expect("deploy test squad");
+        let data = describe(&b, None).expect("describe frame");
         let count = |key: &str| data.lines().filter(|l| l.starts_with(key)).count();
         assert_eq!(
             count("floor "),
@@ -155,15 +156,22 @@ mod tests {
         );
         for line in data.lines().skip(1) {
             let mut parts = line.split_whitespace().rev();
-            let y = parts.next().ok_or("y")?.parse::<i32>()?;
-            let x = parts.next().ok_or("x")?.parse::<i32>()?;
+            let y = parts
+                .next()
+                .expect("y")
+                .parse::<i32>()
+                .expect("integer grid coordinate");
+            let x = parts
+                .next()
+                .expect("x")
+                .parse::<i32>()
+                .expect("integer grid coordinate");
             assert!(
                 (56..1960 + b.map.extra * 56).contains(&x)
                     && (28..1232 + b.map.extra * 28).contains(&y),
                 "clipped {line}"
             );
         }
-        Ok(())
     }
 
     #[test]
@@ -177,16 +185,23 @@ mod tests {
     }
 
     #[test]
-    fn valid_stage_writes_complete_manifest_and_png() -> crate::Result<()> {
+    fn valid_stage_writes_complete_manifest_and_png() {
         let mut bytes = Vec::new();
-        super::write(1, 0, &mut bytes)?;
+        super::write(1, 0, &mut bytes).expect("test fixture write");
         let separator = bytes
             .windows(2)
             .position(|pair| pair == b"\n\n")
-            .ok_or("separator")?;
-        let manifest = std::str::from_utf8(&bytes[..separator])?;
-        let image = image::load_from_memory(&bytes[separator + 2..])?;
-        let expected = describe(&Battle::new(District::generate(1, 0)?)?, None)?;
+            .expect("separator");
+        let manifest =
+            std::str::from_utf8(bytes.split_at(separator).0).expect("test fixture from utf8");
+        let image = image::load_from_memory(bytes.split_at(separator + 2).1)
+            .expect("test fixture load from memory");
+        let expected = describe(
+            &Battle::new(District::generate(1, 0).expect("test fixture generate"))
+                .expect("test fixture new"),
+            None,
+        )
+        .expect("test fixture describe");
         assert_eq!(
             manifest,
             expected.trim_end(),
@@ -202,16 +217,16 @@ mod tests {
             manifest.contains("exit -3 5 0 "),
             "include projected extraction marker"
         );
-        Ok(())
     }
 
     #[test]
-    fn link_markers_follow_authored_kind() -> crate::Result<()> {
-        let mut battle = Battle::new(District::generate(1, 0)?)?;
+    fn link_markers_follow_authored_kind() {
+        let mut battle = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+            .expect("test fixture new");
         for link in battle.map.board.links.values_mut() {
             link.kind = LinkKind::Ladder;
         }
-        let manifest = describe(&battle, None)?;
+        let manifest = describe(&battle, None).expect("test fixture describe");
         assert_eq!(
             manifest
                 .lines()
@@ -228,7 +243,6 @@ mod tests {
             4,
             "label both ends of the authored ladder links"
         );
-        Ok(())
     }
 
     proptest! {
@@ -241,17 +255,17 @@ mod tests {
             let size = (2016 + 56 * battle.map.extra, 1260 + 28 * battle.map.extra);
             let rows = data.lines().skip(1).map(|line| {
                 let fields = line.split_whitespace().collect::<Vec<_>>();
-                let numbers = fields[1..].iter().map(|field| field.parse::<i32>().expect("coordinate"))
+                let numbers = fields.iter().skip(1).map(|field| field.parse::<i32>().expect("coordinate"))
                     .collect::<Vec<_>>();
-                (fields[0], numbers)
+                (*fields.first().expect("manifest row kind"), numbers)
             }).collect::<Vec<_>>();
             let floor = rows.iter().filter(|(kind, _)| *kind == "floor")
-                .map(|(_, numbers)| &numbers[..3]).collect::<Vec<_>>();
+                .map(|(_, numbers)| numbers.get(..3).expect("world coordinates")).collect::<Vec<_>>();
             for (kind, numbers) in &rows {
-                prop_assert!((56..size.0 - 56).contains(&numbers[3]), "clipped {kind} at {numbers:?}");
-                prop_assert!((28..size.1 - 28).contains(&numbers[4]), "clipped {kind} at {numbers:?}");
+                prop_assert!((56..size.0 - 56).contains(numbers.get(3).expect("screen x")), "clipped {kind} at {numbers:?}");
+                prop_assert!((28..size.1 - 28).contains(numbers.get(4).expect("screen y")), "clipped {kind} at {numbers:?}");
                 if !matches!(*kind, "floor" | "blocked") {
-                    prop_assert!(floor.contains(&&numbers[..3]), "{kind} outside floor at {numbers:?}");
+                    prop_assert!(floor.contains(&numbers.get(..3).expect("world coordinates")), "{kind} outside floor at {numbers:?}");
                 }
             }
             prop_assert_eq!(rows.iter().filter(|(kind, _)| *kind == "stairs").count(), 2);
@@ -278,15 +292,17 @@ mod tests {
     #[case(0)]
     #[case(1)]
     #[case(2)]
-    fn deck_stream_contains_only_requested_floor(#[case] z: i32) -> crate::Result<()> {
+    fn deck_stream_contains_only_requested_floor(#[case] z: i32) {
         let mut bytes = Vec::new();
-        super::deck(1, z, &mut bytes)?;
+        super::deck(1, z, &mut bytes).expect("test fixture deck");
         let separator = bytes
             .windows(2)
             .position(|part| part == b"\n\n")
-            .ok_or("missing atlas separator")?;
-        let manifest = std::str::from_utf8(&bytes[..separator])?;
-        let image = image::load_from_memory(&bytes[separator + 2..])?;
+            .expect("missing atlas separator");
+        let manifest =
+            std::str::from_utf8(bytes.split_at(separator).0).expect("test fixture from utf8");
+        let image = image::load_from_memory(bytes.split_at(separator + 2).1)
+            .expect("test fixture load from memory");
         assert_eq!(
             (image.width(), image.height()),
             (3264, 2400),
@@ -300,31 +316,32 @@ mod tests {
                 .all(|line| { line.split_whitespace().nth(3) == Some(floor.as_str()) }),
             "all pins and terrain must belong to floor {z}"
         );
-        let map = District::tower(1, 0)?;
+        let map = District::tower(1, 0).expect("test fixture tower");
         let p = *map
             .board
             .floor
             .iter()
             .find(|p| p.2 == z)
-            .ok_or("missing floor")?;
+            .expect("missing floor");
         let (sx, sy) = Pos(p.0 + 23, p.1 + 7, 0).screen(0);
         assert!(
             manifest.contains(&format!("floor {} {} {z} {sx} {sy}", p.0, p.1)),
             "translated floor pin must match the rendered camera on floor {z}"
         );
-        Ok(())
     }
 
     #[test]
-    fn roof_export_keeps_pins_on_the_rendered_deck() -> crate::Result<()> {
+    fn roof_export_keeps_pins_on_the_rendered_deck() {
         let mut data = Vec::new();
-        super::deck(1, 2, &mut data)?;
+        super::deck(1, 2, &mut data).expect("test fixture deck");
         let separator = data
             .windows(2)
             .position(|pair| pair == b"\n\n")
-            .ok_or("missing atlas manifest separator")?;
-        let manifest = std::str::from_utf8(&data[..separator])?;
-        let image = image::load_from_memory(&data[separator + 2..])?;
+            .expect("missing atlas manifest separator");
+        let manifest =
+            std::str::from_utf8(data.split_at(separator).0).expect("test fixture from utf8");
+        let image = image::load_from_memory(data.split_at(separator + 2).1)
+            .expect("test fixture load from memory");
         assert_eq!(image.dimensions(), (3264, 2400), "export the whole roof");
         let mut tiles = 0;
         for line in manifest.lines().filter(|line| line.starts_with("floor ")) {
@@ -332,16 +349,20 @@ mod tests {
                 .split_whitespace()
                 .skip(1)
                 .map(str::parse::<i32>)
-                .collect::<Result<Vec<_>, _>>()?;
+                .collect::<Result<Vec<_>, _>>()
+                .expect("test fixture split whitespace");
             let &[_, _, z, x, y] = values.as_slice() else {
-                return Err("invalid floor pin".into());
+                panic!("invalid floor pin");
             };
             assert_eq!(z, 2, "roof export must contain only roof floor pins");
             assert!(
                 (56..3208).contains(&x) && (28..2372).contains(&y),
                 "roof pin must fit the image at ({x},{y})"
             );
-            let ink = image.get_pixel(u32::try_from(x)?, u32::try_from(y)?);
+            let ink = image.get_pixel(
+                u32::try_from(x).expect("test fixture try from"),
+                u32::try_from(y).expect("test fixture try from"),
+            );
             assert_ne!(
                 ink.0[..3],
                 [12, 13, 20],
@@ -350,6 +371,5 @@ mod tests {
             tiles += 1;
         }
         assert!(tiles > 100, "roof export must retain its walkable floor");
-        Ok(())
     }
 }

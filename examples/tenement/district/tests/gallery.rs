@@ -16,9 +16,9 @@ fn district_examples(
         Location("market")
     )]
     location: Location,
-) -> Result<()> {
+) {
     let name = location.0;
-    let example = crate::layout(name)?;
+    let example = crate::commands::layout(name).expect("test fixture layout");
     assert_eq!(
         example.dimensions(),
         (1440, 810),
@@ -26,7 +26,6 @@ fn district_examples(
     );
     let sample = |tick| imageops::crop_imm(&example.draw(tick), 512, 0, 928, 810).to_image();
     assert!(sample(0) != sample(21), "{name} must show motion indoors");
-    Ok(())
 }
 
 /// Subtract one patrol from the same map and measure its visible centre.
@@ -57,16 +56,14 @@ fn patrol_centre(
 #[case::foundry(2)]
 #[case::exchange(3)]
 #[case::market(4)]
-fn every_gallery_map_shows_patrol_travel_without_rain(#[case] index: usize) -> Result<()> {
-    let &(name, map) = crate::tour::LOCATIONS
-        .get(index)
-        .ok_or("gallery location")?;
+fn every_gallery_map_shows_patrol_travel_without_rain(#[case] index: usize) {
+    let &(name, map) = crate::tour::LOCATIONS.get(index).expect("gallery location");
     let patrol = map
         .lines()
         .find(|line| line.starts_with("patrol "))
-        .ok_or("gallery patrol")?;
-    let (base, full) = assemble(map)?;
-    let (_, other) = assemble(&map.replacen(patrol, "", 1))?;
+        .expect("gallery patrol");
+    let (base, full) = assemble(map).expect("test fixture assemble");
+    let (_, other) = assemble(&map.replacen(patrol, "", 1)).expect("test fixture assemble");
     let first = patrol_centre(&base, &full, &other, 0);
     let last = patrol_centre(&base, &full, &other, 32);
     assert!(
@@ -79,5 +76,4 @@ fn every_gallery_map_shows_patrol_travel_without_rain(#[case] index: usize) -> R
         x_shift.max(y_shift) > 20 * first.0 * last.0,
         "{name} patrol centre must travel on screen: {first:?} then {last:?}"
     );
-    Ok(())
 }

@@ -189,6 +189,14 @@ impl Playback {
         }
     }
 
+    /// Inspect only unplayed cues, e.g. the final reply when skipping a climb.
+    pub fn pending_cues(&self) -> impl DoubleEndedIterator<Item = &'static str> {
+        self.pending
+            .iter()
+            .map(|frame| frame.sound)
+            .filter(|s| !s.is_empty())
+    }
+
     /// Drain the current order, keeping the final directions.
     pub fn finish(&mut self) {
         self.pending.clear();

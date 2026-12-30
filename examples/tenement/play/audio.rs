@@ -1,14 +1,79 @@
 //! One optional device and bounded voice and effect channels.
 
 use std::io::Cursor;
+#[cfg(test)]
+use std::{cell::RefCell, rc::Rc};
 
 use rodio::{Decoder, OutputStream, OutputStreamHandle, Sink};
+
+/// Each spoken sample owns its transcript and reading time in 30 Hz ticks.
+#[derive(Clone, Copy)]
+pub(super) enum Sound {
+    Voice(&'static [u8], &'static str, u8),
+    Effect(&'static [u8]),
+}
+
+impl Sound {
+    /// Look up one authored cue, e.g. "guard" supplies the covering-fire reply.
+    pub(super) fn named(cue: &str) -> Option<Self> {
+        Some(match cue {
+            "home" => Self::Voice(
+                include_bytes!("../../../tools/preview/media/line7.mp3"),
+                "Tell them we're still here.",
+                74,
+            ),
+            "ready" => Self::Voice(
+                include_bytes!("sounds/ready.mp3"),
+                "We're in. Find the package and get everyone home.",
+                107,
+            ),
+            "clear" => Self::Voice(
+                include_bytes!("sounds/clear.mp3"),
+                "Everybody's out. Good work.",
+                75,
+            ),
+            "pickup" => Self::Voice(
+                include_bytes!("sounds/pickup.mp3"),
+                "Package secure. Heading for extraction.",
+                85,
+            ),
+            "lost" => Self::Voice(
+                include_bytes!("sounds/lost.mp3"),
+                "We've lost the window. Fall back.",
+                80,
+            ),
+            "guard" => Self::Voice(
+                include_bytes!("sounds/guard.mp3"),
+                "Covering your move.",
+                58,
+            ),
+            "boot" => Self::Effect(include_bytes!("sounds/boot.wav")),
+            "heel" => Self::Effect(include_bytes!("sounds/heel.wav")),
+            "rung" => Self::Effect(include_bytes!("sounds/rung.wav")),
+            "shot" => Self::Effect(include_bytes!("sounds/shot.wav")),
+            "metal" => Self::Effect(include_bytes!("sounds/metal.wav")),
+            "select" => Self::Effect(include_bytes!("sounds/select.wav")),
+            _ => return None,
+        })
+    }
+}
 
 pub(super) struct Audio {
     device: Option<(OutputStream, OutputStreamHandle)>,
     effect: Option<Sink>,
     voice: Option<Sink>,
     pub muted: bool,
+    #[cfg(test)]
+    probe: Option<Rc<RefCell<Vec<AudioEvent>>>>,
+}
+
+/// Test probe for submitted cues and pause transitions without a sound device.
+#[cfg(test)]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(super) enum AudioEvent {
+    Voice(&'static str),
+    Effect,
+    Pause(bool),
 }
 
 impl Audio {
@@ -20,6 +85,27 @@ impl Audio {
             device,
             effect: None,
             voice: None,
+            #[cfg(test)]
+            probe: None,
+        }
+    }
+
+    /// Observe the audio boundary while the campaign uses the normal cue path.
+    #[cfg(test)]
+    pub(super) const fn probe(events: Rc<RefCell<Vec<AudioEvent>>>) -> Self {
+        Self {
+            device: None,
+            effect: None,
+            voice: None,
+            muted: false,
+            probe: Some(events),
+        }
+    }
+
+    #[cfg(test)]
+    fn observe(&self, event: AudioEvent) {
+        if let Some(events) = &self.probe {
+            events.borrow_mut().push(event);
         }
     }
     /// Stop both streams when the player mutes playback.
@@ -28,34 +114,70 @@ impl Audio {
         self.voice = None;
         self.effect = None;
     }
+    /// Silence a radio line without cutting off a footfall.
+    pub(super) fn silence_voice(&mut self) { self.voice = None; }
+
+    /// Freeze the active cues while the player's menu is open.
+    pub(super) fn paused(&self, paused: bool) {
+        #[cfg(test)]
+        self.observe(AudioEvent::Pause(paused));
+        for sink in self.voice.iter().chain(&self.effect) {
+            if paused {
+                sink.pause();
+            } else {
+                sink.play();
+            }
+        }
+    }
+
     /// Replace only the previous cue of the same class, e.g. a radio reply.
-    pub fn play(&mut self, cue: &str) -> crate::Result<()> {
+    pub fn play(&mut self, cue: Sound) -> crate::Result<()> {
+        if self.muted {
+            return Ok(());
+        }
+        #[cfg(test)]
+        self.observe(match cue {
+            Sound::Voice(_, text, _) => AudioEvent::Voice(text),
+            Sound::Effect(_) => AudioEvent::Effect,
+        });
         let Some((_, handle)) = &self.device else {
             return Ok(());
         };
-        if self.muted || cue.is_empty() {
-            return Ok(());
-        }
-        let bytes: &[u8] = match cue {
-            "ready" => include_bytes!("sounds/ready.mp3"),
-            "clear" => include_bytes!("sounds/clear.mp3"),
-            "pickup" => include_bytes!("sounds/pickup.mp3"),
-            "lost" => include_bytes!("sounds/lost.mp3"),
-            "guard" => include_bytes!("sounds/guard.mp3"),
-            "boot" => include_bytes!("sounds/boot.wav"),
-            "heel" => include_bytes!("sounds/heel.wav"),
-            "rung" => include_bytes!("sounds/rung.wav"),
-            "shot" => include_bytes!("sounds/shot.wav"),
-            "metal" => include_bytes!("sounds/metal.wav"),
-            _ => include_bytes!("sounds/select.wav"),
+        let (bytes, channel) = match cue {
+            Sound::Voice(sample, ..) => (sample, &mut self.voice),
+            Sound::Effect(sample) => (sample, &mut self.effect),
         };
         let sink = Sink::try_new(handle)?;
         sink.append(Decoder::new(Cursor::new(bytes))?);
-        if matches!(cue, "shot" | "select" | "metal" | "boot" | "heel" | "rung") {
-            self.effect = Some(sink);
-        } else {
-            self.voice = Some(sink);
-        }
+        *channel = Some(sink);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    //! Decode the same dialogue that plays during the mission, without speakers.
+    use rodio::Source;
+
+    use super::{Cursor, Decoder, Sound};
+
+    #[rstest::rstest]
+    fn campaign_captions_cover_the_recording(
+        #[values("home", "ready", "clear", "pickup", "lost", "guard")] cue: &str,
+    ) {
+        let Some(Sound::Voice(sample, subtitle, ticks)) = Sound::named(cue) else {
+            panic!("expected {cue} to be voiced");
+        };
+        let line = Decoder::new(Cursor::new(sample)).expect("valid radio recording");
+        let rate = u64::from(line.sample_rate()) * u64::from(line.channels());
+        let samples = u64::try_from(line.count()).expect("sample count");
+        assert!(
+            samples > 0 && !subtitle.is_empty(),
+            "{cue} needs both an audible line and a transcript"
+        );
+        assert!(
+            samples * 30 <= rate * u64::from(ticks),
+            "caption for {cue} must last at least as long as the recording"
+        );
     }
 }

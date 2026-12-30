@@ -76,24 +76,23 @@ proptest! {
 }
 
 #[test]
-fn known_operations() -> TestResult<()> {
+fn known_operations() {
     for id in 1..=29 {
-        let district = District::generate(id, 0)?;
+        let district = District::generate(id, 0).expect("test fixture generate");
         let path = district
             .board
             .route(EXIT, district.cache, &Cells::new())
-            .ok_or("no route")?;
+            .expect("no route");
         assert!(path.ap >= 20, "the cache requires a vertical link in {id}");
     }
     assert!(
         District::generate(30, 0).is_err(),
         "reject a missing mission"
     );
-    Ok(())
 }
 
 #[test]
-fn reject_invalid_links() -> TestResult<()> {
+fn reject_invalid_links() {
     let mut b = Board::default();
     let base = Pos(0, 0, 0);
     let top = Pos(0, -1, 1);
@@ -103,7 +102,8 @@ fn reject_invalid_links() -> TestResult<()> {
         "no floating ladder"
     );
     b.floor.insert(top);
-    b.link(base, top, LinkKind::Ladder)?;
+    b.link(base, top, LinkKind::Ladder)
+        .expect("test fixture link");
     assert!(
         b.link(base, top, LinkKind::Ladder).is_err(),
         "do not overwrite an occupied landing"
@@ -112,25 +112,27 @@ fn reject_invalid_links() -> TestResult<()> {
         b.route(base, top, &Cells::from([top])).is_none(),
         "cannot climb through a unit"
     );
-    Ok(())
 }
 
 #[rstest]
 #[case(69, 30)]
 #[case(70, 0)]
-fn fire_control(#[case] roll: i32, #[case] expected: i32) -> TestResult<()> {
-    let circuit = Ballistics::new()?;
+fn fire_control(#[case] roll: i32, #[case] expected: i32) {
+    let circuit = Ballistics::new().expect("test fixture new");
     assert_eq!(
-        circuit.resolve((32, 6, 4, 70, roll))?,
+        circuit
+            .resolve((32, 6, 4, 70, roll))
+            .expect("complete fixture operation"),
         expected,
         "hit chance and penetration"
     );
     assert_eq!(
-        circuit.resolve((45, 2, 4, 100, 0))?,
+        circuit
+            .resolve((45, 2, 4, 100, 0))
+            .expect("complete fixture operation"),
         45,
         "do not retain earlier hits"
     );
-    Ok(())
 }
 
 #[rstest]
@@ -141,37 +143,47 @@ fn fire_control_forgets_hits_between_steps(
     #[case] chance: i32,
     #[case] roll: i32,
     #[case] armour: i32,
-) -> TestResult<()> {
-    let circuit = Ballistics::new()?;
+) {
+    let circuit = Ballistics::new().expect("test fixture new");
     let hit = (32, 6, 4, 70, 69);
-    assert_eq!(circuit.resolve(hit)?, 30, "prime the circuit with a hit");
     assert_eq!(
-        circuit.resolve((32, armour, 4, chance, roll))?,
+        circuit.resolve(hit).expect("complete fixture operation"),
+        30,
+        "prime the circuit with a hit"
+    );
+    assert_eq!(
+        circuit
+            .resolve((32, armour, 4, chance, roll))
+            .expect("complete fixture operation"),
         0,
         "a miss or absorbed hit cannot repeat the previous damage"
     );
-    assert_eq!(circuit.resolve(hit)?, 30, "repeat hits are distinct events");
-    Ok(())
+    assert_eq!(
+        circuit.resolve(hit).expect("complete fixture operation"),
+        30,
+        "repeat hits are distinct events"
+    );
 }
 
 #[test]
-fn reserve_and_preview() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
-    b.utility(crate::play::Utility::Guard)?;
+fn reserve_and_preview() {
+    let mut b = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+        .expect("test fixture new");
+    b.utility(crate::play::Utility::Guard)
+        .expect("apply test order");
     let before = b.unit(0);
     let _ = b.preview(SWITCH);
-    b.act(Pos(55, 66, 7))?;
+    b.act(Pos(55, 66, 7)).expect("test fixture act");
     assert_eq!(b.unit(0), before, "inspection and invalid moves are free");
-    b.act(SWITCH)?;
+    b.act(SWITCH).expect("test fixture act");
     assert!(b.offline, "valid movement must reach the switch");
-    let scout = b.unit(0).ok_or("no scout")?;
+    let scout = b.unit(0).expect("no scout");
     assert!(
         scout.ap >= 20 && scout.ap < 100,
         "move must respect reserved points"
     );
-    b.end()?;
+    b.end().expect("test fixture end");
     assert_eq!(b.unit(0).map(|u| u.reserve), Some(0), "reserves expire");
-    Ok(())
 }
 
 #[given("a squad in the housing estate")]
@@ -201,8 +213,7 @@ fn recover(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
 fn escaped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
     scenario.with_world(|world| {
         let b = world.non_send::<Battle>();
-        b.check_extraction_replay()
-            .expect("headless orders and snapshots must agree");
+        b.check_extraction_replay();
         assert_eq!(
             b.status,
             Status::Won,
@@ -223,13 +234,8 @@ fn open_housing_game(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario
 
 /// Drive a visible tile through the same pointer preview as the window.
 fn point_and_preview(game: &mut super::Game, pos: Pos) {
-    use winit::dpi::{PhysicalPosition, PhysicalSize};
     let (x, y) = pos.screen(game.pan);
-    let point = PhysicalPosition::new(
-        u32::try_from(x).expect("visible target x"),
-        u32::try_from(y).expect("visible target y"),
-    );
-    game.pointer(point, PhysicalSize::new(super::CANVAS.0, super::CANVAS.1));
+    game.point(Some((x, y)));
     assert_eq!(
         game.hover,
         Some(pos),
@@ -299,12 +305,12 @@ fn escaped_with_controls(#[from(rstest_bdd_harness_context)] scenario: &BevyScen
 fn extraction_with_controls() {}
 
 #[test]
-fn friendly_click_plays_selection_without_replacing_notice() -> TestResult<()> {
-    let mut game = super::Game::start(2, 0, false)?;
-    let friendly = game.battle.unit(1).ok_or("friendly operative")?.pos;
+fn friendly_click_plays_selection_without_replacing_notice() {
+    let mut game = super::Game::start(2, 0, false).expect("test fixture start");
+    let friendly = game.battle.unit(1).expect("friendly operative").pos;
     game.battle.notice = super::battle::Notice::Pickup;
     game.hover = Some(friendly);
-    game.click()?;
+    game.click().expect("test fixture click");
     assert_eq!(
         game.battle.selected, 1,
         "click should select the friendly operative"
@@ -318,14 +324,13 @@ fn friendly_click_plays_selection_without_replacing_notice() -> TestResult<()> {
         game.battle.cue, "select",
         "selection should play its own cue"
     );
-    Ok(())
 }
 
 #[test]
-fn wider_operations() -> TestResult<()> {
+fn wider_operations() {
     for id in 1..=29 {
         for seed in [1, 2, u32::MAX] {
-            let map = District::generate(id, seed)?;
+            let map = District::generate(id, seed).expect("test fixture generate");
             assert!(
                 map.board.floor.is_disjoint(&map.board.cover),
                 "intrusion in operation {id} seed {seed}"
@@ -336,16 +341,16 @@ fn wider_operations() -> TestResult<()> {
             );
         }
     }
-    Ok(())
 }
 
 #[test]
-fn tenement_rescue() -> TestResult<()> {
-    let mut b = Battle::new(District::generate(1, 0)?)?;
+fn tenement_rescue() {
+    let mut b = Battle::new(District::generate(1, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     b.select(2);
-    b.act(b.map.cache)?;
-    b.end()?;
-    b.act(EXIT)?;
+    b.act(b.map.cache).expect("test fixture act");
+    b.end().expect("test fixture end");
+    b.act(EXIT).expect("test fixture act");
     assert!(
         b.unit(2).is_some_and(|u| u.cargo && u.pos == EXIT),
         "carrier must reach exit"
@@ -353,29 +358,25 @@ fn tenement_rescue() -> TestResult<()> {
     assert_eq!(b.status, Status::Live, "both residents still need help");
     b.select(0);
     for p in b.rescues.clone() {
-        b.act(p)?;
+        b.act(p).expect("test fixture act");
     }
     assert_eq!(b.status, Status::Won, "last rescue should allow extraction");
-    Ok(())
 }
 
 #[test]
-fn cinema_aisle() -> TestResult<()> {
-    let map = District::generate(20, 402_844_878)?;
-    let guard = map.hostiles().into_iter().next().ok_or("guard")?;
+fn cinema_aisle() {
+    let map = District::generate(20, 402_844_878).expect("test fixture generate");
+    let guard = map.hostiles().into_iter().next().expect("guard");
     assert!(
         map.board.route(EXIT, guard, &Cells::new()).is_some(),
         "two crate rows must leave a route past the seats"
     );
-    Ok(())
 }
 
 #[test]
-fn panel_cannot_order_hidden_move() -> TestResult<()> {
-    use winit::dpi::{PhysicalPosition, PhysicalSize};
-    let mut game = super::Game::start(1, 2, false)?;
-    let size = PhysicalSize::new(1440, 980);
-    game.pointer(PhysicalPosition::new(288, 458), size);
+fn panel_cannot_order_hidden_move() {
+    let mut game = super::Game::start(1, 2, false).expect("test fixture start");
+    game.point(Some((288, 458)));
     assert_eq!(game.hover, Some(EXIT), "first verify the visible exit");
     let p = Pos(9, 5, 0);
     assert!(
@@ -383,12 +384,11 @@ fn panel_cannot_order_hidden_move() -> TestResult<()> {
         "precondition: a tile behind the panel"
     );
     let (x, y) = p.screen(0);
-    game.pointer(PhysicalPosition::new(x.try_into()?, y.try_into()?), size);
+    game.point(Some((x, y)));
     assert_eq!(
         game.hover, None,
         "the command panel must clear the active tile"
     );
-    Ok(())
 }
 
 mod patterns;

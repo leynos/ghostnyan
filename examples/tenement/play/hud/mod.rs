@@ -16,20 +16,25 @@ use super::{
     motion::Frame,
 };
 
-type Ink = [u8; 4];
-const PAPER: Ink = [255, 249, 231, 255];
-const GOLD: Ink = [255, 202, 9, 255];
-const RED: Ink = [255, 85, 57, 255];
-const DARK: Ink = [11, 16, 25, 255];
-const GREEN: Ink = [101, 255, 219, 255];
+pub(super) type Ink = [u8; 4];
+pub(super) const PAPER: Ink = [255, 249, 231, 255];
+pub(super) const GOLD: Ink = [255, 202, 9, 255];
+pub(super) const RED: Ink = [255, 85, 57, 255];
+pub(super) const DARK: Ink = [11, 16, 25, 255];
+pub(super) const GREEN: Ink = [101, 255, 219, 255];
 
-pub(super) struct Hud {
+pub(super) struct Fonts {
     title: FontRef<'static>,
     mono: FontRef<'static>,
+}
+
+pub(super) struct Hud {
+    fonts: Fonts,
     faces: RgbaImage,
 }
 
-fn dot(im: &mut RgbaImage, x: i32, y: i32, c: Ink) {
+/// Blend one pixel, e.g. the fine edge of a letter.
+pub(super) fn dot(im: &mut RgbaImage, x: i32, y: i32, c: Ink) {
     if let (Ok(a), Ok(b)) = (u32::try_from(x), u32::try_from(y))
         && let Some(p) = im.get_pixel_mut_checked(a, b)
     {
@@ -37,7 +42,13 @@ fn dot(im: &mut RgbaImage, x: i32, y: i32, c: Ink) {
     }
 }
 
-fn bar(im: &mut RgbaImage, (x, y): (i32, i32), (width, height): (i32, i32), colour: Ink) {
+/// Fill a clipped rectangle, e.g. a title stripe.
+pub(super) fn bar(
+    im: &mut RgbaImage,
+    (x, y): (i32, i32),
+    (width, height): (i32, i32),
+    colour: Ink,
+) {
     for j in y..y + height {
         for i in x..x + width {
             dot(im, i, j, colour);
@@ -53,8 +64,15 @@ fn diamond(im: &mut RgbaImage, (x, y): (i32, i32), r: i32, c: Ink) {
     }
 }
 
-impl Hud {
-    /// Decode the same type and portraits used in the film.
+impl Fonts {
+    /// Keep speech clear of action costs, e.g. on the results screen.
+    pub(super) fn subtitle(&self, im: &mut RgbaImage, line: &str) {
+        bar(im, (181, 926), (1259, 54), [22, 33, 46, 255]);
+        self.text(im, ((208, 939), 24, GREEN), "RADIO");
+        self.text(im, ((306, 935), 30, PAPER), line);
+    }
+
+    /// Load the film fonts, e.g. for the title before the first deployment.
     pub fn new() -> crate::Result<Self> {
         let title = FontRef::try_from_slice(include_bytes!(
             "../../../../tools/preview/media/Oswald_700Bold.ttf"
@@ -62,23 +80,29 @@ impl Hud {
         let mono = FontRef::try_from_slice(include_bytes!(
             "../../../../tools/preview/media/DMMono_400Regular.ttf"
         ))?;
-        let unit =
-            image::load_from_memory(include_bytes!("../../../../tools/preview/media/unit.png"))?;
-        let indigo =
-            image::load_from_memory(include_bytes!("../../../../tools/preview/media/indigo.png"))?;
-        let mut faces = RgbaImage::new(720, 360);
-        let fit = |portrait: image::DynamicImage, width, height| {
-            portrait
-                .resize_exact(width, height, imageops::FilterType::Lanczos3)
-                .to_rgba8()
-        };
-        imageops::replace(&mut faces, &fit(unit, 540, 360), 0, 0);
-        imageops::replace(&mut faces, &fit(indigo, 180, 270), 540, 26);
-        Ok(Self { title, mono, faces })
+        Ok(Self { title, mono })
+    }
+
+    /// Measure the actual pen advances before fitting a long mission title.
+    pub(super) fn width(&self, size: i16, text: &str) -> i32 {
+        let face = if size >= 32 { &self.title } else { &self.mono }.as_scaled(f32::from(size));
+        text.chars()
+            .map(|c| {
+                face.h_advance(face.glyph_id(c))
+                    .round()
+                    .to_i32()
+                    .unwrap_or_default()
+            })
+            .sum()
     }
 
     /// Set small type in mono and slant the large display face.
-    fn text(&self, im: &mut RgbaImage, ((x, y), size, colour): ((i32, i32), i16, Ink), text: &str) {
+    pub(super) fn text(
+        &self,
+        im: &mut RgbaImage,
+        ((x, y), size, colour): ((i32, i32), i16, Ink),
+        text: &str,
+    ) {
         let bold = size >= 32;
         let face = if bold { &self.title } else { &self.mono }.as_scaled(f32::from(size));
         let mut pen = 0;
@@ -119,6 +143,28 @@ impl Hud {
             pen += advance;
         }
     }
+}
+
+impl Hud {
+    /// Decode the film portraits, e.g. when entering a district.
+    pub fn new() -> crate::Result<Self> {
+        let unit =
+            image::load_from_memory(include_bytes!("../../../../tools/preview/media/unit.png"))?;
+        let indigo =
+            image::load_from_memory(include_bytes!("../../../../tools/preview/media/indigo.png"))?;
+        let mut faces = RgbaImage::new(720, 360);
+        let fit = |portrait: image::DynamicImage, width, height| {
+            portrait
+                .resize_exact(width, height, imageops::FilterType::Lanczos3)
+                .to_rgba8()
+        };
+        imageops::replace(&mut faces, &fit(unit, 540, 360), 0, 0);
+        imageops::replace(&mut faces, &fit(indigo, 180, 270), 540, 26);
+        Ok(Self {
+            fonts: Fonts::new()?,
+            faces,
+        })
+    }
 
     fn header(&self, im: &mut RgbaImage, g: &Game, frame: &Frame) {
         let b = &g.battle;
@@ -127,10 +173,13 @@ impl Hud {
         for y in 0..76 {
             bar(im, (0, y), (115 - y.div_euclid(4), 1), GOLD);
         }
-        self.text(im, ((18, 4), 62, DARK), &format!("{:02}", m.id));
-        self.text(im, ((126, 2), 54, PAPER), m.name);
-        self.text(im, ((560, 8), 23, GOLD), &m.area.to_uppercase());
-        self.text(im, ((560, 39), 19, PAPER), &labels::camera_label(g));
+        self.fonts
+            .text(im, ((18, 4), 62, DARK), &format!("{:02}", m.id));
+        self.fonts.text(im, ((126, 2), 54, PAPER), m.name);
+        self.fonts
+            .text(im, ((560, 8), 23, GOLD), &m.area.to_uppercase());
+        self.fonts
+            .text(im, ((560, 39), 19, PAPER), &labels::camera_label(g));
         let phase = if b.defender.is_some() || frame.sight.turn != b.turn {
             "ENEMY PHASE"
         } else if b.status == Status::Live || g.playback.playing() {
@@ -138,13 +187,13 @@ impl Hud {
         } else {
             "DEBRIEF"
         };
-        self.text(im, ((939, 7), 22, GREEN), phase);
-        self.text(
+        self.fonts.text(im, ((939, 7), 22, GREEN), phase);
+        self.fonts.text(
             im,
             ((939, 36), 24, PAPER),
             &format!("ROUND {:02} / 10", frame.sight.turn.min(10)),
         );
-        self.text(im, ((1172, 4), 55, GOLD), "GHOST NYAN");
+        self.fonts.text(im, ((1172, 4), 55, GOLD), "GHOST NYAN");
     }
 
     fn footer(
@@ -174,18 +223,18 @@ impl Hud {
             752,
         );
         bar(im, (0, 748), (1440, 5), GOLD);
-        self.text(im, ((200, 755), 52, GOLD), name);
-        self.text(
+        self.fonts.text(im, ((200, 755), 52, GOLD), name);
+        self.fonts.text(
             im,
             ((201, 819), 23, PAPER),
             &format!("HP {:02}   AP {:03}", actor.hp, actor.ap),
         );
-        self.text(
+        self.fonts.text(
             im,
             ((201, 851), 21, PAPER),
             &format!("HEAT {:02}  MAG {}", actor.heat, actor.rounds),
         );
-        self.text(
+        self.fonts.text(
             im,
             ((201, 882), 21, GREEN),
             &format!("RESERVE {:02}", actor.reserve),
@@ -206,8 +255,8 @@ impl Hud {
         } else {
             format!("TAKE {}", b.map.item.to_uppercase())
         };
-        self.text(im, ((448, 760), 34, GOLD), &order);
-        self.text(
+        self.fonts.text(im, ((448, 760), 34, GOLD), &order);
+        self.fonts.text(
             im,
             ((452, 807), 22, PAPER),
             &format!(
@@ -224,12 +273,12 @@ impl Hud {
             Aim::Sensor => "SENSOR",
         };
         let power = b.output.label();
-        self.text(
+        self.fonts.text(
             im,
             ((451, 845), 22, GREEN),
             &format!("[A] {mode}    [P] {power}   +{} HEAT", b.output.power().1),
         );
-        self.text(im, ((452, 889), 21, PAPER), hint);
+        self.fonts.text(im, ((452, 889), 21, PAPER), hint);
     }
     fn controls(&self, im: &mut RgbaImage, g: &Game) -> crate::Result<()> {
         for (j, line) in [
@@ -241,7 +290,7 @@ impl Hud {
         .into_iter()
         .enumerate()
         {
-            self.text(
+            self.fonts.text(
                 im,
                 (
                     (1040, 769 + 36 * i32::try_from(j)?),
@@ -257,7 +306,11 @@ impl Hud {
         } else {
             "OFF"
         };
-        self.text(
+        if g.radio.is_some() {
+            self.campaign_controls(im, g, sound);
+            return Ok(());
+        }
+        self.fonts.text(
             im,
             ((203, 939), 21, PAPER),
             &format!(
@@ -266,6 +319,25 @@ impl Hud {
             ),
         );
         Ok(())
+    }
+
+    /// Show the active line or the controls that replace it between radio cues.
+    fn campaign_controls(&self, im: &mut RgbaImage, g: &Game, sound: &str) {
+        if let Some(line) = g.subtitle() {
+            self.fonts.subtitle(im, line);
+        } else {
+            self.fonts.text(
+                im,
+                ((205, 939), 22, PAPER),
+                &format!(
+                    concat!(
+                        "CLICK  PREVIEW    ENTER  CONFIRM / SKIP    HOME  FOCUS    ",
+                        "M  SOUND {}    ESC  PAUSE"
+                    ),
+                    sound
+                ),
+            );
+        }
     }
 
     /// Keep type at native resolution while reducing the survey scene and markers together.
@@ -277,14 +349,14 @@ impl Hud {
         scale::board(&scene, &mut im)?;
         self.header(&mut im, g, frame);
         self.footer(&mut im, g, (frame, &hint))?;
-        if g.battle.status != Status::Live && !g.playback.playing() {
+        if show_workshop_result(g) {
             bar(&mut im, (0, 302), (1440, 170), GOLD);
-            self.text(
+            self.fonts.text(
                 &mut im,
                 ((320, 304), 98, DARK),
                 &g.battle.notice.text().to_uppercase(),
             );
-            self.text(
+            self.fonts.text(
                 &mut im,
                 ((455, 430), 25, DARK),
                 "R   REPLAY     /     RIGHT   NEXT OPERATION",
@@ -292,6 +364,14 @@ impl Hud {
         }
         Ok(im)
     }
+}
+
+/// Keep the developer outcome banner out of campaign and active-order frames.
+fn show_workshop_result(game: &Game) -> bool {
+    if game.radio.is_some() || game.playback.playing() {
+        return false;
+    }
+    game.battle.status != Status::Live
 }
 
 #[cfg(test)]

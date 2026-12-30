@@ -4,6 +4,8 @@
 
 Accepted for the playable example.
 
+[Amended by ADR-0006 (2026-12-28)](adr-0006-portable-action-evaluation.md).
+
 ## Date
 
 2026-12-27.
@@ -49,3 +51,9 @@ local utility loss. A win rate measures mission outcomes. Neither quantity
 estimates the benefit of DBSP over direct evaluation. The example still
 rebuilds small input sets and tests the incremental join against a direct scan.
 Reconsider the cost before scaling to larger squads.
+
+## Amendments
+
+[ADR 0006](adr-0006-portable-action-evaluation.md) keeps this decision for the
+default Unix build and specifies equivalent direct evaluation on Windows. The
+ranking, activation and observation rules remain the same.

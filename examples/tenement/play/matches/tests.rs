@@ -4,8 +4,8 @@ use rstest::rstest;
 use super::*;
 
 /// Check that match totals include offers generated outside planner calls.
-fn assert_consequence_generation(summary: &Summary, battle: &Battle) -> Result<()> {
-    let tape = battle.tape.as_ref().ok_or("missing tape")?;
+fn assert_consequence_generation(summary: &Summary, battle: &Battle) {
+    let tape = battle.tape.as_ref().expect("missing tape");
     assert_eq!(
         summary.generated, battle.work.generated,
         "report every generated offer exactly once"
@@ -19,17 +19,17 @@ fn assert_consequence_generation(summary: &Summary, battle: &Battle) -> Result<(
         summary.generated > decision_generated,
         "generated offers include consequence refreshes outside evaluations"
     );
-    Ok(())
 }
 
 #[test]
-fn isolated_runner_leaves_no_survivors_before_timeout() -> Result<()> {
-    let mut battle = Battle::new(District::generate(2, 27)?)?;
+fn isolated_runner_leaves_no_survivors_before_timeout() {
+    let mut battle = Battle::new(District::generate(2, 27).expect("test fixture generate"))
+        .expect("test fixture new");
     battle.record();
     let cache = battle.map.cache;
     for _ in 0..9 {
-        advance(&mut battle, 3, cache, usize::MAX)?;
-        battle.end()?;
+        advance(&mut battle, 3, cache, usize::MAX).expect("test fixture advance");
+        battle.end().expect("test fixture end");
     }
     assert_eq!(
         battle.status,
@@ -38,14 +38,14 @@ fn isolated_runner_leaves_no_survivors_before_timeout() -> Result<()> {
     );
     assert_eq!(battle.turn, 10, "loss must precede the round limit");
     let reason = terminal(&battle);
-    finish(&mut battle, reason)?;
-    let tape = battle.tape.as_ref().ok_or("missing defeat recording")?;
+    finish(&mut battle, reason).expect("test fixture finish");
+    let tape = battle.tape.as_ref().expect("missing defeat recording");
     assert_eq!(
         tape.terminal(),
         Some(Terminal::Defeat),
         "record early defeat"
     );
-    let replay = tape.replay()?;
+    let replay = tape.replay().expect("test fixture replay");
     assert_eq!(
         replay.status,
         Status::Lost,
@@ -55,7 +55,6 @@ fn isolated_runner_leaves_no_survivors_before_timeout() -> Result<()> {
         !replay.living().any(|(slot, _)| slot < 4),
         "no surviving squad member"
     );
-    Ok(())
 }
 
 #[rstest]
@@ -63,9 +62,9 @@ fn isolated_runner_leaves_no_survivors_before_timeout() -> Result<()> {
 #[case(2, 0)]
 #[case(20, 402_844_878)]
 #[case(22, 2)]
-fn deterministic_match(#[case] id: usize, #[case] seed: u32) -> Result<()> {
-    let first = run(id, seed)?;
-    let second = run(id, seed)?;
+fn deterministic_match(#[case] id: usize, #[case] seed: u32) {
+    let first = run(id, seed).expect("test fixture run");
+    let second = run(id, seed).expect("test fixture run");
     assert_eq!(
         first.tape, second.tape,
         "identical seeds must repeat all choices and outcomes"
@@ -78,26 +77,25 @@ fn deterministic_match(#[case] id: usize, #[case] seed: u32) -> Result<()> {
             "the short extraction must succeed"
         );
     }
-    Ok(())
 }
 
 #[test]
-fn delayed_extraction_replays() -> Result<()> {
-    let mut b = Battle::new(District::generate(1, 2)?)?;
+fn delayed_extraction_replays() {
+    let mut b = Battle::new(District::generate(1, 2).expect("test fixture generate"))
+        .expect("test fixture new");
     b.budget = 0;
-    encounter(&mut b, 6, SquadPolicy::Cover, usize::MAX)?;
-    let tape = b.tape.as_ref().ok_or("no recording")?;
+    encounter(&mut b, 6, SquadPolicy::Cover, usize::MAX).expect("test fixture encounter");
+    let tape = b.tape.as_ref().expect("no recording");
     assert!(
         tape.len() >= 24,
         "six rounds must include all defender slots"
     );
     assert_eq!(
-        tape.replay()?.status,
+        tape.replay().expect("complete fixture operation").status,
         b.status,
         "delayed replay must reach the same result"
     );
     assert_eq!(b.work.expanded, 0, "zero budget forbids expansion");
-    Ok(())
 }
 
 #[rstest]
@@ -107,7 +105,7 @@ fn delayed_extraction_replays() -> Result<()> {
 #[case(4, 4)]
 #[case(5, 4)]
 #[case(8, 8)]
-fn command_cap_prevents_partial_phase(#[case] cap: usize, #[case] accepted: usize) -> Result<()> {
+fn command_cap_prevents_partial_phase(#[case] cap: usize, #[case] accepted: usize) {
     let mut case = AuditCase::with_policy(
         (2, 0),
         AuditOptions {
@@ -116,9 +114,10 @@ fn command_cap_prevents_partial_phase(#[case] cap: usize, #[case] accepted: usiz
             policy: SquadPolicy::Cover,
             decision_cap: cap,
         },
-    )?;
-    case.play()?;
-    let summary = case.verify()?;
+    )
+    .expect("test fixture with policy");
+    case.play().expect("test fixture play");
+    let summary = case.verify().expect("test fixture verify");
     assert_eq!(
         summary.terminal,
         Terminal::DecisionCap,
@@ -132,18 +131,17 @@ fn command_cap_prevents_partial_phase(#[case] cap: usize, #[case] accepted: usiz
         summary.decisions <= cap,
         "no accepted command may exceed cap"
     );
-    let tape = case.battle.tape.as_ref().ok_or("missing capped tape")?;
+    let tape = case.battle.tape.as_ref().expect("missing capped tape");
     assert_eq!(
         tape.terminal(),
         Some(Terminal::DecisionCap),
         "the cap reason belongs to the recording"
     );
     assert_eq!(
-        tape.replay()?.selected,
+        tape.replay().expect("replay capped tape").selected,
         case.battle.selected,
         "cap termination cannot leave an unrecorded selected actor"
     );
-    Ok(())
 }
 
 #[rstest]
@@ -156,7 +154,7 @@ fn completed_tape_records_the_reason(
     #[case] hold: i32,
     #[case] cap: usize,
     #[case] reason: Terminal,
-) -> Result<()> {
+) {
     let mut case = AuditCase::with_policy(
         mission,
         AuditOptions {
@@ -165,47 +163,48 @@ fn completed_tape_records_the_reason(
             policy: SquadPolicy::Cover,
             decision_cap: cap,
         },
-    )?;
-    case.play()?;
+    )
+    .expect("test fixture with policy");
+    case.play().expect("test fixture play");
     assert_eq!(
-        case.verify()?.terminal,
+        case.verify().expect("complete fixture operation").terminal,
         reason,
         "expected match stop reason"
     );
-    let tape = case.battle.tape.as_ref().ok_or("completed tape")?;
+    let tape = case.battle.tape.as_ref().expect("completed tape");
     assert_eq!(
         tape.terminal(),
         Some(reason),
         "tape carries the stop reason"
     );
     assert_eq!(
-        tape.replay()?.status,
+        tape.replay().expect("complete fixture operation").status,
         case.battle.status,
         "completed replay keeps the terminal battlefield state"
     );
-    Ok(())
 }
 
 #[test]
-fn courier_review_replays_its_own_committed_evaluation() -> Result<()> {
+fn courier_review_replays_its_own_committed_evaluation() {
     let options = AuditOptions {
         hold: 0,
         defender_limit: 1,
         policy: SquadPolicy::Courier,
         decision_cap: DEFAULT_DECISION_CAP,
     };
-    let mut case = AuditCase::with_policy((2, 0), options)?;
-    case.play()?;
+    let mut case = AuditCase::with_policy((2, 0), options).expect("test fixture with policy");
+    case.play().expect("test fixture play");
     let expected = case
         .battle
         .tape
         .as_ref()
-        .ok_or("courier tape")?
+        .expect("courier tape")
         .evaluations
         .first()
-        .ok_or("courier defender choice")?;
-    let (game, summary, selected) = review((2, 0), expected.prefix, options)?;
-    let selected = selected.ok_or("reviewed courier choice")?;
+        .expect("courier defender choice");
+    let (game, summary, choice) =
+        review((2, 0), expected.prefix, options).expect("test fixture review");
+    let selected = choice.expect("reviewed courier choice");
     assert_eq!(
         summary.policy,
         SquadPolicy::Courier,
@@ -225,18 +224,18 @@ fn courier_review_replays_its_own_committed_evaluation() -> Result<()> {
         case.battle
             .tape
             .as_ref()
-            .ok_or("courier tape")?
-            .through(expected.prefix)?
+            .expect("courier tape")
+            .through(expected.prefix)
+            .expect("complete fixture operation")
             .selected,
         "viewer uses the courier command prefix"
     );
-    Ok(())
 }
 
 #[rstest]
 #[case(SquadPolicy::Cover)]
 #[case(SquadPolicy::Courier)]
-fn named_policy_replays_with_measured_work(#[case] policy: SquadPolicy) -> Result<()> {
+fn named_policy_replays_with_measured_work(#[case] policy: SquadPolicy) {
     let mut case = AuditCase::with_policy(
         (2, 0),
         AuditOptions {
@@ -245,16 +244,17 @@ fn named_policy_replays_with_measured_work(#[case] policy: SquadPolicy) -> Resul
             policy,
             decision_cap: DEFAULT_DECISION_CAP,
         },
-    )?;
-    case.play()?;
-    let summary = case.verify()?;
-    let tape = case.battle.tape.as_ref().ok_or("missing tape")?;
+    )
+    .expect("test fixture with policy");
+    case.play().expect("test fixture play");
+    let summary = case.verify().expect("test fixture verify");
+    let tape = case.battle.tape.as_ref().expect("missing tape");
     assert_eq!(
         summary.policy, policy,
         "summary must identify executed policy"
     );
     assert_eq!(
-        tape.policy().ok_or("missing identity")?.squad,
+        tape.policy().expect("missing identity").squad,
         policy.name(),
         "recorded policy must identify run"
     );
@@ -276,7 +276,7 @@ fn named_policy_replays_with_measured_work(#[case] policy: SquadPolicy) -> Resul
         summary.match_routes > summary.routes,
         "count squad routing as well as defender planning"
     );
-    assert_consequence_generation(&summary, &case.battle)?;
+    assert_consequence_generation(&summary, &case.battle);
     assert_eq!(
         summary.peak_candidates,
         tape.evaluations
@@ -296,25 +296,24 @@ fn named_policy_replays_with_measured_work(#[case] policy: SquadPolicy) -> Resul
         tape.evaluations.iter().filter(|e| e.regret > 0).count(),
         "positive-regret decisions count"
     );
-    Ok(())
 }
 
 #[rstest]
 #[case(SquadPolicy::Cover, 20)]
 #[case(SquadPolicy::Courier, 0)]
-fn policy_changes_onyx_reserve(#[case] policy: SquadPolicy, #[case] reserve: i32) -> Result<()> {
-    let mut battle = Battle::new(District::generate(2, 0)?)?;
+fn policy_changes_onyx_reserve(#[case] policy: SquadPolicy, #[case] reserve: i32) {
+    let mut battle = Battle::new(District::generate(2, 0).expect("test fixture generate"))
+        .expect("test fixture new");
     assert!(
-        squad_with(&mut battle, policy, DEFAULT_DECISION_CAP)?,
+        squad_with(&mut battle, policy, DEFAULT_DECISION_CAP).expect("complete fixture operation"),
         "opening must fit"
     );
-    let onyx = battle.unit(0).ok_or("missing Onyx")?;
+    let onyx = battle.unit(0).expect("missing Onyx");
     assert_eq!(
         onyx.reserve, reserve,
         "wrong reaction reserve for {policy:?}"
     );
     assert_eq!(onyx.ap, 100, "reserving points must not deduct them twice");
-    Ok(())
 }
 
 #[rstest]

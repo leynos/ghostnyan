@@ -1,15 +1,110 @@
 # User Guide
 
-The first playable example adds a tactical operation and an animated gallery.
-Existing library callers can keep using the same API. The example has no
-previous save files or configuration to convert.
+## Play the campaign
+
+Open a graphical desktop and run the following command from the checkout with
+the pinned Rust toolchain. On Linux, install `pkg-config` and the ALSA
+development package first, such as `libasound2-dev` on Debian. The first build
+downloads dependencies, including the pinned Skyjoust test harness.
+
+```sh
+cargo run
+```
+
+**Flashing lights are on by default.** The game starts on a still, silent
+warning whenever they are enabled. Choose **Disable flashes** there to turn
+them off immediately and skip the warning on future launches. To change the
+setting later, choose **Options → Strobe effects**.
+
+Click a row or use **Up** and **Down**, then **Enter**. **Escape** goes back or
+quits from the title or warning. Choose **Start Campaign** to open *No Hot
+Water*. Read the briefing, check **Controls** if needed and choose **Deploy**.
+
+![Mission 1 briefing with the registry and both rescues](production/briefing.jpg)
+
+### Get the registry out
+
+1. Press **1** to select Onyx. Click the centre of a **SAVE** diamond on
+   floor 1. Check the route and action point (AP) cost. Click again or press
+   **Enter** to move. Finish a move on each of the two **SAVE** diamonds with
+   any operative. Two operatives can split the work.
+2. Select a courier with **1–4**. Press **Page Up** twice to inspect floor 3.
+   Click a destination on that floor. The route includes the stairs or ladder.
+   If the whole route costs too much, choose a nearer tile. Press **Space** to
+   end the squad's turn and let the patrol respond.
+3. Finish a move on **TAKE** to collect the registry. Return the carrier to
+   **EXIT** on floor 1 by the end of round ten. A fallen carrier drops the
+   package. The optional **POWER** tile shuts down the loader for an extra 40
+   AP.
+
+**Home** centres the selected operative. Use **Q** and **E** to pan left and
+right, **W** and **D** to pan up and down, and **Z** to change zoom. **Page
+Up** and **Page Down** change the active floor. A dim lower floor is visible
+for context. Only the active floor accepts orders. **Enter** skips playback of
+a committed order. Further orders are ignored until playback ends.
+
+Press **Escape** to pause. Choose **Resume**, **Controls** or **Options**
+without spending AP. **Restart Mission** (also **R** in battle) and **Return to
+Title** ask for confirmation. Cancelling keeps the current battle.
+
+### Change options
+
+Choose **Options** at the title or while paused. **Enter** or a click toggles a
+setting. **Left** sets it off and **Right** sets it on. Changes take effect
+immediately and are saved for the next launch.
+
+| Option         | Default | Effect                                                                                         |
+| -------------- | ------- | ---------------------------------------------------------------------------------------------- |
+| Voice          | On      | Play squad radio lines. Footsteps and other effects have their own channel.                    |
+| Subtitles      | On      | Print each radio line even with voice off or no audio device.                                  |
+| Reduced motion | Off     | Skip route playback and camera travel. Hold rain, operative poses and moving highlights still. |
+| Strobe effects | On      | Show weapon flashes, bright impacts and scenery sparks.                                        |
+
+**F** changes the saved reduced motion setting during a mission. **M** mutes or
+restores all sound for this battle only. Turning off strobe effects keeps
+movement animations available.
+
+### Continue and replay
+
+A victory saves immediately, even while the last move plays. Choose **Next
+Mission** after extraction or **Continue** from the title to open the first
+unbeaten operation. After a defeat, restart or return to **Mission Select**.
+The game saves cleared missions and settings. It does not save a battle in
+progress.
+
+![One replay, Wash Day available and later missions locked](production/mission-select.jpg)
+
+**Mission Select** lists all [29 locations](location-guide.md). Use **Up**,
+**Down** or the wheel to browse. **Left**, **Right** and the page buttons
+change sheets. Choose **Replay** to play any win again. **New** marks the next
+mission. Playing an earlier mission never removes a later win. After *Vacant
+Possession*, **Replay Campaign** starts again at mission 1 with every replay
+still available.
+
+### Find the save files
+
+Find `progress.json` and `options.json` in the following per-user folders. On
+Linux, unset or relative XDG paths fall back to `~/.local/share` for data and
+`~/.config` for settings.
+
+| Platform | Progress folder                           | Options folder               |
+| -------- | ----------------------------------------- | ---------------------------- |
+| Linux    | `$XDG_DATA_HOME/ghostnyan`                | `$XDG_CONFIG_HOME/ghostnyan` |
+| Windows  | `%LOCALAPPDATA%\ghostnyan`                | `%APPDATA%\ghostnyan`        |
+| macOS    | `~/Library/Application Support/ghostnyan` | Same as progress             |
+
+If saving fails, the menu shows a warning. The win or changed setting takes
+effect for the current session. Close any competing copy, check folder
+permissions and return to the title to retry a pending write. The warning
+clears when the retry succeeds. The game preserves unreadable or newer records.
+For a damaged record, close the game, keep a backup and restore a known good
+copy before reopening. With no record, the game uses the defaults for that file.
 
 ## Play a tactical operation
 
-Run this from the checkout with the pinned Rust toolchain. On Linux, install
-pkg-config and the ALSA development package first, such as `libasound2-dev` on
-Debian. The first build fetches the pinned Skyjoust test harness and compiles
-the simulation dependencies.
+To test a compact encounter separately, run the example. The example has free
+navigation, ignores the campaign settings and never changes saved progress. It
+has no startup warning and includes flashes.
 
 ```sh
 cargo run --locked --example tenement -- play 1 0
@@ -23,6 +118,9 @@ For a short first run, try `play 2 0`. Press **3** for Copper. Click the gold
 Press **Space** for the enemy phase. Click **EXIT** and confirm. In mission 1,
 also finish moves on both **SAVE** diamonds with any operative. The carrier
 must be at the exit by the end of round ten. A fallen carrier drops the package.
+
+The following table describes the example. Combat controls also apply in the
+campaign. Only the example allows free movement between stages and seeds.
 
 | Input                                   | Effect                                                            |
 | --------------------------------------- | ----------------------------------------------------------------- |
@@ -63,28 +161,23 @@ persistent casualties and the full
 Movement plays back along the accepted route using the existing sprite loops. A
 new command skips the remaining animation.
 
-## First Steps After Rendering
+## Set up the development tools
 
-Initialize version control and stage the rendered files, then install the
-pinned toolchain and build tools, before running any gate:
+Contributors can install the pinned toolchain components and build tools from
+the checkout, then run the local checks.
 
 ```sh
-# Created with `git fafo`? Git is already set up and pushed; skip the next line.
-git init && git add -A      # The spelling gate enumerates tracked files
-make install-build-tools    # Install the pinned toolchain components and build tools
-make all                    # Run formatting, linting, tests, and spelling
+make install-build-tools
+make all
 ```
 
-The spelling gate enumerates its inputs with `git ls-files`, so `make all`,
-`make markdownlint` and `make spelling` have nothing to check until the project
-is a Git repository with its files staged.
+The spelling gate enumerates files with `git ls-files`. Stage new documentation
+before running `make spelling`.
 
-## Generated Tooling
+## Rust toolchain
 
-Generated projects use Rust 2024, a pinned nightly toolchain, strict lint
-settings, and documented starter code. Library projects render `src/lib.rs`.
-Application projects render `src/main.rs`, `src/lib.rs`, release automation, and
-`[package.metadata.binstall]` metadata for binary installation.
+Ghost Nyan uses Rust 2024 and a pinned nightly toolchain. The campaign binary
+and the example share the library in `src/lib.rs`.
 
 This project relies on the Polonius alpha borrow checker, the default on its
 dated nightly toolchain (2026-08-06 or later), so no compiler flag is involved
@@ -181,6 +274,9 @@ The generated `Makefile` exposes these public targets:
   With nextest and compile-time contract targets, the default run leaves them
   to the UI lane; the `cargo test` fallback has no filter syntax and runs them
   as ordinary tests.
+- [The optional Linux window test](developers-guide.md#test-the-campaign-window-on-linux)
+  runs with `make test-campaign-window` and a scratch path in
+  `CAMPAIGN_EVIDENCE`.
 - `make test-ui` runs compile-time contract targets named
   `tests/compile_*.rs`, or reports an intentional no-op when there are none. It
   runs `make test-ui-warmup` first, so a cold nested build is never timed. With
@@ -667,9 +763,10 @@ Gold light follows an affordable route. The white rim and centre square slide
 towards the destination. A click always uses the square under the pointer. Red
 brackets frame a visible target and tighten on confirmation preview. A white
 impact mark means damage. Press **F** to alternate full and reduced motion.
-Reduced motion skips travel, edge jitter and moving highlights while preserving
-the preview and impact fade. Selecting a teammate leaves the hit marker on the
-original target until it fades. Press **M** independently to mute audio.
+Reduced motion skips travel, changing operative poses, edge jitter and moving
+highlights while preserving the preview and impact fade. Selecting a teammate
+leaves the hit marker on the original target until it fades. Press **M**
+independently to mute audio.
 
 Both sides now turn, walk, climb and respond to contact. An order takes effect
 once when confirmed. Wait for the action to finish or press **Enter** during

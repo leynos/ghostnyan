@@ -1,11 +1,22 @@
-# GhostNyan
+# Ghost Nyan
 
-Play the tactical prototype with
-`cargo run --locked --example tenement -- play 1 0`. See the
-[controls and prerequisites](docs/users-guide.md#play-a-tactical-operation) and
-[location index](docs/location-guide.md).
+Lead four operatives into a New York tenement. Reach two detained residents,
+take the registry from the roof and get the carrier out in ten rounds. Each
+victory opens another district and keeps the cleared mission available for
+replay.
 
-This is a generated project using [Copier](https://copier.readthedocs.io/).
+```sh
+cargo run
+```
+
+**Flashing lights** are on by default. The first screen lets you disable them
+before the title appears. You can also change **Options → Strobe effects**.
+
+![Ghost Nyan with Start Campaign selected](docs/production/campaign.jpg)
+
+Read the [player guide](docs/users-guide.md#play-the-campaign) for setup,
+controls and save locations, or browse the
+[29 missions](docs/location-guide.md).
 
 This project relies on the Polonius alpha borrow checker, the default on the
 dated nightly pinned in `rust-toolchain.toml`. See

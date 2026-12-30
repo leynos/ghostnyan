@@ -46,8 +46,8 @@ fn layout(map: &str) -> Result<Vec<Stamp<'_>>> {
 #[rstest]
 #[case::street(STREET)]
 #[case::yard(YARD)]
-fn parking_bays(#[case] map: &str) -> Result<()> {
-    let stamps = layout(map)?;
+fn parking_bays(#[case] map: &str) {
+    let stamps = layout(map).expect("test fixture layout");
     let vans: Vec<_> = stamps
         .iter()
         .filter(|s| matches!(s.name, "van" | "-van"))
@@ -56,7 +56,6 @@ fn parking_bays(#[case] map: &str) -> Result<()> {
     for van in vans {
         assert_van_clear(van, &stamps);
     }
-    Ok(())
 }
 
 /// Check the footprint of one parked truck against structural props.
@@ -71,11 +70,11 @@ fn intersects_van(van: &Stamp<'_>, other: &Stamp<'_>) -> bool {
     if other.z != van.z {
         return false;
     }
-    let (width, length) = if van.name == "van" { (3, 4) } else { (4, 3) };
+    let (base_width, base_length) = if van.name == "van" { (3, 4) } else { (4, 3) };
     let (width, length) = match other.name {
-        "fence" => (width, length - 1),
-        "-fence" => (width - 1, length),
-        "ladder" | "post" | "case" | "cargo" | "barrels" => (width, length),
+        "fence" => (base_width, base_length - 1),
+        "-fence" => (base_width - 1, base_length),
+        "ladder" | "post" | "case" | "cargo" | "barrels" => (base_width, base_length),
         _ => return false,
     };
     (0..width).contains(&(van.x - other.x)) && (0..length).contains(&(van.y - other.y))
@@ -89,12 +88,12 @@ fn intersects_van(van: &Stamp<'_>, other: &Stamp<'_>) -> bool {
 #[case::glasshouse(StairCase { map: include_str!("../conservatory.map"), actor: "ascend", stairs: "flight" })]
 #[case::steelworks(StairCase { map: include_str!("../foundry.map"), actor: "recon", stairs: "stairs" })]
 #[case::switchboard(StairCase { map: include_str!("../exchange.map"), actor: "recon", stairs: "stairs" })]
-fn stair_route(#[case] case: StairCase<'_>) -> Result<()> {
-    let stamps = layout(case.map)?;
+fn stair_route(#[case] case: StairCase<'_>) {
+    let stamps = layout(case.map).expect("test fixture layout");
     let foot = stamps
         .iter()
         .find(|s| s.name == case.actor)
-        .ok_or("missing climber")?;
+        .expect("missing climber");
     let at = |dy, dz, names: &[&str]| {
         stamps.iter().any(|s| {
             s.x == foot.x && s.y == foot.y + dy && s.z == foot.z + dz && names.contains(&s.name)
@@ -120,7 +119,6 @@ fn stair_route(#[case] case: StairCase<'_>) -> Result<()> {
         !at(1, 0, &["rail", "fence", "lip"]),
         "barrier across the tail at {foot:?}"
     );
-    Ok(())
 }
 
 /// Check each occupied cell, including both ends of the two-step patrol.
@@ -143,9 +141,9 @@ fn blocks_route(route: &Stamp<'_>, stamp: &Stamp<'_>) -> bool {
 }
 
 #[test]
-fn gallery_patrol_lanes() -> Result<()> {
+fn gallery_patrol_lanes() {
     for (location, map) in crate::tour::LOCATIONS {
-        let stamps = layout(map)?;
+        let stamps = layout(map).expect("test fixture layout");
         let mut routes = stamps.iter().filter(|s| s.name == "patrol").peekable();
         assert!(routes.peek().is_some(), "no patrol in {location}");
         for route in routes {
@@ -156,7 +154,6 @@ fn gallery_patrol_lanes() -> Result<()> {
             );
         }
     }
-    Ok(())
 }
 
 #[rstest]
@@ -185,12 +182,8 @@ fn route_obstacles(#[case] name: &str, #[case] x: i32, #[case] z: i32, #[case] b
 #[case::street(STREET,(3,10),(3,9))]
 #[case::foundry(include_str!("../foundry.map"),(-5,7),(-4,7))]
 #[case::exchange(include_str!("../exchange.map"),(-3,7),(-4,7))]
-fn ladder_landings(
-    #[case] map: &str,
-    #[case] bottom: (i32, i32),
-    #[case] top: (i32, i32),
-) -> Result<()> {
-    let pieces = layout(map)?;
+fn ladder_landings(#[case] map: &str, #[case] bottom: (i32, i32), #[case] top: (i32, i32)) {
+    let pieces = layout(map).expect("test fixture layout");
     let ladders = pieces
         .iter()
         .filter(|s| s.name == "ladder")
@@ -221,7 +214,6 @@ fn ladder_landings(
         !at(opening, 1, &[barrier, "brick", "steel", "-brick", "-steel"]),
         "blocked exit"
     );
-    Ok(())
 }
 
 /// Find the first surface to obscure each tread in a registered camera crop.
@@ -279,8 +271,10 @@ impl super::Motion {
 #[case("n.glass")]
 #[case("a.marble")]
 #[case("n.marble")]
-fn flight_caps_clear_the_canvas(#[case] asset: &str) -> Result<()> {
-    let image = image::load_from_memory(super::scenery::piece(asset)?)?.into_rgba8();
+fn flight_caps_clear_the_canvas(#[case] asset: &str) {
+    let image = image::load_from_memory(super::scenery::piece(asset).expect("test fixture piece"))
+        .expect("test fixture load from memory")
+        .into_rgba8();
     let bounds = super::scenery::anchor(asset, image.width().into(), image.height().into());
     assert_eq!(
         bounds,
@@ -298,7 +292,6 @@ fn flight_caps_clear_the_canvas(#[case] asset: &str) -> Result<()> {
         painted.all(|(x, y, _)| x > 0 && y > 0 && x + 1 < image.width() && y + 1 < image.height()),
         "trimmed export of {asset}"
     );
-    Ok(())
 }
 
 impl super::Motion {
