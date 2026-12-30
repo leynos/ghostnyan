@@ -285,6 +285,11 @@ fn main() -> Result<()> {
 fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Write) -> Result<()> {
     let mode = args.next();
     match mode.as_deref() {
+        Some("deck") => play::atlas::deck(
+            args.next().ok_or("missing stage")?.parse()?,
+            args.next().ok_or("missing floor")?.parse()?,
+            out,
+        ),
         Some("atlas") => play::atlas::write(
             args.next().ok_or("missing mission")?.parse()?,
             args.next().map_or(Ok(0), |s| s.parse())?,
@@ -347,31 +352,23 @@ fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Wri
 }
 
 #[cfg(test)]
-mod cli_tests {
-    //! Check the headless replay command at the example's dispatch boundary.
-
-    use super::dispatch;
-
-    #[test]
-    fn replay_check_exits_successfully() {
-        dispatch(
-            &mut [String::from("replay-check")].into_iter(),
-            &mut Vec::new(),
-        )
-        .expect("the replay-check command should complete without a display");
-    }
-}
+mod cli_tests;
 
 /// Run an interactive viewer or export a requested frame.
 fn present(command: Option<&str>, mut args: impl ExactSizeIterator<Item = String>) -> Result<()> {
     let mut scene = match command {
-        Some(mode @ ("play" | "voxels")) => {
+        Some(mode @ ("play" | "city" | "voxels")) => {
             let id = args.next().map_or(Ok(1), |v| v.parse())?;
             let seed = args.next().map_or(Ok(0), |v| v.parse())?;
             if mode == "voxels" {
                 return play::export(id, seed);
             }
-            Presentation::Game(Box::new(play::Game::start(id, seed, args.len() == 0)?))
+            let start = if mode == "city" {
+                play::Game::city
+            } else {
+                play::Game::start
+            };
+            Presentation::Game(Box::new(start(id, seed, args.len() == 0)?))
         }
         Some("frames") => {
             let name = args.next().ok_or("frames needs a district name")?;

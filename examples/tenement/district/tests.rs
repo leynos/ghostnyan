@@ -345,35 +345,46 @@ fn upper_floor_covers_wall_cap() -> Result<()> {
     Ok(())
 }
 
-#[rstest]
-#[case("guard", 865)]
-#[case("-guard", 570)]
-fn torch_reaches_the_road_beyond_the_guards_boots(
-    #[case] actor: &str,
-    #[case] left: u32,
-) -> Result<()> {
-    let road = "asphalt -4 -4 0 9 9";
-    let dark = dry(road, 0)?;
-    let lit = dry(&format!("{road}\n{actor} 0 0 0"), 0)?;
-    let patch = |frame: &RgbaImage| imageops::crop_imm(frame, left, 425, 32, 14).to_image();
-    assert!(
-        patch(&lit) != patch(&dark),
-        "the {actor} beam must not stop at the guard's ground depth"
+#[test]
+fn cutaway_dims_lower_context_and_clears_its_depth() -> Result<()> {
+    let lower_layout = "@district\nplank 0 0 -1";
+    let upper_layout = "@district\nplank 4 4 0";
+    let (lower, _) = assemble(lower_layout)?;
+    let (upper, upper_motion) = assemble(upper_layout)?;
+    let (combined, motion) = assemble(&format!("{lower_layout}\nplank 4 4 0"))?;
+    let background = Rgba([12, 13, 20, 255]);
+    let (lx, ly, lower_pixel) = lower
+        .enumerate_pixels()
+        .find(|(x, y, pixel)| **pixel != background && *upper.get_pixel(*x, *y) == background)
+        .ok_or("no exposed lower floor pixel")?;
+    let [r, g, b, _] = lower_pixel.0;
+    assert_eq!(
+        *combined.get_pixel(lx, ly),
+        Rgba([r / 2 + 4, g / 2 + 6, b / 2 + 13, 255]),
+        "the exposed lower storey must recede beneath the cut plane"
+    );
+    assert_eq!(
+        *motion.depth.get_pixel(lx, ly),
+        Luma([i64::MIN]),
+        "lower geometry must not occlude later actors"
+    );
+    let (ux, uy, upper_pixel) = upper
+        .enumerate_pixels()
+        .find(|(x, y, pixel)| {
+            **pixel != background && *upper_motion.depth.get_pixel(*x, *y) != Luma([i64::MIN])
+        })
+        .ok_or("no opaque active-floor pixel")?;
+    assert_eq!(
+        combined.get_pixel(ux, uy),
+        upper_pixel,
+        "the active floor must retain its full colour"
+    );
+    assert_eq!(
+        motion.depth.get_pixel(ux, uy),
+        upper_motion.depth.get_pixel(ux, uy),
+        "the active floor must retain depth for its actors"
     );
     Ok(())
 }
 
-#[rstest]
-fn animated_details(#[values("sparks", "pulse", "glints")] effect: &str) -> Result<()> {
-    let scene = crate::Scene::parse(&format!("@district dry\n{effect} 0 0 0"))?;
-    let first = scene.draw(0);
-    assert!(
-        first != scene.draw(8),
-        "{effect} needs an animated highlight"
-    );
-    assert!(
-        first == scene.draw(16),
-        "{effect} must loop without street rain"
-    );
-    Ok(())
-}
+mod lights;

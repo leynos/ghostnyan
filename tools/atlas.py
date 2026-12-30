@@ -36,12 +36,12 @@ KEYS = {
 }
 
 
-def run_game(game: Path, mission: int, seed: int) -> bytes:
+def run_game(game: Path, mission: int, seed: int, mode: str = "atlas") -> bytes:
     """Capture the byte-exact manifest and PNG from the selected game."""
     program = Program(str(game))
     catalogue = ProgramCatalogue.from_programs(program, name="atlas-game")
     with scoped(catalogue=catalogue):
-        result = sh.make(program)("atlas", str(mission), str(seed)).run_bytes_sync(
+        result = sh.make(program)(mode, str(mission), str(seed)).run_bytes_sync(
             timeout=120
         )
     if not result.ok:
@@ -75,10 +75,10 @@ def parse_cell(line: str, size: tuple[int, int]) -> Cell:
 
 
 def read(
-    game: Path, mission: int, seed: int
+    game: Path, mission: int, seed: int, mode: str = "atlas"
 ) -> tuple[Image.Image, Metadata, list[Cell]]:
     """Reject a partial stream before writing a map."""
-    im, name, area, item, rows = parse_stream(run_game(game, mission, seed))
+    im, name, area, item, rows = parse_stream(run_game(game, mission, seed, mode))
     cells = [parse_cell(line, im.size) for line in rows]
     floor = {(x, y, z) for k, x, y, z, *_ in cells if k == "floor"}
     markers = [c for c in cells if c[0] in KEYS]
@@ -228,22 +228,85 @@ def export(game: Path, out: Path, mission: int, seed: int) -> Metadata:
     return meta
 
 
+def floor_plan(cells):
+    """Keep a common grid across cutaways so landings can be compared."""
+    im = Image.new("RGB", (1560, 1160), INK)
+    draw = ImageDraw.Draw(im)
+    for k, x, y, _, *_ in cells:
+        floor_plan_cell(draw, k, (780 + x * 50, 580 + y * 50))
+    return im
+
+
+def floor_plan_cell(draw, kind, point):
+    """Draw one cutaway tile or objective marker."""
+    if kind in KEYS:
+        glyph(draw, point, kind, 20)
+        return
+    a, b = point
+    colour = "#2b4758" if kind == "floor" else "#171e29"
+    draw.rectangle((a - 24, b - 24, a + 24, b + 24), fill=colour, outline="#476071")
+    if kind == "blocked":
+        draw.line((a - 20, b + 20, a + 20, b - 20), fill="#697886", width=2)
+
+
+def city(game, out, mission):
+    """Export one stage with a switchable floor index for the private atlas."""
+    decks = []
+    for level in range(3):
+        im, meta, cells = read(game, mission, level, "deck")
+        if not cells or any(c[3] != level for c in cells):
+            raise ValueError(f"Invalid section {mission}/{level}")
+        key = f"{mission:02}-{level}"
+        width = 2128
+        height = round(im.height * width / im.width)
+        im.resize((width, height), Image.Resampling.LANCZOS).save(
+            out / f"{key}-iso.webp", quality=83, method=4
+        )
+        floor_plan(cells).save(out / f"{key}-plan.png")
+        decks.append(
+            {
+                "tiles": meta["tiles"],
+                "width": im.width,
+                "height": im.height,
+                "pins": [(k, u, v) for k, _, _, _, u, v in cells if k in KEYS],
+            }
+        )
+    meta.update(seed=0, tiles=sum(d["tiles"] for d in decks), decks=decks)
+    return meta
+
+
 def export_all(game: Path, out: Path, seed: int) -> None:
     """Write the stage index only after every image pair has been exported."""
     maps = [export(game, out, i, seed) for i in range(1, 30)]
     (out / "stages.json").write_text(json.dumps(maps, indent=2) + "\n", encoding="utf8")
 
 
-def main() -> None:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument(
         "--game", type=Path, default=ROOT / "target/debug/examples/tenement"
     )
+    parser.add_argument(
+        "--city",
+        action="store_true",
+        help="Export three storeys per stage at seed zero",
+    )
     args = parser.parse_args()
+    if args.city and args.seed:
+        parser.error("--city requires seed zero")
     args.directory.mkdir(exist_ok=True, parents=True)
-    export_all(args.game, args.directory, args.seed)
+    if not args.city:
+        export_all(args.game, args.directory, args.seed)
+        return
+    maps = [
+        city(args.game, args.directory, i)
+        for i in range(1, 30)
+    ]
+    (args.directory / "stages.json").write_text(
+        json.dumps(maps, indent=2) + "\n", encoding="utf8"
+    )
 
 
 if __name__ == "__main__":

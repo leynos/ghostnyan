@@ -12,9 +12,10 @@ mod hud;
 pub(super) mod matches;
 mod projection;
 mod travel;
+mod view;
 
 use battle::{Aim, Battle, Order, Utility};
-use board::Pos;
+use board::{Pos, Route};
 use district::District;
 use travel::Travel;
 use winit::{
@@ -45,6 +46,8 @@ pub(super) struct Game {
     hud: hud::Hud,
     audio: Option<audio::Audio>,
     pan: i32,
+    row: i32,
+    level: i32,
     hover: Option<Pos>,
     confirm: Option<Pos>,
 }
@@ -69,6 +72,8 @@ impl Game {
             hud: hud::Hud::new()?,
             audio,
             pan: 0,
+            row: 0,
+            level: 0,
             hover: None,
             confirm: None,
         })
@@ -86,6 +91,9 @@ impl Game {
     }
 
     fn restart(&mut self, id: usize, seed: u32) -> Result<()> {
+        if self.battle.map.expanded {
+            return self.load_city(id, seed);
+        }
         let map = District::generate(id, seed)?;
         self.scene = Scene::parse(&projection::map(&map, 0)?)?;
         self.pan = 0;
@@ -108,6 +116,9 @@ impl Game {
         let seed = self.battle.map.seed;
         let should_cancel_impact = cancels_impact(key);
         self.skip();
+        if self.inspect(key)? {
+            return Ok(());
+        }
         self.battle.notice = battle::Notice::Quiet;
         self.battle.cue = "select";
         match key {
@@ -190,7 +201,7 @@ impl Game {
             return;
         }
         let body = self.battle.observed().find(|(_, u)| {
-            let (a, b) = u.pos.screen(self.pan);
+            let (a, b) = self.screen(u.pos);
             (a - x).abs() < 26 && (b - 90..=b).contains(&y)
         });
         let tile = {
@@ -200,14 +211,14 @@ impl Game {
                 .floor
                 .iter()
                 .find(|p| {
-                    let (a, b) = p.screen(self.pan);
+                    let (a, b) = self.screen(**p);
                     (a - x).abs() + 2 * (b - y).abs() <= 56
                 })
                 .copied()
         };
         self.hover = tile
             .filter(|p| {
-                let (a, b) = p.screen(self.pan);
+                let (a, b) = self.screen(*p);
                 (a - x).abs() + 2 * (b - y).abs() <= 26
             })
             .or_else(|| body.map(|(_, u)| u.pos))
@@ -218,13 +229,24 @@ impl Game {
         self.travel = Travel::default();
         self.moving = None;
     }
+    /// Animate planar travel while cut-plane changes settle immediately.
+    fn should_animate(&self, route: &Route, destination: Pos) -> bool {
+        if self.feedback.reduced {
+            false
+        } else if self.battle.map.expanded {
+            route.steps.iter().all(|step| step.2 == destination.2)
+        } else {
+            true
+        }
+    }
     fn execute(&mut self, p: Pos) -> Result<()> {
         self.skip();
-        if let Some(route) = self.battle.act(p)?
-            && !self.feedback.reduced
-        {
-            self.travel.start(&route, p);
-            self.moving = self.travel.first();
+        if let Some(route) = self.battle.act(p)? {
+            self.follow(p)?;
+            if self.should_animate(&route, p) {
+                self.travel.start(&route, p);
+                self.moving = self.travel.first();
+            }
         }
         if !matches!(self.battle.notice, battle::Notice::Denied(_)) {
             self.feedback
@@ -269,7 +291,7 @@ impl Game {
     pub fn prepare_frame(&mut self, tick: usize) -> Result<()> {
         if self.last_tick != Some(tick) {
             self.feedback
-                .track(self.confirm.or(self.hover).map(|p| p.screen(self.pan)));
+                .track(self.confirm.or(self.hover).map(|p| self.screen(p)));
             self.moving = self.travel.next();
             self.last_tick = Some(tick);
         }
@@ -277,14 +299,11 @@ impl Game {
         let skins = [
             "onyx", "silver", "copper", "indigo", "guard", "shield", "walker",
         ];
-        for (i, u) in self.battle.observed() {
-            actors.push((
-                *skins.get(i).ok_or("missing skin")?,
-                [u.pos.0 - self.pan, u.pos.1, u.pos.2],
-            ));
+        for (i, u) in self.battle.observed().filter(|(_, u)| self.visible(u.pos)) {
+            actors.push((*skins.get(i).ok_or("missing skin")?, self.local(u.pos)));
         }
-        for p in &self.battle.rescues {
-            actors.push(("tenant", [p.0 - self.pan, p.1, p.2]));
+        for p in self.battle.rescues.iter().filter(|p| self.visible(**p)) {
+            actors.push(("tenant", self.local(*p)));
         }
         let motion = self.scene.district.as_mut().ok_or("no district")?;
         motion.cast(&actors)?;

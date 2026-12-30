@@ -5,6 +5,9 @@ documentation set.
 
 ## Project guides
 
+- [Vertical stage expansion](execplans/vertical-stages.md) covers the full
+  campaign maps.
+
 - [User guide](users-guide.md) explains how to use the generated project and
   its public build and test commands.
 - [Developer guide](developers-guide.md) explains the local workflow and
@@ -42,6 +45,7 @@ documentation set.
   perception, decisions, pruning and self-play.
 - [Behaviour ExecPlan](execplans/behaviour.md) sequences the gameplay stack.
 - [Presentation and stage atlas](execplans/presentation.md).
+- [Full district controls and migration](users-guide.md#explore-the-full-districts).
 - [Play an operation](users-guide.md#play-a-tactical-operation).
 - [Author and check maps](developers-guide.md#playable-operations).
 - [Geometry and combat decision](adrs/adr-0001-operation-geometry.md).

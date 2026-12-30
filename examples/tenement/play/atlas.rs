@@ -11,55 +11,63 @@ use super::{
 use crate::Result;
 
 /// Match the atlas translation in the district map, preserving texture phase.
-fn cell(text: &mut String, kind: &str, p: Pos) -> Result<()> {
-    let (sx, sy) = Pos(p.0 + 8, p.1 + 4, p.2).screen(0);
+fn cell(text: &mut String, kind: &str, p: Pos, floor: Option<i32>) -> Result<()> {
+    if floor.is_some_and(|z| p.2 != z) {
+        return Ok(());
+    }
+    let (sx, sy) = if floor.is_some() {
+        Pos(p.0 + 18, p.1 + 4, 0)
+    } else {
+        Pos(p.0 + 8, p.1 + 4, p.2)
+    }
+    .screen(0);
     writeln!(text, "{kind} {} {} {} {sx} {sy}", p.0, p.1, p.2)?;
     Ok(())
 }
 
 /// Append one projected record for every position of a single kind.
-fn cells(text: &mut String, kind: &str, positions: &Cells) -> Result<()> {
+fn cells(text: &mut String, kind: &str, positions: &Cells, floor: Option<i32>) -> Result<()> {
     for &p in positions {
-        cell(text, kind, p)?;
+        cell(text, kind, p, floor)?;
     }
     Ok(())
 }
 
 /// Preserve each authored climb kind at both landings.
-fn links(text: &mut String, b: &Battle) -> Result<()> {
+fn links(text: &mut String, b: &Battle, floor: Option<i32>) -> Result<()> {
     for (&p, link) in &b.map.board.links {
         let kind = match link.kind {
             LinkKind::Stairs => "stairs",
             LinkKind::Ladder => "ladder",
         };
-        cell(text, kind, p)?;
+        cell(text, kind, p, floor)?;
     }
     Ok(())
 }
 
 /// Export each living unit with its deployment side.
-fn units(text: &mut String, b: &Battle) -> Result<()> {
+fn units(text: &mut String, b: &Battle, floor: Option<i32>) -> Result<()> {
     for (i, u) in b.living() {
         let kind = match Battle::side(i) {
             Side::Crew => "crew",
             Side::Defender => "defender",
         };
-        cell(text, kind, u.pos)?;
+        cell(text, kind, u.pos, floor)?;
     }
     Ok(())
 }
 
-fn describe(b: &Battle) -> Result<String> {
+fn describe(b: &Battle, floor: Option<i32>) -> Result<String> {
     let map = &b.map;
     let mut text = format!("{}|{}|{}\n", map.name, map.area, map.item);
-    cells(&mut text, "floor", &map.board.floor)?;
-    cells(&mut text, "blocked", &map.board.cover)?;
-    links(&mut text, b)?;
-    cells(&mut text, "resident", &b.rescues)?;
+    cells(&mut text, "floor", &map.board.floor, floor)?;
+    cells(&mut text, "blocked", &map.board.cover, floor)?;
+    links(&mut text, b, floor)?;
+    cells(&mut text, "resident", &b.rescues, floor)?;
     for (kind, p) in [("exit", EXIT), ("power", SWITCH), ("cache", map.cache)] {
-        cell(&mut text, kind, p)?;
+        cell(&mut text, kind, p, floor)?;
     }
-    units(&mut text, b)?;
+    units(&mut text, b, floor)?;
     Ok(text)
 }
 
@@ -69,10 +77,37 @@ pub(crate) fn write(id: usize, seed: u32, out: &mut impl Write) -> Result<()> {
     let map = &b.map;
     let extra = u32::try_from(map.extra)?;
     let size = (2016 + 56 * extra, 1260 + 28 * extra);
-    let (mut im, motion) =
-        crate::district::assemble_at(&super::projection::translated(map, -8, -4)?, size)?;
+    render(
+        &b,
+        None,
+        (&super::projection::translated(map, -8, -4)?, size),
+        out,
+    )
+}
+
+/// Write an isolated floor and its world-space pins, e.g. deck 1 2.
+pub(crate) fn deck(id: usize, z: i32, out: &mut impl Write) -> Result<()> {
+    if !(0..=2).contains(&z) {
+        return Err("floor outside 0..2".into());
+    }
+    let b = Battle::new(District::tower(id, 0)?)?;
+    render(
+        &b,
+        Some(z),
+        (&b.map.slice(Pos(-18, -4, z))?, (3040, 1800)),
+        out,
+    )
+}
+
+fn render(
+    b: &Battle,
+    floor: Option<i32>,
+    (layout, size): (&str, (u32, u32)),
+    out: &mut impl Write,
+) -> Result<()> {
+    let (mut im, motion) = crate::district::assemble_at(layout, size)?;
     motion.draw(&mut im, 0);
-    let text = describe(&b)?;
+    let text = describe(b, floor)?;
     writeln!(out, "{text}")?;
     image::codecs::png::PngEncoder::new(out).write_image(
         im.as_raw(),
@@ -89,7 +124,7 @@ mod tests {
     use proptest::prelude::*;
     use rstest::rstest;
 
-    use super::{Battle, District, LinkKind, describe};
+    use super::{Battle, District, LinkKind, Pos, describe};
 
     #[rstest]
     #[case(1, 0)]
@@ -97,7 +132,7 @@ mod tests {
     #[case(29, 2)]
     fn geometry(#[case] id: usize, #[case] seed: u32) -> crate::Result<()> {
         let b = Battle::new(District::generate(id, seed)?)?;
-        let data = describe(&b)?;
+        let data = describe(&b, None)?;
         let count = |key: &str| data.lines().filter(|l| l.starts_with(key)).count();
         assert_eq!(
             count("floor "),
@@ -150,7 +185,7 @@ mod tests {
             .ok_or("separator")?;
         let manifest = std::str::from_utf8(&bytes[..separator])?;
         let image = image::load_from_memory(&bytes[separator + 2..])?;
-        let expected = describe(&Battle::new(District::generate(1, 0)?)?)?;
+        let expected = describe(&Battle::new(District::generate(1, 0)?)?, None)?;
         assert_eq!(
             manifest,
             expected.trim_end(),
@@ -175,7 +210,7 @@ mod tests {
         for link in battle.map.board.links.values_mut() {
             link.kind = LinkKind::Ladder;
         }
-        let manifest = describe(&battle)?;
+        let manifest = describe(&battle, None)?;
         assert_eq!(
             manifest
                 .lines()
@@ -201,7 +236,7 @@ mod tests {
         fn every_seeded_marker_is_on_floor_and_inside_canvas(id in 1..=29_usize, seed in any::<u32>()) {
             let battle = Battle::new(District::generate(id, seed).expect("campaign map"))
                 .expect("campaign battle");
-            let data = describe(&battle).expect("manifest");
+            let data = describe(&battle, None).expect("manifest");
             let size = (2016 + 56 * battle.map.extra, 1260 + 28 * battle.map.extra);
             let rows = data.lines().skip(1).map(|line| {
                 let fields = line.split_whitespace().collect::<Vec<_>>();
@@ -221,5 +256,61 @@ mod tests {
             prop_assert_eq!(rows.iter().filter(|(kind, _)| *kind == "stairs").count(), 2);
             prop_assert_eq!(rows.iter().filter(|(kind, _)| *kind == "ladder").count(), 2);
         }
+    }
+
+    #[rstest]
+    #[case(-1)]
+    #[case(3)]
+    fn invalid_floor_writes_nothing(#[case] floor: i32) {
+        let mut data = Vec::new();
+        assert!(
+            super::deck(1, floor, &mut data).is_err(),
+            "reject floor {floor}"
+        );
+        assert!(
+            data.is_empty(),
+            "invalid floor must not emit a partial stream"
+        );
+    }
+
+    #[rstest]
+    #[case(0)]
+    #[case(1)]
+    #[case(2)]
+    fn deck_stream_contains_only_requested_floor(#[case] z: i32) -> crate::Result<()> {
+        let mut bytes = Vec::new();
+        super::deck(1, z, &mut bytes)?;
+        let separator = bytes
+            .windows(2)
+            .position(|part| part == b"\n\n")
+            .ok_or("missing atlas separator")?;
+        let manifest = std::str::from_utf8(&bytes[..separator])?;
+        let image = image::load_from_memory(&bytes[separator + 2..])?;
+        assert_eq!(
+            (image.width(), image.height()),
+            (3040, 1800),
+            "full floor canvas for {z}"
+        );
+        let floor = z.to_string();
+        assert!(
+            manifest
+                .lines()
+                .skip(1)
+                .all(|line| { line.split_whitespace().nth(3) == Some(floor.as_str()) }),
+            "all pins and terrain must belong to floor {z}"
+        );
+        let map = District::tower(1, 0)?;
+        let p = *map
+            .board
+            .floor
+            .iter()
+            .find(|p| p.2 == z)
+            .ok_or("missing floor")?;
+        let (sx, sy) = Pos(p.0 + 18, p.1 + 4, 0).screen(0);
+        assert!(
+            manifest.contains(&format!("floor {} {} {z} {sx} {sy}", p.0, p.1)),
+            "translated floor pin must match the rendered camera on floor {z}"
+        );
+        Ok(())
     }
 }
