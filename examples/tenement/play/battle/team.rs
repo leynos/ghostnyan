@@ -34,7 +34,7 @@ impl Battle {
             && guard.hp <= 20
             && shield.drive > 0
             && shield.hp > 0
-            && shield.pos.planar(guard.pos) > 1)
+            && (shield.pos.2 != guard.pos.2 || shield.pos.planar(guard.pos) > 1))
             .then_some(guard.pos)
     }
 
@@ -42,6 +42,22 @@ impl Battle {
         Bid {
             support: self.protect(i).is_some(),
             priority: std::cmp::Reverse(i),
+        }
+    }
+
+    /// Only support can outrank an earlier deployment slot.
+    fn reserve_support(&mut self, i: usize, claims: &mut Claims) {
+        for other in i + 1..7 {
+            let (Some(ally), Some(shield)) = (self.protect(other), self.unit(other)) else {
+                continue;
+            };
+            // A formation reservation may depend only on shared friendly locations.
+            let occupied = self.obstacles(other, &[]);
+            let (step, attempted) = self.approach(shield.pos, ally, &occupied);
+            self.work.routes += usize::from(attempted);
+            if let Some(q) = step {
+                claims.submit(q, self.bid(other));
+            }
         }
     }
 
@@ -56,23 +72,14 @@ impl Battle {
         }
         let mut claims = Claims::default();
         claims.submit(p, self.bid(i));
-        for other in i + 1..7 {
-            if let Intent::Step(q) = self.choose(other)? {
-                claims.submit(q, self.bid(other));
-            }
-        }
+        self.reserve_support(i, &mut claims);
         if claims.owns(i, p) {
             return Ok(first);
         }
-        Ok(self
-            .tactics
-            .candidates(i)
-            .filter(|(_, intent)| match intent {
-                Intent::Step(q) => !claims.0.contains_key(q),
-                _ => true,
-            })
-            .max_by_key(|(score, intent)| (*score, std::cmp::Reverse(*intent)))
-            .map_or(Intent::Wait, |(_, intent)| intent))
+        self.choose_where(i, |intent| match intent {
+            Intent::Step(q) => !claims.0.contains_key(&q),
+            _ => true,
+        })
     }
 }
 

@@ -287,7 +287,12 @@ fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Wri
             let seed = args.next().ok_or("missing seed")?.parse()?;
             let decision = args.next().ok_or("missing decision")?.parse()?;
             let path = args.next().ok_or("missing output path")?;
-            let mut game = play::matches::review(id, seed, decision)?;
+            let hold = args.next().map_or(Ok(0), |value| value.parse())?;
+            let budget = args.next().map_or(Ok(9), |value| value.parse())?;
+            if args.next().is_some() {
+                return Err("extra review argument".into());
+            }
+            let mut game = play::matches::review((id, seed), decision, hold, budget)?;
             game.prepare_frame(0)?;
             game.draw(0)?.save(path)?;
             Ok(())

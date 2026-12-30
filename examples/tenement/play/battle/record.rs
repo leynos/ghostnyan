@@ -46,7 +46,19 @@ pub(in crate::play) struct Tape {
     seed: u32,
     length: usize,
     pending: Vec<Notice>,
+    pub(super) evaluations: Vec<Evaluation>,
     pub(super) frames: Vec<Frame>,
+}
+
+/// Optional planner evidence, independent of the command stream used for playback.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Evaluation {
+    pub prefix: usize,
+    pub actor: usize,
+    pub choices: Vec<(i32, Intent)>,
+    pub winner: Intent,
+    pub total: i32,
+    pub regret: i32,
 }
 
 impl Battle {
@@ -57,6 +69,7 @@ impl Battle {
             seed: self.map.seed,
             length: 0,
             pending: Vec::new(),
+            evaluations: Vec::new(),
             frames: Vec::new(),
         });
     }

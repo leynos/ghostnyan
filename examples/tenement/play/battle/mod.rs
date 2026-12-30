@@ -201,10 +201,11 @@ impl Battle {
             }
             Order::Walk(route) => {
                 self.remember();
-                self.edit(i, |u| {
-                    u.pos = p;
-                    u.ap -= route.ap;
-                });
+                for &step in &route.steps {
+                    self.edit(i, |u| u.pos = step);
+                    self.observe();
+                }
+                self.edit(i, |u| u.ap -= route.ap);
                 self.emit(Notice::Moved(route.ap));
                 self.arrive(p);
                 self.checkpoint(command);
@@ -320,3 +321,6 @@ impl Battle {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod assessment;

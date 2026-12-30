@@ -92,12 +92,12 @@ impl Search<'_> {
         self,
         choices: &[(i32, Intent)],
         (limit, audit): (usize, bool),
-    ) -> (Intent, Work) {
+    ) -> (Intent, i32, Work) {
         let ((score, winner), mut work) = self.solve(choices, limit);
         if audit {
             work.regret += self.exhaustive(choices).0 - score;
         }
-        (winner.0, work)
+        (winner.0, score, work)
     }
 }
 
@@ -129,7 +129,7 @@ mod tests {
             (0, Intent::Step(Pos(1, 1, 0))),
             (0, Intent::Step(Pos(-1, -1, 0))),
         ];
-        let (intent, work) = problem.plan(&choices, (limit, true));
+        let (intent, _, work) = problem.plan(&choices, (limit, true));
         assert_eq!(work.expanded, expected, "must respect limit");
         if limit == 0 {
             assert_eq!(intent, Intent::Wait, "fallback must be legal");

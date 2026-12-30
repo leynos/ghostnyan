@@ -50,7 +50,7 @@ fn encounter(b: &mut Battle, hold: i32) -> Result<()> {
     Ok(())
 }
 
-fn squad(b: &mut Battle) -> Result<()> {
+pub(super) fn squad(b: &mut Battle) -> Result<()> {
     for p in b.rescues.clone() {
         advance(b, 0, p)?;
     }
@@ -169,9 +169,18 @@ pub(crate) fn summary(id: usize, seed: u32) -> Result<Summary> {
 }
 
 /// Reconstruct a selected decision in the regular game viewer.
-pub(crate) fn review(id: usize, seed: u32, decision: usize) -> Result<super::Game> {
-    let b = run(id, seed)?;
-    let recording = b.tape.as_ref().ok_or("recording disabled")?;
+pub(crate) fn review(
+    (id, seed): (usize, u32),
+    decision: usize,
+    hold: i32,
+    budget: usize,
+) -> Result<super::Game> {
+    if !matches!(hold, 0 | 6) {
+        return Err("hold must be 0 or 6".into());
+    }
+    let mut case = AuditCase::new(id, seed, hold, budget)?;
+    case.play()?;
+    let recording = case.battle.tape.as_ref().ok_or("recording disabled")?;
     let mut game = super::Game::start(id, seed, false)?;
     game.battle = recording.through(decision)?;
     if let Some(u) = game.battle.unit(game.battle.selected) {

@@ -134,13 +134,26 @@ impl Battle {
         let Some(contact) = self.contacts.get(i).and_then(Option::as_ref) else {
             return (None, false);
         };
-        let destination = self
-            .map
-            .board
-            .floor
+        self.approach(from, contact.pos, known)
+    }
+
+    /// Search only the observer's connected component, e.g. approach a blocked report.
+    pub(super) fn approach(&self, from: Pos, target: Pos, known: &Cells) -> (Option<Pos>, bool) {
+        let mut pending = vec![from];
+        let mut reached = Cells::from([from]);
+        while let Some(p) = pending.pop() {
+            pending.extend(
+                self.map
+                    .board
+                    .edges(p, known)
+                    .map(|(next, _)| next)
+                    .filter(|next| reached.insert(*next)),
+            );
+        }
+        let destination = reached
             .iter()
-            .filter(|p| p.2 == contact.pos.2 && !known.contains(p))
-            .min_by_key(|p| p.planar(contact.pos));
+            .filter(|p| p.2 == target.2)
+            .min_by_key(|p| p.planar(target));
         let Some(goal) = destination else {
             return (None, false);
         };

@@ -14,6 +14,8 @@ use super::{
 
 pub(super) struct Tactics {
     eligibility: Eligibility,
+    #[cfg(test)]
+    pub(super) scan: bool,
     facts: Facts,
     active: BTreeSet<Row>,
 }
@@ -23,6 +25,8 @@ impl Tactics {
     pub(super) fn new() -> Result<Self> {
         Ok(Self {
             eligibility: Eligibility::new()?,
+            #[cfg(test)]
+            scan: false,
             facts: Facts::default(),
             active: BTreeSet::new(),
         })
@@ -31,6 +35,17 @@ impl Tactics {
     /// Keep the last successful inputs for the next observer.
     fn update(&mut self, enabled: BTreeSet<Capability>, offers: BTreeSet<Row>) -> Result<()> {
         let next = Facts { enabled, offers };
+        #[cfg(test)]
+        if self.scan {
+            self.active = next
+                .offers
+                .iter()
+                .filter(|row| next.enabled.contains(&(row.0, row.1)))
+                .copied()
+                .collect();
+            self.facts = next;
+            return Ok(());
+        }
         self.eligibility
             .update(&self.facts, &next, &mut self.active)?;
         self.facts = next;
@@ -65,22 +80,6 @@ const fn movement_score(hp: i32, delta: i32, follows_route: bool) -> i32 {
 }
 
 impl Battle {
-    /// Yield shield steps that close the gap to a guard needing protection.
-    fn support_steps<'a>(
-        &'a self,
-        i: usize,
-        u: Unit,
-        known: &'a Cells,
-    ) -> impl Iterator<Item = (Pos, i32)> + 'a {
-        self.protect(i).into_iter().flat_map(move |ally| {
-            self.map
-                .board
-                .edges(u.pos, known)
-                .filter(move |(p, _)| p.planar(ally) < u.pos.planar(ally))
-                .map(move |(p, _)| (p, 130 - p.planar(ally)))
-        })
-    }
-
     /// Rank pursuit and retreat steps against the nearest visible opponent.
     fn response_steps<'a>(
         &'a self,
@@ -101,15 +100,8 @@ impl Battle {
         })
     }
 
-    /// Rank legal responses by score, breaking ties in deployment and tile order.
-    pub(super) fn choose(&mut self, i: usize) -> Result<Intent> {
-        let u = self.unit(i).ok_or("unknown defender")?;
-        if u.hp <= 0 {
-            return Ok(Intent::Wait);
-        }
-        if i == 6 && self.offline {
-            return Ok(Intent::Wait);
-        }
+    /// Build this actor's equipment facts at decision time.
+    fn capabilities(&self, i: usize, u: Unit) -> BTreeSet<Capability> {
         let mut enabled = BTreeSet::from([(i, 0)]);
         if u.gun > 0 {
             enabled.insert((i, 1));
@@ -120,6 +112,26 @@ impl Battle {
         if !self.offline && u.sensor > 0 {
             enabled.insert((i, 3));
         }
+        enabled
+    }
+
+    /// Rank legal responses by score, breaking ties in deployment and tile order.
+    pub(super) fn choose(&mut self, i: usize) -> Result<Intent> { self.choose_where(i, |_| true) }
+
+    /// Replan after arbitration, e.g. exclude a shield's reserved step.
+    pub(super) fn choose_where(
+        &mut self,
+        i: usize,
+        allowed: impl Fn(Intent) -> bool,
+    ) -> Result<Intent> {
+        let u = self.unit(i).ok_or("unknown defender")?;
+        if u.hp <= 0 {
+            return Ok(Intent::Wait);
+        }
+        if i == 6 && self.offline {
+            return Ok(Intent::Wait);
+        }
+        let mut enabled = self.capabilities(i, u);
         let (mut offers, known, route_attempts) = self.opportunities(i, u)?;
         enabled.extend(
             self.tactics
@@ -139,7 +151,11 @@ impl Battle {
         );
         self.tactics.update(enabled, offers)?;
         let goal = self.protect(i).or_else(|| self.goal(i)).unwrap_or(u.pos);
-        let mut choices = self.tactics.candidates(i).collect::<Vec<_>>();
+        let mut choices = self
+            .tactics
+            .candidates(i)
+            .filter(|&(_, intent)| allowed(intent))
+            .collect::<Vec<_>>();
         choices.sort_by_key(|&(score, intent)| (intent, std::cmp::Reverse(score)));
         choices.dedup_by_key(|(_, intent)| *intent);
         let search = super::planner::Search {
@@ -147,9 +163,19 @@ impl Battle {
             goal,
             occupied: &known,
         };
-        let (decision, mut call) = search.plan(&choices, (self.budget, self.tape.is_some()));
+        let (decision, total, mut call) = search.plan(&choices, (self.budget, self.tape.is_some()));
         call.candidates = choices.len();
         call.routes = route_attempts;
+        if let Some(log) = &mut self.tape {
+            log.evaluations.push(super::record::Evaluation {
+                prefix: log.len() + 1,
+                actor: i,
+                choices,
+                winner: decision,
+                total,
+                regret: call.regret,
+            });
+        }
         self.work.accumulate(call);
         Ok(decision)
     }
@@ -171,10 +197,12 @@ impl Battle {
         let mut rows = BTreeSet::from([(i, 0, (0, 0, 0), 0)]);
         let visible = self.sightings(u.pos);
         let known = self.obstacles(i, &visible);
-        rows.extend(
-            self.support_steps(i, u, &known)
-                .map(|(p, score)| (i, 2, (p.0, p.1, p.2), score)),
-        );
+        let (support, support_route) = self
+            .protect(i)
+            .map_or((None, false), |ally| self.approach(u.pos, ally, &known));
+        if let Some(Pos(x, y, z)) = support {
+            rows.insert((i, 2, (x, y, z), 130));
+        }
         if let Some(n) = self.recipient(i) {
             rows.insert((i, 3, (i32::try_from(n)?, 0, 0), 90));
         }
@@ -193,7 +221,11 @@ impl Battle {
             self.response_steps(u, &visible, &known)
                 .map(|(p, score)| (i, 2, (p.0, p.1, p.2), score)),
         );
-        Ok((rows, known, usize::from(attempted)))
+        Ok((
+            rows,
+            known,
+            usize::from(attempted) + usize::from(support_route),
+        ))
     }
 }
 

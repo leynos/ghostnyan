@@ -579,8 +579,13 @@ power disables coordination.
 Use `battle/planner.rs` only on an immutable board with observer-specific
 blockers. Its score and pruning argument are in
 [ADR 0002](adrs/adr-0002-defender-decisions.md). The planner receives
-deduplicated proposals after the DBSP join. The arbitration pass can take a
-reactive fallback when another unit wins a tile.
+deduplicated proposals after the DBSP join. A shield reserves an approach using
+allied locations alone. A guard losing its bid repeats the bounded search
+without that tile. The optional tape keeps both evaluations, including the
+eligible scores, winner, total and regret. Subtract the winning immediate score
+from the total to recover the continuation contribution. Playback consumes
+commands alone. The audit viewer takes the hold and budget from the selected
+row after its output path.
 
 `audit 9` counts proposals, hostile investigation routes, expanded first steps,
 safe prunes and budget omissions. Each call gets its own budget, including bids
@@ -595,7 +600,19 @@ separate deployment, recorded play with the oracle and replay. They exclude
 compilation and rendering. For performance comparisons build once with
 `cargo build --release --locked --example tenement` and repeat
 `target/release/examples/tenement audit 9` and the smaller budget on the same
-host. Keep the raw rows in scratch. Compare median and 95th percentile by
+host. For a paired comparison, run the following from the checkout.
+
+```sh
+cargo test --release --locked --example tenement paired_latency -- --ignored --nocapture
+```
+
+The test compares incremental updates and a test-only full scan of enabled
+offers. It checks identical decisions over the two extraction schedules with
+and without recording. Each trial prints mission, seed, hold, recording flag,
+scan flag, setup nanoseconds, route and candidate counts, then decision times
+in nanoseconds. Exclude the first decision of each match for warm statistics.
+The timer includes bids and arbitration but excludes action resolution and
+rendering. Keep the raw rows in scratch. Compare median and 95th percentile by
 phase, alongside the number of decisions and terminal outcomes. After building
 the example, run
 `bash tools/preview/check_search_cli.sh target/debug/examples/tenement <scratch>`

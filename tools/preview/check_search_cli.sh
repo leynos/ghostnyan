@@ -47,6 +47,13 @@ timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/decision.png"
 [[ $(identify -format '%wx%h' "$out/decision.png") == 1440x980 ]]
 timeout --kill-after=5s 2m "$binary" self-play 2 0 > "$out/self-play.txt"
 grep -Eq '^mission=2 seed=0 status=Won round=[0-9]+ replay=verified work=Work ' "$out/self-play.txt"
+timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/delayed.png" 6 0
+[[ $(identify -format '%wx%h' "$out/delayed.png") == 1440x980 ]]
+if cmp -s "$out/decision.png" "$out/delayed.png"; then
+    echo 'Delayed decision unexpectedly matched the immediate view' >&2
+    exit 1
+fi
+reject invalid-hold 'hold must be 0 or 6' review 2 0 8 "$out/invalid.png" 3 0
 reject invalid-prefix 'decision outside recording' review 2 0 999999 "$out/invalid.png"
 reject missing-review-arg 'missing output path' review 2 0 8
 [[ ! -e $out/invalid.png ]] || { echo 'Invalid review emitted an image' >&2; exit 1; }

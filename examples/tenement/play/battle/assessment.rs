@@ -1,0 +1,177 @@
+//! Exercise defender decisions through the live player and coordination boundaries.
+
+use rstest::rstest;
+
+use super::{Battle, District, Intent, Pos, Result};
+
+#[rstest]
+#[case::single_route(false)]
+#[case::two_commands(true)]
+fn remember_crossing(#[case] stop: bool) -> Result<()> {
+    let mut b = Battle::new(District::generate(18, 0)?)?;
+    b.map.board.floor = (-4..=4).map(|x| Pos(x, 0, 0)).collect();
+    b.map.board.cover.clear();
+    b.map.board.links.clear();
+    for i in [1, 2, 3, 5, 6] {
+        b.edit(i, |u| u.hp = 0);
+    }
+    b.edit(0, |u| u.pos = Pos(-4, 0, 0));
+    b.edit(4, |u| u.pos = Pos(0, 2, 0));
+    b.observe();
+    assert_eq!(b.contacts[4], None, "start outside the guard's range");
+    if stop {
+        b.act(Pos(1, 0, 0))?.ok_or("expected a walk into view")?;
+    }
+    b.act(Pos(4, 0, 0))?.ok_or("expected a walk beyond view")?;
+    assert!(b.sightings(Pos(0, 2, 0)).is_empty(), "the guard lost sight");
+    assert_eq!(
+        b.goal(4),
+        Some(Pos(1, 0, 0)),
+        "remember the last visible step"
+    );
+    Ok(())
+}
+
+#[rstest]
+fn shield_takes_detour() -> Result<()> {
+    let mut b = Battle::new(District::generate(18, 0)?)?;
+    b.map.board.floor = [
+        Pos(0, 0, 0),
+        Pos(0, 1, 0),
+        Pos(1, 1, 0),
+        Pos(2, 1, 0),
+        Pos(2, 0, 0),
+    ]
+    .into();
+    b.map.board.cover.clear();
+    b.map.board.links.clear();
+    for i in [0, 1, 2, 3, 6] {
+        b.edit(i, |u| u.hp = 0);
+    }
+    b.edit(4, |u| {
+        u.pos = Pos(2, 0, 0);
+        u.hp = 15;
+    });
+    b.edit(5, |u| u.pos = Pos(0, 0, 0));
+    assert_eq!(
+        b.choose(5)?,
+        Intent::Step(Pos(0, 1, 0)),
+        "support must follow the open corridor"
+    );
+    Ok(())
+}
+
+#[rstest]
+fn contested_fallback_is_scored_again() -> Result<()> {
+    let mut b = Battle::new(District::generate(1, 0)?)?;
+    b.map.board.floor = (0..4).map(|x| Pos(x, 0, 0)).collect();
+    b.map.board.cover.clear();
+    for i in [1, 2, 3, 6] {
+        b.edit(i, |u| u.hp = 0);
+    }
+    b.edit(0, |u| u.pos = Pos(0, 0, 0));
+    b.edit(4, |u| {
+        u.pos = Pos(1, 0, 0);
+        u.hp = 15;
+    });
+    b.edit(5, |u| u.pos = Pos(3, 0, 0));
+    b.record();
+    b.begin();
+    let actual = b.coordinated(4)?;
+    let tape = b.tape.as_ref().ok_or("missing tape")?;
+    let [bid, fallback] = tape.evaluations.as_slice() else {
+        return Err("expected bid and fallback".into());
+    };
+    assert_eq!(
+        bid.winner,
+        Intent::Step(Pos(2, 0, 0)),
+        "guard initially bids for the corridor"
+    );
+    assert_eq!(
+        actual,
+        Intent::Shoot(0),
+        "only shot and wait remain after the grant"
+    );
+    assert_eq!(fallback.winner, actual, "audit the committed fallback");
+    assert_eq!(fallback.total, 99, "the only legal shot beats waiting");
+    assert_eq!(fallback.regret, 0, "fallback matches exhaustive evaluation");
+    assert!(
+        !fallback
+            .choices
+            .iter()
+            .any(|(_, intent)| *intent == bid.winner),
+        "exclude the reserved approach"
+    );
+    Ok(())
+}
+
+#[rstest]
+fn investigate_reachable_neighbour() -> Result<()> {
+    let mut b = Battle::new(District::generate(18, 0)?)?;
+    b.map.board.floor = [Pos(0, 0, 0), Pos(1, 0, 0), Pos(3, 0, 0)].into();
+    b.map.board.links.clear();
+    let (step, attempted) = b.approach(Pos(0, 0, 0), Pos(3, 0, 0), &super::Cells::new());
+    assert!(attempted, "the report warrants a route");
+    assert_eq!(step, Some(Pos(1, 0, 0)), "approach the isolated report");
+    Ok(())
+}
+
+/// Compare the two join policies on identical full-game decisions.
+#[test]
+#[ignore = "run explicitly in release mode for same-host timing evidence"]
+fn paired_latency() -> Result<()> {
+    for (id, seed) in (1..=29).flat_map(|id| (0..3).map(move |seed| (id, seed))) {
+        for hold in [0, 6] {
+            for recording in [false, true] {
+                let reference = trial((id, seed), hold, recording, true)?;
+                let incremental = trial((id, seed), hold, recording, false)?;
+                assert_eq!(
+                    reference, incremental,
+                    "decision mismatch for {id}/{seed}/{hold}/{recording}"
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Exclude deployment, player commands and resolution from decision timings.
+fn trial((id, seed): (usize, u32), hold: i32, recording: bool, scan: bool) -> Result<Vec<Intent>> {
+    use std::time::Instant;
+    let start = Instant::now();
+    let mut b = Battle::new(District::generate(id, seed)?)?;
+    b.tactics.scan = scan;
+    if recording {
+        b.record();
+    }
+    let setup = start.elapsed().as_nanos();
+    let mut log = Vec::new();
+    let mut durations = Vec::new();
+    for _ in 0..10 {
+        if b.status != super::Status::Live {
+            break;
+        }
+        if b.turn > hold {
+            crate::play::matches::squad(&mut b)?;
+        }
+        if b.status != super::Status::Live {
+            break;
+        }
+        b.begin();
+        for i in 4..7 {
+            let before = Instant::now();
+            let choice = b.coordinated(i)?;
+            durations.push(before.elapsed().as_nanos());
+            b.resolve(i, choice)?;
+            log.push(choice);
+        }
+    }
+    if let Some(tape) = &b.tape {
+        tape.replay()?;
+    }
+    println!(
+        "trial,{id},{seed},{hold},{recording},{scan},{setup},{},{},{durations:?}",
+        b.work.routes, b.work.candidates
+    );
+    Ok(log)
+}

@@ -555,10 +555,12 @@ a disabled gun can choose to report instead. When offers have equal scores, the
 current order is shot, movement, report, then wait; lower target numbers or
 tile coordinates break ties within each action type.
 
-An online shield moves to protect a living rifle guard at 20 HP or less when
-the shield is mobile and more than one tile away. If both want the same tile,
-the shield takes priority. Disabling its drive can free the approach for the
-guard to retreat.
+An online shield approaches a living rifle guard at 20 HP or less when the
+shield is mobile and more than one tile away. If both want the same tile, the
+shield takes priority. Disabling its drive can free the approach for the guard
+to retreat. This is movement priority. It does not absorb shots aimed at the
+guard. A guard remembers the last step it saw, including when a runner crosses
+its field of view without stopping.
 
 ### Inspect a self-play decision
 
@@ -574,7 +576,10 @@ cargo run --locked --example tenement -- audit 9
 The first command plays the housing estate. The second recreates the game
 screen after eight recorded commands, including the second defender’s response.
 Decision zero shows deployment. The viewer rejects a decision beyond the end of
-the recording. Both commands work without a display.
+the recording. Both commands work without a display. To inspect a particular
+audit row, append its hold and budget after the image path. For example,
+`review 2 0 8 delayed.png 6 0` shows the eighth decision with a six-round hold
+and zero movement search budget. The defaults are zero and nine.
 
 The audit prints comma-separated rows for 29 locations and seeds zero to two.
 Each case runs once immediately and once after holding for six rounds. Try a
