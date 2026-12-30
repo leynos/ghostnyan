@@ -39,6 +39,19 @@ Choose **Mission Cast** on a briefing to see just that operation's entries. In
 **Escape** returns to the briefing. Browsing costs no action points and cannot
 unlock a mission. Use the live attack preview for weapon rules.
 
+After deploying, point at a hollow diamond, a figure or the dashed outline
+under it. The command ribbon shows a name, a role and a line from the guide.
+**On site** and **Standby** mark people or machinery working in place.
+Inspecting them costs no action points. Take cover beside them. Moving patrols
+have health bars instead. A shield bearer can be on ordinary patrol in another
+mission, so check the equipment on the field.
+
+In *No Hot Water*, stop on each **SAVE** square to free the tenant. Desmond's
+case and Carmen's tin go with them. The registry is upstairs. In *Second
+Casting*, Finch is the **TAKE** objective. If the courier falls, look for Finch
+where the courier dropped the package. He is a small memory case in operations
+15 and 16; his new foundry body appears from operation 17.
+
 ### Running on Windows Subsystem for Linux
 
 On a standard WSLg desktop the game uses X11 through XWayland. This avoids a

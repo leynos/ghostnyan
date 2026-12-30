@@ -186,7 +186,8 @@ playback. An ordinary source checkout must play offline.
 - [x] 2026-12-29 14:49 UTC. Established the cast, inspected each registration
   and captured all 60 entries from the running campaign. Checked the
   operation-specific view and deployed from it.
-- [ ] Place and exercise the cast on each assigned campaign map.
+- [x] 2026-12-29 15:28 UTC. Placed and reviewed all 107 appearances on the
+  29 expanded maps. Compared both evaluators across the updated boards.
 - [ ] Review movement, run the gates and publish the stacked changes.
 
 ## Surprises & discoveries
@@ -218,6 +219,28 @@ a separate dish checked the scale of the command vehicle. The guide shows the
 original artwork. Field placement and movement follow in the next two
 milestones.
 
+M2. The `district-cast` branch adds 74 work areas, 30 active uniforms, two
+tenants and one recoverable robot. All 14 multi-cell designs stay at assigned
+posts. A large body cannot use a single-cell path. The stadium vehicle reserves
+nine cells, and the dock crane needs six. The command ribbon names a station
+without offering an attack. Smoke removes an unobserved worker from picking and
+rendering. A carried Finch follows the actual drop point.
+
+A legal floor plan initially left 30 posts behind foreground scenery or the
+interface. A second check against health bars and instruction signs exposed 13
+more conflicts. Moved 12 of these. A small translucent area over the POWER sign
+keeps the last crane in a viable berth. The sign test failed on the original
+opaque pixels before the change. Inspected all openings again with the revised
+positions. Both evaluator builds produced identical files for 783 matches.
+Relative to M1, 308 records changed and all outcomes stayed the same.
+
+ImageGen supplied missing bearings for eleven mobile identities. Regular needs
+two different loadouts, so the final page holds 96 angles. An opaque sheet with
+a repeated view failed review. The replacement needed its two rear obliques
+reordered. The packer reproduces the accepted page from the archived takes. The
+combat roles follow the original action timings. The next milestone supplies
+the articulated movement between these bearings.
+
 ## Revision note
 
 2026-12-29. Initial plan based on the supplied designs and the current engine.
@@ -225,3 +248,5 @@ milestones.
 2026-12-29. Approval recorded. Start at 218977f after the Windows change.
 
 2026-12-29. Record M1 scale and navigation evidence.
+
+2026-12-29. Record M2 deployment, occlusion checks and evaluator comparison.

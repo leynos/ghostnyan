@@ -285,7 +285,7 @@ fn use_away_from_a_landing_explains_the_precondition_and_drops_the_order() {
     let before = g.battle.sight();
     g.key(&Key::Character("u".into())).expect("request link");
     assert_eq!(g.confirm.or(g.hover), None, "release the old route");
-    let message = g.battle.notice.text();
+    let message = g.battle.notice.describe(&g.battle);
     assert!(
         message.contains("STAIR") && message.contains("LADDER"),
         "give a next step: {message}"

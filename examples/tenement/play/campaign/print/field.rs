@@ -95,6 +95,8 @@ impl Press {
         let goal = collection(map.item);
         let first = if map.id == 1 {
             ("SAVE   F1", "Stop at each tenant.")
+        } else if map.cast.defender(6).is_some() {
+            ("POWER  F1", "Stop the linked patrol.")
         } else {
             ("POWER  F1", "Optional loader shutdown.")
         };

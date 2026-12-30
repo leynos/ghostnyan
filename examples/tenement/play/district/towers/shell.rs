@@ -72,6 +72,14 @@ impl Room {
 }
 
 impl Shell {
+    /// Keep both approaches free, including a breach with no blocking wall.
+    pub(super) fn thresholds(&self, board: &Board) -> impl Iterator<Item = Pos> {
+        self.seen
+            .iter()
+            .filter(|s| board.partitions.get(s.back, s.front) != Some(Partition::Wall))
+            .flat_map(|s| [s.back, s.front])
+    }
+
     /// Collect declarations while keeping the original art keys on the district.
     /// For example, a mirrored door at (8,4) joins (7,5) to (8,5).
     pub(super) fn record(

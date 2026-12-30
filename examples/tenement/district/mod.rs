@@ -18,6 +18,7 @@ mod tests;
 use std::collections::{HashMap, hash_map::Entry};
 
 use depth::Piece;
+pub(crate) use depth::support_depth;
 use image::{ImageBuffer, Luma, Rgba, RgbaImage, imageops};
 pub(super) use motion::{Ambient, Motion};
 

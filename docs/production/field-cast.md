@@ -44,7 +44,9 @@ containing the authorized
 
 ```sh
 uv run tools/field_cast.py --books "${work}/books" "${work}/candidate"
-diff -qr examples/tenement/play/cast/art "${work}/candidate"
+for file in "${work}"/candidate/*; do
+    cmp "$file" "examples/tenement/play/cast/art/${file##*/}"
+done
 ```
 
 The importer reads the guide array as JSON. It never evaluates JavaScript.
@@ -88,3 +90,61 @@ separately. The study is a proportion check. The supplied machine still
 provides the final drawing. Keep both tools out of the game build.
 
 For direction changes and actions, see the [motion workshop](motion.md).
+
+## Register eight directions
+
+One cutout tells you little about a soldier's back. Use the same crop at its
+original size for every new view. Keep the rifle, shoulder patches and visible
+handles in the description. Regular needs a second set with a physical shield.
+The brief generator pairs each supplied figure with the actual ImageGen prompt
+from this pass. It runs offline.
+
+```sh
+uv run tools/field_turns.py --briefs "${work}/books" "${work}/briefs"
+```
+
+Submit one reference and its matching text at a time with transparency enabled.
+Save the returned sheet under the same stem, such as `22-shield.png`. Keep each
+take separately. The two rows start at the front, turn towards screen right and
+finish at the front left. Check a helmet slit or exhaust port before assigning
+a direction. In the first Hornet sheet the background was opaque and a
+direction repeated. The replacement, `35b`, switched the two oblique rear
+views. Follow the vents, then correct those two indices in the recipe.
+
+Use the following commands with the original accepted takes. The manifest in
+`tools/field-turns.json` records the source checksums. For a fresh generation
+omit `--verify` and inspect all eight views before adopting it. Generating
+again can change the pixels. The checked-in game pages are the starting point
+for animation and everyday development.
+
+```sh
+uv run tools/test_field_turns.py
+uv run tools/field_turns.py --verify "${work}/takes" "${work}/turns.png"
+cmp "${work}/turns.png" examples/tenement/play/cast/art/turns.png
+```
+
+The packer follows connected figures across the nominal gutter. It rejects a
+missing view, double occupant or cut edge. All 96 poses share a contact at (96,
+136) in a 192 × 160 cell. Columns run clockwise from screen east. Use the
+supporting feet to centre each view. Otherwise the rifle tip drags the soldier
+sideways as she turns. For the flying Hornet allow a 50-pixel gap.
+
+## Stage an operation
+
+Run `cargo run --release --example tenement -- city 26 0`. Point at Bandstand
+beside the track. Look at the gun overhang, the four feet, the nine highlighted
+cells and the separate patrol with a red health bar.
+
+![Bandstand in the stadium with nine highlighted cells](bandstand.jpg)
+
+Check the first frame through the game camera as well as the floor plan. A good
+berth on the grid can leave the whole crane behind a gantry. Run
+`cargo test --locked --lib opening_cast_stays_legible`. It counts solid pixels
+obscured by architecture, fixed panels or health bars. Keep that share below
+one per cent. It also checks the portion behind translucent signs against a
+five per cent limit. On failure it suggests nearby places to try. Those
+suggestions still need clear feet, room above and a path around the body.
+
+Look at the power sign below Longshore Lou in operation 27. The foreground
+fades over the lettering. Move a squad member behind a leg and check the
+silhouette in motion. Only observed figures should leave an opening.

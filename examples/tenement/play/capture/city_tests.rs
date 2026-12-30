@@ -113,3 +113,20 @@ fn oversized_input_is_rejected_before_rendering() {
         "oversize input must not write any image data"
     );
 }
+
+#[test]
+fn station_script_accepts_only_observed_work_area() {
+    const KEN: Pos = Pos(4, 2, 0);
+    city(12, 0, b"1 4,2,0".as_slice(), None)
+        .expect("city capture must accept a visible station without walkable floor");
+    let mut game = Game::city(12, 0, false).expect("platform");
+    assert!(
+        !game.battle.map.board.floor.contains(&KEN),
+        "the station must expose the old floor-only parser defect"
+    );
+    game.battle.smoke = Some(KEN);
+    assert!(
+        input(&mut game, "4,2,0").is_err(),
+        "an unobserved station cannot be a script target"
+    );
+}

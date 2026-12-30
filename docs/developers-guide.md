@@ -446,6 +446,38 @@ uv run tools/test_field_cast.py
 cargo test --locked --lib -- play::cast play::campaign::tests::guide
 ```
 
+### Place an appearance in a district
+
+Keep the operation's listing and its assignments in the same order.
+`cast/posts` has one line per operation. `Deployment::at` checks the numbers
+and compatible duties against the guide. Use `21=line`, for example, to dress
+the existing patrol in Jackknife's kit. `40=-1,-3,0` gives Bandstand the far
+corner of its ground rectangle. Coordinates run along positive map X and Y. The
+board owns standing room and cover. The renderer uses the rectangle's midpoint
+and the same depth calculation as furniture. See the
+[workshop](production/field-cast.md#stage-an-operation) for a worked example.
+
+`Person::field_form` selects a post's field drawing and its pivot. Use it when
+drawing, qualifying or picking an observed post; the combat model and printed
+portrait still use the persistent identity. Finch occupies a small steel memory
+case in operations 15 and 16, then the registered foundry body from 17 onward.
+The case shares Pip's small chassis but has a distinct shell. Its physical
+support remains one tile. Do not infer a form from the carrier's combat slot.
+
+Only expanded districts install assignments. Validate the crew, wall sides,
+landings, door approaches, ceiling clearance and every support before accepting
+a placement. Run the normal connectivity and objective checks on the resulting
+board. The currently supported mobile uniforms require a single cell. Any
+larger moving role would need path and turning rules for its entire footprint.
+
+Use `Deployment::parts` for briefing copy. Draw and pick from
+`Deployment::visible` with the relevant `Sight` sample. It combines the station
+mask with the observed rescue and recovery state. A post enters that mask when
+the squad sees a support. Carry the mask with the frame so playback never reads
+ahead. Only numbered combatants receive health bars or orders. The existing
+`city-film` and `city-check` inputs accept an observed post as a hover
+coordinate. An inspection leaves the command tape unchanged.
+
 ### Test the campaign window on Linux
 
 Use a task directory created with `git scratch create` for the evidence. Set

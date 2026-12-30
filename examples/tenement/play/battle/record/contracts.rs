@@ -90,13 +90,14 @@ fn occupied_and_blocked_steps_are_illegal() {
 
 #[test]
 fn notices_describe_pickup_and_victory() {
+    let battle = recorded().expect("recorded district");
     assert_eq!(
-        Notice::Pickup.text(),
+        Notice::Pickup.describe(&battle),
         "Package secure  /  Return to EXIT",
         "pickup must explain the return trip"
     );
     assert_eq!(
-        Notice::Win.text(),
+        Notice::Win.describe(&battle),
         "Extraction complete",
         "victory must confirm extraction"
     );

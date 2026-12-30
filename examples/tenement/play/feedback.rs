@@ -22,6 +22,16 @@ impl Rejection {
     }
 }
 
+impl super::Battle {
+    /// Resolve an observed deployment slot, e.g. the powered machine on this operation.
+    pub(super) fn call_sign(&self, slot: usize) -> &'static str {
+        self.map.cast.defender(slot).map_or_else(
+            || NAMES.get(slot).copied().unwrap_or("Unknown"),
+            |actor| actor.name.as_str(),
+        )
+    }
+}
+
 impl Notice {
     pub const fn sound(self) -> &'static str {
         match self {
@@ -38,14 +48,15 @@ impl Notice {
         }
     }
 
-    pub fn text(self) -> String {
+    /// Name only the slot reported in the public notice, e.g. a hit on a shield.
+    pub fn describe(self, battle: &super::Battle) -> String {
         match self {
             Self::Ready => "Click a gold sign to preview a route.",
             Self::Win => "Extraction complete",
             Self::Loss => "Extraction failed",
             Self::Pickup => "Package secure  /  Return to EXIT",
             Self::Rescue => "Resident escorted to safety",
-            Self::Offline => "Circuit cut  /  Loader offline",
+            Self::Offline => return format!("Circuit cut  /  {} offline", battle.call_sign(6)),
             Self::Quiet => "No contact",
             Self::Use(key) => match key {
                 Utility::Guard => "Cover order changed",
@@ -63,7 +74,7 @@ impl Notice {
                 damage,
                 ..
             } => {
-                let name = NAMES.get(target).unwrap_or(&"Unknown");
+                let name = battle.call_sign(target);
                 return if damage == 0 {
                     format!("{name}  /  MISS")
                 } else if matches!(aim, Aim::Snap | Aim::Aimed) {

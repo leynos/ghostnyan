@@ -177,7 +177,7 @@ fn escaped(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
             b.status,
             Status::Won,
             "extract from start {CREW:?} with {}",
-            b.notice.text()
+            b.notice.describe(b)
         );
     });
 }
@@ -353,3 +353,13 @@ fn panel_cannot_order_hidden_move() {
 mod patterns;
 
 mod repaint;
+#[test]
+fn operation_notice_names_the_deployed_machine() {
+    let battle =
+        Battle::new(District::tower(18, 0).expect("command site")).expect("deployed machine");
+    assert_eq!(
+        super::battle::Notice::Offline.describe(&battle),
+        "Circuit cut  /  Leveret offline",
+        "offline notice must name the mission's powered actor"
+    );
+}
