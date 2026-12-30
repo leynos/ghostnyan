@@ -142,3 +142,21 @@ fn named_policy_replays_with_measured_work(#[case] policy: SquadPolicy) -> Resul
     );
     Ok(())
 }
+
+#[rstest]
+#[case(SquadPolicy::Cover, 20)]
+#[case(SquadPolicy::Courier, 0)]
+fn policy_changes_onyx_reserve(#[case] policy: SquadPolicy, #[case] reserve: i32) -> Result<()> {
+    let mut battle = Battle::new(District::generate(2, 0)?)?;
+    assert!(
+        squad_with(&mut battle, policy, DEFAULT_DECISION_CAP)?,
+        "opening must fit"
+    );
+    let onyx = battle.unit(0).ok_or("missing Onyx")?;
+    assert_eq!(
+        onyx.reserve, reserve,
+        "wrong reaction reserve for {policy:?}"
+    );
+    assert_eq!(onyx.ap, 100, "reserving points must not deduct them twice");
+    Ok(())
+}

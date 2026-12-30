@@ -64,7 +64,8 @@ assert all(
 ), 'the named policy or strict command cap was lost'
 PY
 
-timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/decision.png"
+timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/decision.png" > "$out/review.txt"
+grep -Eq '^decision=8 actor=5 winner=Shoot\(3\) score=[0-9]+ regret=0 choices=[1-9][0-9]* generated=[0-9]+ retained=[0-9]+ routes=[0-9]+ expanded=[0-9]+ pruned=[0-9]+ omitted=0$' "$out/review.txt"
 [[ $(identify -format '%wx%h' "$out/decision.png") == 1440x980 ]]
 timeout --kill-after=5s 2m "$binary" self-play 2 0 > "$out/self-play.txt"
 grep -Eq '^mission=2 seed=0 status=Won round=[0-9]+ replay=verified work=Work ' "$out/self-play.txt"
