@@ -1,0 +1,4 @@
+interface:
+  display_name: "DBSP game logic"
+  short_description: "Design and debug incremental tactical decisions"
+  default_prompt: "Use $dbsp-game-logic to trace a stale shot proposal through a DBSP update."

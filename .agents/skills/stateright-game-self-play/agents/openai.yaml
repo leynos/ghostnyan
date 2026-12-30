@@ -1,0 +1,4 @@
+interface:
+  display_name: "Stateright and game self-play"
+  short_description: "Compare paired policies and check bounded game histories"
+  default_prompt: "Use $stateright-game-self-play to test a pruning change with paired replays."
