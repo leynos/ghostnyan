@@ -3,6 +3,41 @@ use std::{io::Write, time::Instant};
 
 use crate::{Result, play};
 
+/// Show match totals and the last evaluation for a selected command prefix.
+pub(super) fn review(
+    summary: &play::matches::Summary,
+    selected: Option<&play::matches::ReviewRow>,
+    out: &mut impl Write,
+) -> Result<()> {
+    writeln!(
+        out,
+        "match expanded={} omitted={} regret={}",
+        summary.expanded, summary.omitted, summary.regret
+    )?;
+    if let Some(row) = selected {
+        writeln!(
+            out,
+            concat!(
+                "decision={} actor={} winner={} score={} regret={} choices={} ",
+                "generated={} retained={} routes={} expanded={} pruned={} omitted={}"
+            ),
+            row.decision,
+            row.actor,
+            row.winner,
+            row.score,
+            row.regret,
+            row.choices,
+            row.generated,
+            row.retained,
+            row.routes,
+            row.expanded,
+            row.pruned,
+            row.omitted
+        )?;
+    }
+    Ok(())
+}
+
 /// Print one replay-verified match without exposing output to the rules layer.
 pub(super) fn report(id: usize, seed: u32, out: &mut impl Write) -> Result<()> {
     let run = play::matches::summary(id, seed)?;
@@ -28,11 +63,23 @@ pub(super) fn report(id: usize, seed: u32, out: &mut impl Write) -> Result<()> {
 
 /// Write the same bounded audit rows while timing only at the CLI boundary.
 pub(super) fn audit(limit: usize, out: &mut impl Write) -> Result<()> {
+    audit_with(limit, play::matches::SquadPolicy::Cover, 4096, out)
+}
+
+/// Compare a named squad policy under an explicit decision cap.
+pub(super) fn audit_with(
+    limit: usize,
+    policy: play::matches::SquadPolicy,
+    decision_cap: usize,
+    out: &mut impl Write,
+) -> Result<()> {
     writeln!(
         out,
         concat!(
             "mission,seed,budget,outcome,setup_us,play_us,replay_us,candidates,routes,",
-            "expanded,pruned,omitted,regret,hold,decisions"
+            "expanded,pruned,omitted,regret,hold,decisions,policy,defender_policy,",
+            "decision_cap,terminal,input_changes,generated,peak_candidates,",
+            "mean_regret_milli,worst_regret,missed_decisive"
         )
     )?;
     for (id, hold) in (1..=29).flat_map(|i| [(i, 0), (i, 6)]) {
@@ -43,6 +90,8 @@ pub(super) fn audit(limit: usize, out: &mut impl Write) -> Result<()> {
                     seed,
                     hold,
                     limit,
+                    policy,
+                    decision_cap,
                 },
                 out,
             )?;
@@ -58,6 +107,8 @@ struct AuditSpec {
     seed: u32,
     hold: i32,
     limit: usize,
+    policy: play::matches::SquadPolicy,
+    decision_cap: usize,
 }
 
 /// Measure preparation, play and verification for one reproducible case.
@@ -67,9 +118,19 @@ fn audit_case(spec: AuditSpec, out: &mut impl Write) -> Result<()> {
         seed,
         hold,
         limit,
+        policy,
+        decision_cap,
     } = spec;
     let setup_started = Instant::now();
-    let mut case = play::matches::AuditCase::new(id, seed, hold, limit)?;
+    let mut case = play::matches::AuditCase::with_policy(
+        (id, seed),
+        play::matches::AuditOptions {
+            hold,
+            defender_limit: limit,
+            policy,
+            decision_cap,
+        },
+    )?;
     let setup = setup_started.elapsed();
     let play_started = Instant::now();
     case.play()?;
@@ -77,8 +138,7 @@ fn audit_case(spec: AuditSpec, out: &mut impl Write) -> Result<()> {
     let replay_started = Instant::now();
     let result = case.verify()?;
     let replay = replay_started.elapsed();
-    writeln!(
-        out,
+    let initial = format!(
         "{id},{seed},{limit},{:?},{},{},{},{},{},{},{},{},{},{hold},{}",
         result.outcome,
         setup.as_micros(),
@@ -91,6 +151,19 @@ fn audit_case(spec: AuditSpec, out: &mut impl Write) -> Result<()> {
         result.omitted,
         result.regret,
         result.decisions
+    );
+    writeln!(
+        out,
+        "{initial},{},bounded-v1,{},{:?},{},{},{},{},{},{}",
+        result.policy.name(),
+        result.decision_cap,
+        result.terminal,
+        result.input_changes,
+        result.generated,
+        result.peak_candidates,
+        result.mean_regret_milli,
+        result.worst_regret,
+        result.missed_decisive
     )?;
     Ok(())
 }

@@ -251,6 +251,92 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn clearing_smoke_refreshes_the_defender_before_redeployment() -> Result<()> {
+        let mut battle = Battle::new(District::generate(1, 0)?)?;
+        battle.map.board.cover.clear();
+        for slot in [1, 2, 3, 5, 6] {
+            battle.edit(slot, |unit| unit.hp = 0);
+        }
+        battle.edit(0, |unit| unit.pos = Pos(0, 0, 0));
+        battle.edit(4, |unit| unit.pos = Pos(2, 0, 0));
+        battle.smoke = Some(Pos(1, 0, 0));
+        battle.begin();
+        assert_eq!(battle.contacts[4], None, "smoke initially blocks sight");
+        for slot in 4..7 {
+            battle.resolve(slot, super::super::Intent::Wait)?;
+        }
+        assert_eq!(battle.smoke, None, "smoke clears at phase end");
+        assert_eq!(
+            battle.contacts[4].map(|contact| contact.source),
+            Some(Source::Eyes),
+            "the defender sees the exposed operative before another order"
+        );
+        battle.utility(super::super::Utility::Smoke);
+        assert_eq!(
+            battle.goal(4),
+            Some(Pos(0, 0, 0)),
+            "fresh smoke cannot erase the intervening sighting"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn reaction_fire_creates_an_unseen_listener_contact() -> Result<()> {
+        let mut battle = Battle::new(District::generate(1, 0)?)?;
+        battle.map.board.cover.clear();
+        battle.map.board.cover.insert(Pos(0, 1, 0));
+        for slot in [1, 2, 3, 6] {
+            battle.edit(slot, |unit| unit.hp = 0);
+        }
+        battle.edit(0, |unit| {
+            unit.pos = Pos(0, 0, 0);
+            unit.reserve = 20;
+        });
+        battle.edit(4, |unit| unit.pos = Pos(2, 0, 0));
+        battle.edit(5, |unit| unit.pos = Pos(0, 3, 0));
+        battle.begin();
+        assert_eq!(battle.contacts[5], None, "cover hides the shooter");
+        battle.resolve(4, super::super::Intent::Shoot(0))?;
+        assert_eq!(
+            battle.unit(0).ok_or("shooter")?.reserve,
+            0,
+            "reaction fired"
+        );
+        assert_eq!(
+            battle.contacts[5].map(|contact| contact.source),
+            Some(Source::Noise),
+            "the listener hears the reaction without gaining sight"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_route_remembers_guards_seen_between_endpoints() -> Result<()> {
+        let mut battle = Battle::new(District::generate(18, 0)?)?;
+        battle.map.board.floor = (-4..=4)
+            .map(|x| Pos(x, 0, 0))
+            .chain([Pos(0, 2, 0)])
+            .collect();
+        battle.map.board.cover.clear();
+        battle.map.board.links.clear();
+        for slot in [1, 2, 3, 5, 6] {
+            battle.edit(slot, |unit| unit.hp = 0);
+        }
+        battle.edit(0, |unit| unit.pos = Pos(-4, 0, 0));
+        battle.edit(4, |unit| unit.pos = Pos(0, 2, 0));
+        battle.act(Pos(4, 0, 0))?.ok_or("crossing route")?;
+        assert!(
+            !battle.observed().any(|(slot, _)| slot == 4),
+            "the guard is unseen at the route end"
+        );
+        assert!(
+            battle.known(0).contains(&Pos(0, 2, 0)),
+            "the next preview retains the crossing sighting"
+        );
+        Ok(())
+    }
+
     proptest! {
         #![proptest_config(ProptestConfig::with_cases(12))]
         #[test]

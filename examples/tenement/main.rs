@@ -282,6 +282,15 @@ fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Wri
     let mode = args.next();
     match mode.as_deref() {
         Some("audit") => reports::audit(args.next().map_or(Ok(9), |v| v.parse())?, out),
+        Some("audit-policy") => {
+            let policy = args.next().ok_or("missing squad policy")?.parse()?;
+            let cap = args.next().ok_or("missing decision cap")?.parse()?;
+            let limit = args.next().map_or(Ok(9), |value| value.parse())?;
+            if args.next().is_some() {
+                return Err("extra audit-policy argument".into());
+            }
+            reports::audit_with(limit, policy, cap, out)
+        }
         Some("review") => {
             let id = args.next().ok_or("missing mission")?.parse()?;
             let seed = args.next().ok_or("missing seed")?.parse()?;
@@ -292,15 +301,11 @@ fn dispatch(args: &mut impl ExactSizeIterator<Item = String>, out: &mut impl Wri
             if args.next().is_some() {
                 return Err("extra review argument".into());
             }
-            let (mut game, summary) = play::matches::review((id, seed), decision, hold, budget)?;
+            let (mut game, summary, selected) =
+                play::matches::review((id, seed), decision, hold, budget)?;
             game.prepare_frame(0)?;
             game.draw(0)?.save(path)?;
-            writeln!(
-                out,
-                "match expanded={} omitted={} regret={}",
-                summary.expanded, summary.omitted, summary.regret
-            )?;
-            Ok(())
+            reports::review(&summary, selected.as_ref(), out)
         }
         Some("replay-check") => play::verify_demo(),
         Some("self-play") => reports::report(

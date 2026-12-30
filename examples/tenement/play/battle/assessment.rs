@@ -89,7 +89,12 @@ fn contested_fallback_is_scored_again() -> Result<()> {
     b.begin();
     let actual = b.coordinated(4)?;
     let tape = b.tape.as_ref().ok_or("missing tape")?;
-    let [bid, fallback] = tape.evaluations.as_slice() else {
+    let guard = tape
+        .evaluations
+        .iter()
+        .filter(|evaluation| evaluation.actor == 4)
+        .collect::<Vec<_>>();
+    let [bid, fallback] = guard.as_slice() else {
         return Err("expected bid and fallback".into());
     };
     assert_eq!(
@@ -111,6 +116,15 @@ fn contested_fallback_is_scored_again() -> Result<()> {
             .iter()
             .any(|(_, intent)| *intent == bid.winner),
         "exclude the reserved approach"
+    );
+    b.resolve(4, actual)?;
+    let recording = b.tape.as_ref().ok_or("missing recording")?;
+    let committed = recording
+        .evaluation(recording.len())
+        .ok_or("missing committed evaluation")?;
+    assert_eq!(
+        committed.winner, actual,
+        "review must show the committed fallback"
     );
     Ok(())
 }

@@ -31,16 +31,37 @@ with open(sys.argv[1], newline='', encoding='utf-8') as stream:
 assert rows[0] == [
     'mission', 'seed', 'budget', 'outcome', 'setup_us', 'play_us',
     'replay_us', 'candidates', 'routes', 'expanded', 'pruned',
-    'omitted', 'regret', 'hold', 'decisions',
+    'omitted', 'regret', 'hold', 'decisions', 'policy', 'defender_policy',
+    'decision_cap', 'terminal', 'input_changes', 'generated',
+    'peak_candidates', 'mean_regret_milli', 'worst_regret', 'missed_decisive',
 ], rows[0]
 assert len(rows) == 175, len(rows)
-assert all(len(row) == 15 and row[2] == '1' for row in rows[1:])
+assert all(
+    len(row) == 25 and row[2] == '1' and row[15] == 'cover-v1'
+    and row[16] == 'bounded-v1' and row[17] == '4096'
+    for row in rows[1:]
+)
 assert {(int(row[0]), int(row[1]), int(row[13])) for row in rows[1:]} == {
     (mission, seed, hold)
     for mission in range(1, 30)
     for seed in range(3)
     for hold in (0, 6)
 }
+PY
+
+timeout --kill-after=5s 5m "$binary" audit-policy courier-v1 1 0 > "$out/courier.csv"
+python3 - "$out/courier.csv" <<'PY'
+import csv
+import sys
+
+with open(sys.argv[1], newline='', encoding='utf-8') as stream:
+    rows = list(csv.reader(stream))
+assert len(rows) == 175, len(rows)
+assert all(
+    row[15:19] == ['courier-v1', 'bounded-v1', '1', 'DecisionCap']
+    and int(row[14]) <= 1
+    for row in rows[1:]
+), 'the named policy or strict command cap was lost'
 PY
 
 timeout --kill-after=5s 2m "$binary" review 2 0 8 "$out/decision.png"

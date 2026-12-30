@@ -5,6 +5,8 @@ use crate::play::board::Board;
 
 #[derive(Clone, Copy, Default, Debug, Eq, PartialEq)]
 pub(in crate::play) struct Work {
+    pub input_changes: usize,
+    pub generated: usize,
     pub expanded: usize,
     pub pruned: usize,
     pub omitted: usize,
@@ -16,6 +18,8 @@ pub(in crate::play) struct Work {
 impl Work {
     /// Add one completed planner call to the match-level counters.
     pub(super) const fn accumulate(&mut self, call: Self) {
+        self.input_changes += call.input_changes;
+        self.generated += call.generated;
         self.expanded += call.expanded;
         self.pruned += call.pruned;
         self.omitted += call.omitted;
@@ -158,4 +162,68 @@ mod tests {
             prop_assert!(result<=exact);
         }
     }
+}
+
+#[cfg(test)]
+mod scenario {
+    //! Compare the planner's actual cut with the full two-branch oracle.
+    use rstest_bdd_harness_bevy::{BevyAttributePolicy, BevyHarness, BevyScenario};
+    use rstest_bdd_macros::{given, scenario, then, when};
+
+    use super::{Board, Cells, Intent, Pos, Search, Winner, Work};
+
+    const OPTIONS: [(i32, Intent); 2] = [
+        (0, Intent::Step(Pos(1, 1, 0))),
+        (0, Intent::Step(Pos(-1, -1, 0))),
+    ];
+
+    fn approach<'a>(board: &'a Board, occupied: &'a Cells) -> Search<'a> {
+        Search {
+            board,
+            occupied,
+            goal: Pos(3, 3, 0),
+        }
+    }
+
+    #[given("a small exhaustive search with two approaches")]
+    fn baseline(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+        let mut board = Board::default();
+        board
+            .floor
+            .extend((-3..=3).flat_map(|x| (-3..=3).map(move |y| Pos(x, y, 0))));
+        let expected = approach(&board, &Cells::new()).exhaustive(&OPTIONS);
+        assert_eq!(expected.1.0, OPTIONS[0].1, "the first approach must win");
+        scenario.with_world(|w| {
+            w.insert_non_send(board);
+            w.insert_non_send(expected);
+        });
+    }
+
+    #[when("the planner prunes the weaker continuation")]
+    fn prune(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+        scenario.with_world(|w| {
+            let result = approach(w.non_send::<Board>(), &Cells::new()).plan(&OPTIONS, (2, false));
+            w.insert_non_send(result);
+        });
+    }
+
+    #[then("the value and stable winner match the exhaustive search")]
+    fn compare(#[from(rstest_bdd_harness_context)] scenario: &BevyScenario) {
+        scenario.with_world(|w| {
+            let (score, winner) = *w.non_send::<Winner>();
+            let (actual, value, work) = *w.non_send::<(Intent, i32, Work)>();
+            assert_eq!(
+                (work.expanded, work.pruned, work.omitted),
+                (1, 1, 0),
+                "one safe cut must save work"
+            );
+            assert_eq!(
+                (actual, value),
+                (winner.0, score),
+                "cut changed the optimum"
+            );
+        });
+    }
+    #[scenario(path="examples/tenement/play/battle/knowledge.feature",index=2,harness=BevyHarness,attributes=BevyAttributePolicy)]
+    fn exact_cut() {}
 }

@@ -21,6 +21,7 @@ mod record;
 mod tactics;
 mod team;
 pub(super) use model::{Aim, Intent, Notice, Order, Rejection, Status, Unit, Utility};
+pub(in crate::play) use record::PolicyIdentity;
 use record::{Command, Tape};
 
 #[derive(Component)]
@@ -203,6 +204,7 @@ impl Battle {
                 self.remember();
                 for &step in &route.steps {
                     self.edit(i, |u| u.pos = step);
+                    self.remember();
                     self.observe();
                 }
                 self.edit(i, |u| u.ap -= route.ap);
@@ -324,3 +326,6 @@ mod tests;
 
 #[cfg(test)]
 mod assessment;
+
+#[cfg(test)]
+mod knowledge;

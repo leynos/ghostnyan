@@ -44,21 +44,32 @@ pub(super) struct Frame {
 pub(in crate::play) struct Tape {
     mission: usize,
     seed: u32,
+    policy: Option<PolicyIdentity>,
     length: usize,
     pending: Vec<Notice>,
-    pub(super) evaluations: Vec<Evaluation>,
+    pub(in crate::play) evaluations: Vec<Evaluation>,
     pub(super) frames: Vec<Frame>,
+}
+
+/// Experiment identity is metadata; playback still applies recorded commands.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(in crate::play) struct PolicyIdentity {
+    pub squad: &'static str,
+    pub hold: i32,
+    pub defender_limit: usize,
+    pub decision_cap: usize,
 }
 
 /// Optional planner evidence, independent of the command stream used for playback.
 #[derive(Debug, PartialEq, Eq)]
-pub(super) struct Evaluation {
+pub(in crate::play) struct Evaluation {
     pub prefix: usize,
     pub actor: usize,
     pub choices: Vec<(i32, Intent)>,
     pub winner: Intent,
     pub total: i32,
     pub regret: i32,
+    pub work: super::planner::Work,
 }
 
 impl Battle {
@@ -67,6 +78,7 @@ impl Battle {
         self.tape = Some(Tape {
             mission: self.map.id,
             seed: self.map.seed,
+            policy: None,
             length: 0,
             pending: Vec::new(),
             evaluations: Vec::new(),
@@ -134,8 +146,27 @@ impl Battle {
 }
 
 impl Tape {
+    /// Attach the fixed experiment parameters to a completed command stream.
+    pub(in crate::play) const fn identify(&mut self, policy: PolicyIdentity) {
+        self.policy = Some(policy);
+    }
+
+    /// Read the reproduction settings without consulting the policy in replay.
+    pub(in crate::play) const fn policy(&self) -> Option<PolicyIdentity> { self.policy }
+
     /// Count completed commands, including defender decisions.
     pub const fn len(&self) -> usize { self.length }
+
+    /// Read the evaluation that produced a committed defender command.
+    pub(in crate::play) fn evaluation(&self, count: usize) -> Option<&Evaluation> {
+        let Command::Defender(actor, intent) = self.frames.get(count.checked_sub(1)?)?.command
+        else {
+            return None;
+        };
+        self.evaluations.iter().rev().find(|evaluation| {
+            evaluation.prefix == count && evaluation.actor == actor && evaluation.winner == intent
+        })
+    }
 
     /// Reject truncated or divergent traces at the earliest differing command.
     pub fn replay(&self) -> Result<Battle> { self.through(self.length) }
@@ -150,6 +181,9 @@ impl Tape {
         }
         let mut battle = Battle::new(District::generate(self.mission, self.seed)?)?;
         battle.record();
+        if let Some(recording) = &mut battle.tape {
+            recording.policy = self.policy;
+        }
         for (n, frame) in self.frames.iter().take(count).enumerate() {
             battle.playback(frame.command)?;
             if battle.tape.as_ref().and_then(|t| t.frames.get(n)) != Some(frame) {

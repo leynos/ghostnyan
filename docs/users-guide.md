@@ -583,6 +583,15 @@ and zero movement search budget. The defaults are zero and nine. The viewer
 prints expansion, omission and regret totals for the whole match, even when the
 changed decision is outside the camera view.
 
+For a paired comparison, run `audit-policy cover-v1 4096 9` and
+`audit-policy courier-v1 4096 9` with the same example executable. The first
+squad sets aside spare points for reactions. The second pursues the same
+objectives without reserving fire. The numbers set the command cap and search
+budget. Ending a turn needs space for the end command and all three defender
+orders. A capped run stays in the results with its own terminal reason. The
+review command shows the default covering squad. For a defender order it also
+prints the selected search result and work counters.
+
 The audit prints comma-separated rows for 29 locations and seeds zero to two.
 Each case runs once immediately and once after holding for six rounds. Try a
 budget of one per planner search, or zero to omit movement continuations from

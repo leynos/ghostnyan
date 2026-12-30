@@ -52,6 +52,12 @@ impl Tactics {
         Ok(())
     }
 
+    /// Count changed join inputs against the preceding decision.
+    fn input_changes(&self, enabled: &BTreeSet<Capability>, offers: &BTreeSet<Row>) -> usize {
+        self.facts.enabled.symmetric_difference(enabled).count()
+            + self.facts.offers.symmetric_difference(offers).count()
+    }
+
     pub(super) fn candidates(&self, i: usize) -> impl Iterator<Item = (i32, Intent)> + '_ {
         self.active
             .iter()
@@ -86,18 +92,20 @@ impl Battle {
         u: Unit,
         visible: &[(usize, Unit)],
         known: &'a Cells,
-    ) -> impl Iterator<Item = (Pos, i32)> + 'a {
+    ) -> (impl Iterator<Item = (Pos, i32)> + 'a, bool) {
         let nearest_target = visible
             .iter()
             .min_by_key(|(_, actor)| u.pos.planar(actor.pos))
             .map(|(_, actor)| actor.pos);
-        nearest_target.into_iter().flat_map(move |target| {
-            let pursuit = self.pursuit(u, target, known);
+        let (pursuit, attempted) =
+            nearest_target.map_or((None, false), |target| self.pursuit(u, target, known));
+        let steps = nearest_target.into_iter().flat_map(move |target| {
             self.map.board.edges(u.pos, known).map(move |(step, _)| {
                 let delta = target.planar(step) - target.planar(u.pos);
                 (step, movement_score(u.hp, delta, pursuit == Some(step)))
             })
-        })
+        });
+        (steps, attempted)
     }
 
     /// Build this actor's equipment facts at decision time.
@@ -133,6 +141,7 @@ impl Battle {
         }
         let mut enabled = self.capabilities(i, u);
         let (mut offers, known, route_attempts) = self.opportunities(i, u)?;
+        let generated = offers.len();
         enabled.extend(
             self.tactics
                 .facts
@@ -149,6 +158,7 @@ impl Battle {
                 .filter(|r| r.0 != i)
                 .copied(),
         );
+        let input_changes = self.tactics.input_changes(&enabled, &offers);
         self.tactics.update(enabled, offers)?;
         let goal = self.protect(i).or_else(|| self.goal(i)).unwrap_or(u.pos);
         let mut choices = self
@@ -166,6 +176,8 @@ impl Battle {
         let (decision, total, mut call) = search.plan(&choices, (self.budget, self.tape.is_some()));
         call.candidates = choices.len();
         call.routes = route_attempts;
+        call.input_changes = input_changes;
+        call.generated = generated;
         if let Some(log) = &mut self.tape {
             log.evaluations.push(super::record::Evaluation {
                 prefix: log.len() + 1,
@@ -174,6 +186,7 @@ impl Battle {
                 winner: decision,
                 total,
                 regret: call.regret,
+                work: call,
             });
         }
         self.work.accumulate(call);
@@ -181,15 +194,20 @@ impl Battle {
     }
 
     /// A disarmed pursuer can follow a detour without entering the target cell.
-    fn pursuit(&self, unit: Unit, target: Pos, known: &Cells) -> Option<Pos> {
+    fn pursuit(&self, unit: Unit, target: Pos, known: &Cells) -> (Option<Pos>, bool) {
         let fit_to_pursue = unit.drive > 0 && unit.hp > 20;
         if unit.gun > 0 || !fit_to_pursue {
-            return None;
+            return (None, false);
         }
         let mut obstacles = known.clone();
         obstacles.remove(&target);
-        let route = self.map.board.route(unit.pos, target, &obstacles)?;
-        route.steps.get(1).copied().filter(|step| *step != target)
+        let step = self
+            .map
+            .board
+            .route(unit.pos, target, &obstacles)
+            .and_then(|route| route.steps.get(1).copied())
+            .filter(|step| *step != target);
+        (step, true)
     }
 
     /// Generate offers from sightings. Low health favours distance over firing.
@@ -217,14 +235,12 @@ impl Battle {
         for &(id, a) in &visible {
             rows.insert((i, 1, (i32::try_from(id)?, 0, 0), 100 - u.pos.planar(a.pos)));
         }
-        rows.extend(
-            self.response_steps(u, &visible, &known)
-                .map(|(p, score)| (i, 2, (p.0, p.1, p.2), score)),
-        );
+        let (response, pursuit_route) = self.response_steps(u, &visible, &known);
+        rows.extend(response.map(|(p, score)| (i, 2, (p.0, p.1, p.2), score)));
         Ok((
             rows,
             known,
-            usize::from(attempted) + usize::from(support_route),
+            usize::from(attempted) + usize::from(support_route) + usize::from(pursuit_route),
         ))
     }
 }
@@ -236,7 +252,7 @@ mod tests {
     use proptest::prelude::*;
     use rstest::rstest;
 
-    use super::{BTreeSet, Battle, Intent, Pos, Result, Tactics};
+    use super::{BTreeSet, Battle, Facts, Intent, Pos, Result, Tactics};
     use crate::play::district::District;
 
     /// Isolate one visible target and one guard with configurable retreat means.
@@ -313,20 +329,57 @@ mod tests {
             Intent::Step(detour),
             "a visible target across the gap requires a step away first"
         );
+        assert_eq!(battle.work.routes, 1, "count the disarmed pursuit route");
         Ok(())
     }
 
+    type Change = (u8, u8, u8, i8, i8, i8);
+
+    fn apply_change(facts: &mut Facts, (actor, kind, operation, x, y, score): Change) {
+        let actor = usize::from(actor) + 4;
+        let capability = (actor, kind);
+        let payload = (i32::from(x), i32::from(y), 0);
+        match operation {
+            0 => {
+                facts.enabled.insert(capability);
+            }
+            1 => {
+                facts.enabled.remove(&capability);
+            }
+            _ => {
+                facts
+                    .offers
+                    .retain(|row| (row.0, row.1, row.2) != (actor, kind, payload));
+                if operation == 2 {
+                    facts
+                        .offers
+                        .insert((actor, kind, payload, i32::from(score)));
+                }
+            }
+        }
+    }
+
     proptest! {
-        #![proptest_config(ProptestConfig::with_cases(16))]
+        #![proptest_config(ProptestConfig::with_cases(32))]
         #[test]
-        fn full_scan(history in prop::collection::vec(0_u8..16,2..18)){
-            let mut circuit=Tactics::new().expect("circuit");
-            for bits in history{
-                let skills=(0..2).filter(|n|bits&(1<<n)!=0).map(|n|(4,n)).collect::<BTreeSet<_>>();
-                let rows=(0..2).filter(|n|bits&(4<<n)!=0).map(|n|(4,n,(0,0,0),7)).collect::<BTreeSet<_>>();
-                let reference=rows.iter().filter(|r|skills.contains(&(r.0,r.1))).copied().collect::<BTreeSet<_>>();
-                circuit.update(skills,rows).expect("step");
-                prop_assert_eq!(&circuit.active,&reference);
+        fn incremental_join_matches_fresh_join_after_every_change(
+            history in prop::collection::vec(
+                (0_u8..3, 0_u8..4, 0_u8..4, -2_i8..3, -2_i8..3, -16_i8..17),
+                2..40,
+            ),
+        ) {
+            let mut circuit = Tactics::new().expect("incremental join");
+            let mut facts = Facts::default();
+            for change in history {
+                apply_change(&mut facts, change);
+                circuit.update(facts.enabled.clone(), facts.offers.clone()).expect("update");
+                let mut fresh = Tactics::new().expect("fresh join");
+                fresh.update(facts.enabled.clone(), facts.offers.clone()).expect("fresh update");
+                let expected = facts.offers.iter()
+                    .filter(|row| facts.enabled.contains(&(row.0, row.1)))
+                    .copied().collect::<BTreeSet<_>>();
+                prop_assert_eq!(&circuit.active, &fresh.active);
+                prop_assert_eq!(&circuit.active, &expected);
             }
         }
     }

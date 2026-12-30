@@ -1,15 +1,17 @@
 //! Fixed-size, display-free encounters using the same commands as interactive play.
 use super::{
-    battle::{Battle, Status, Utility},
+    battle::{Battle, PolicyIdentity, Status, Utility},
     board::Pos,
     district::{District, EXIT},
 };
 use crate::Result;
 
+const DEFAULT_DECISION_CAP: usize = 4096;
+
 /// Route towards an objective and take the longest currently affordable prefix.
-fn advance(b: &mut Battle, slot: usize, goal: Pos) -> Result<()> {
+fn advance(b: &mut Battle, slot: usize, goal: Pos, cap: usize) -> Result<bool> {
     let Some(actor) = b.unit(slot).filter(|u| u.hp > 0) else {
-        return Ok(());
+        return Ok(true);
     };
     let occupied = b.known(slot);
     b.select(slot);
@@ -21,44 +23,110 @@ fn advance(b: &mut Battle, slot: usize, goal: Pos) -> Result<()> {
             .find(|p| matches!(b.preview(**p), super::Order::Walk(_)))
             .copied();
         if let Some(p) = destination {
+            if !has_room(b, cap, 1) {
+                return Ok(false);
+            }
             b.act(p)?;
         }
     }
-    Ok(())
+    Ok(true)
+}
+
+/// The fixed plan changes reserve use without changing the shared order rules.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum SquadPolicy {
+    Cover,
+    Courier,
+}
+
+impl SquadPolicy {
+    /// Stable identity for audit rows and reproduction commands.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Cover => "cover-v1",
+            Self::Courier => "courier-v1",
+        }
+    }
+}
+
+impl std::str::FromStr for SquadPolicy {
+    type Err = &'static str;
+
+    fn from_str(value: &str) -> std::result::Result<Self, Self::Err> {
+        match value {
+            "cover-v1" => Ok(Self::Cover),
+            "courier-v1" => Ok(Self::Courier),
+            _ => Err("expected cover-v1 or courier-v1"),
+        }
+    }
+}
+
+/// The tape counts accepted commands. End commits four atomic commands.
+fn has_room(b: &Battle, cap: usize, required: usize) -> bool {
+    b.tape
+        .as_ref()
+        .is_none_or(|tape| tape.len().saturating_add(required) <= cap)
 }
 
 /// Play one bounded mission. The policy never reads upcoming combat rolls.
 pub(super) fn run(id: usize, seed: u32) -> Result<Battle> {
     let mut b = Battle::new(District::generate(id, seed)?)?;
-    encounter(&mut b, 0)?;
+    encounter(&mut b, 0, SquadPolicy::Cover, DEFAULT_DECISION_CAP)?;
     let recording = b.tape.as_ref().ok_or("recording disabled")?;
     recording.replay()?;
     Ok(b)
 }
 
-fn encounter(b: &mut Battle, hold: i32) -> Result<()> {
+fn encounter(b: &mut Battle, hold: i32, policy: SquadPolicy, cap: usize) -> Result<Terminal> {
     b.record();
+    b.tape
+        .as_mut()
+        .ok_or("recording disabled")?
+        .identify(PolicyIdentity {
+            squad: policy.name(),
+            hold,
+            defender_limit: b.budget,
+            decision_cap: cap,
+        });
     for _ in 0..10 {
         if b.status != Status::Live {
             break;
         }
-        if b.turn > hold {
-            squad(b)?;
+        if b.turn > hold && !squad_with(b, policy, cap)? {
+            return Ok(Terminal::DecisionCap);
+        }
+        if b.status != Status::Live {
+            break;
+        }
+        if !has_room(b, cap, 4) {
+            return Ok(Terminal::DecisionCap);
         }
         b.end()?;
     }
+    Ok(terminal(b))
+}
+
+#[cfg(test)]
+pub(super) fn squad(b: &mut Battle) -> Result<()> {
+    squad_with(b, SquadPolicy::Cover, usize::MAX)?;
     Ok(())
 }
 
-pub(super) fn squad(b: &mut Battle) -> Result<()> {
+fn squad_with(b: &mut Battle, policy: SquadPolicy, cap: usize) -> Result<bool> {
     for p in b.rescues.clone() {
-        advance(b, 0, p)?;
+        if !advance(b, 0, p, cap)? {
+            return Ok(false);
+        }
     }
-    if let Some((i, goal)) = runner_goal(b) {
-        advance(b, i, goal)?;
+    if let Some((i, goal)) = runner_goal(b)
+        && !advance(b, i, goal, cap)?
+    {
+        return Ok(false);
     }
-    guard_remaining(b);
-    Ok(())
+    if policy == SquadPolicy::Cover {
+        return Ok(guard_remaining(b, cap));
+    }
+    Ok(true)
 }
 
 /// The carrier extracts; otherwise the first live runner recovers the cache.
@@ -73,13 +141,17 @@ fn runner_goal(b: &Battle) -> Option<(usize, Pos)> {
 }
 
 /// Spend spare points on the same defensive policy as interactive play.
-fn guard_remaining(b: &mut Battle) {
+fn guard_remaining(b: &mut Battle, cap: usize) -> bool {
     for i in 0..4 {
         b.select(i);
         if can_guard(b, i) {
+            if !has_room(b, cap, 1) {
+                return false;
+            }
             b.utility(Utility::Guard);
         }
     }
+    true
 }
 
 /// Only the selected living operative can allocate a guard reserve.
@@ -99,39 +171,103 @@ pub(crate) enum Outcome {
     Lost,
 }
 
+/// The reason a match stopped, separate from the battlefield's status.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Terminal {
+    Extraction,
+    Defeat,
+    RoundCap,
+    DecisionCap,
+}
+
+const fn terminal(b: &Battle) -> Terminal {
+    match b.status {
+        Status::Won => Terminal::Extraction,
+        Status::Lost if b.turn > 10 => Terminal::RoundCap,
+        Status::Lost => Terminal::Defeat,
+        Status::Live => Terminal::RoundCap,
+    }
+}
+
 /// Completed match values used by CLI formatting and audit comparisons.
 /// For example, `expanded` totals branches across every search in one match.
 pub(crate) struct Summary {
     pub outcome: Outcome,
+    pub terminal: Terminal,
+    pub policy: SquadPolicy,
+    pub decision_cap: usize,
     pub round: i32,
+    pub input_changes: usize,
+    pub generated: usize,
     pub candidates: usize,
+    pub peak_candidates: usize,
     pub routes: usize,
     pub expanded: usize,
     pub pruned: usize,
     pub omitted: usize,
     pub regret: i32,
+    pub mean_regret_milli: i32,
+    pub worst_regret: i32,
+    pub missed_decisive: usize,
     pub decisions: usize,
 }
 
 impl Summary {
     /// Read domain values after the recording has been replay-verified.
-    fn from_battle(battle: &Battle) -> Result<Self> {
+    fn from_battle(
+        battle: &Battle,
+        policy: SquadPolicy,
+        decision_cap: usize,
+        reason: Terminal,
+    ) -> Result<Self> {
         let tape = battle.tape.as_ref().ok_or("no tape")?;
+        let identity = tape.policy().ok_or("missing policy identity")?;
+        if identity.squad != policy.name() || identity.decision_cap != decision_cap {
+            return Err("policy identity differs from the match".into());
+        }
         let outcome = match battle.status {
             Status::Live => Outcome::Live,
             Status::Won => Outcome::Won,
             Status::Lost => Outcome::Lost,
         };
         let work = battle.work;
+        let searches = i32::try_from(tape.evaluations.len())?;
         Ok(Self {
             outcome,
+            terminal: reason,
+            policy,
+            decision_cap,
             round: battle.turn.min(10),
+            input_changes: work.input_changes,
+            generated: work.generated,
             candidates: work.candidates,
+            peak_candidates: tape
+                .evaluations
+                .iter()
+                .map(|evaluation| evaluation.work.candidates)
+                .max()
+                .unwrap_or(0),
             routes: work.routes,
             expanded: work.expanded,
             pruned: work.pruned,
             omitted: work.omitted,
             regret: work.regret,
+            mean_regret_milli: if searches == 0 {
+                0
+            } else {
+                work.regret.saturating_mul(1000).div_euclid(searches)
+            },
+            worst_regret: tape
+                .evaluations
+                .iter()
+                .map(|evaluation| evaluation.regret)
+                .max()
+                .unwrap_or(0),
+            missed_decisive: tape
+                .evaluations
+                .iter()
+                .filter(|evaluation| evaluation.regret > 0)
+                .count(),
             decisions: tape.len(),
         })
     }
@@ -141,100 +277,83 @@ impl Summary {
 /// The CLI can time `new`, `play` and `verify` separately for one seed.
 pub(crate) struct AuditCase {
     battle: Battle,
-    hold: i32,
+    options: AuditOptions,
+    reason: Option<Terminal>,
+}
+
+/// Fixed inputs for one bounded match; the policy name is recorded in its tape.
+#[derive(Clone, Copy)]
+pub(crate) struct AuditOptions {
+    pub hold: i32,
+    pub defender_limit: usize,
+    pub policy: SquadPolicy,
+    pub decision_cap: usize,
 }
 
 impl AuditCase {
     /// Prepare one deterministic mission. For example, `(2, 0, 6, 1)` holds
     /// mission two for six rounds and allows one continuation per search.
     pub fn new(id: usize, seed: u32, hold: i32, limit: usize) -> Result<Self> {
+        Self::with_policy(
+            (id, seed),
+            AuditOptions {
+                hold,
+                defender_limit: limit,
+                policy: SquadPolicy::Cover,
+                decision_cap: DEFAULT_DECISION_CAP,
+            },
+        )
+    }
+
+    /// Select a named squad strategy and stop before an over-budget command.
+    pub fn with_policy((id, seed): (usize, u32), options: AuditOptions) -> Result<Self> {
         let mut battle = Battle::new(District::generate(id, seed)?)?;
-        battle.budget = limit;
-        Ok(Self { battle, hold })
+        battle.budget = options.defender_limit;
+        Ok(Self {
+            battle,
+            options,
+            reason: None,
+        })
     }
 
     /// Resolve both factions through the command boundary after `new`.
-    pub fn play(&mut self) -> Result<()> { encounter(&mut self.battle, self.hold) }
+    pub fn play(&mut self) -> Result<()> {
+        self.reason = Some(encounter(
+            &mut self.battle,
+            self.options.hold,
+            self.options.policy,
+            self.options.decision_cap,
+        )?);
+        Ok(())
+    }
 
     /// Verify the trace and return counters for the CLI audit row.
     pub fn verify(&self) -> Result<Summary> {
         self.battle.tape.as_ref().ok_or("no tape")?.replay()?;
-        Summary::from_battle(&self.battle)
+        Summary::from_battle(
+            &self.battle,
+            self.options.policy,
+            self.options.decision_cap,
+            self.reason.ok_or("match not played")?,
+        )
     }
 }
 
 /// Run a seeded match and return replay-verified values, e.g. mission two.
 pub(crate) fn summary(id: usize, seed: u32) -> Result<Summary> {
-    Summary::from_battle(&run(id, seed)?)
+    let battle = run(id, seed)?;
+    Summary::from_battle(
+        &battle,
+        SquadPolicy::Cover,
+        DEFAULT_DECISION_CAP,
+        terminal(&battle),
+    )
 }
 
-/// Reconstruct a selected decision in the regular game viewer.
-pub(crate) fn review(
-    (id, seed): (usize, u32),
-    decision: usize,
-    hold: i32,
-    budget: usize,
-) -> Result<(super::Game, Summary)> {
-    if !matches!(hold, 0 | 6) {
-        return Err("hold must be 0 or 6".into());
-    }
-    let mut case = AuditCase::new(id, seed, hold, budget)?;
-    case.play()?;
-    let recording = case.battle.tape.as_ref().ok_or("recording disabled")?;
-    let mut game = super::Game::start(id, seed, false)?;
-    game.battle = recording.through(decision)?;
-    if let Some(u) = game.battle.unit(game.battle.selected) {
-        game.camera(u.pos.0)?;
-    }
-    Ok((game, Summary::from_battle(&case.battle)?))
-}
+#[path = "matches/review.rs"]
+mod review;
+pub(crate) use review::{ReviewRow, review};
 
 #[cfg(test)]
-mod tests {
-    //! Check that seeded missions reproduce the same extraction and replay.
-
-    use rstest::rstest;
-
-    use super::{Result, Status, run};
-    #[rstest]
-    #[case(1, 0)]
-    #[case(2, 0)]
-    #[case(20, 402_844_878)]
-    #[case(22, 2)]
-    fn deterministic_match(#[case] id: usize, #[case] seed: u32) -> Result<()> {
-        let first = run(id, seed)?;
-        let second = run(id, seed)?;
-        assert_eq!(
-            first.tape, second.tape,
-            "identical seeds must repeat all choices and outcomes"
-        );
-        assert_ne!(first.status, Status::Live, "mission must terminate");
-        if id == 2 {
-            assert_eq!(
-                first.status,
-                Status::Won,
-                "the short extraction must succeed"
-            );
-        }
-        Ok(())
-    }
-}
-
-#[test]
-fn delayed_extraction_replays() -> Result<()> {
-    let mut b = Battle::new(District::generate(1, 2)?)?;
-    b.budget = 0;
-    encounter(&mut b, 6)?;
-    let tape = b.tape.as_ref().ok_or("no recording")?;
-    assert!(
-        tape.len() >= 24,
-        "six rounds must include all defender slots"
-    );
-    assert_eq!(
-        tape.replay()?.status,
-        b.status,
-        "delayed replay must reach the same result"
-    );
-    assert_eq!(b.work.expanded, 0, "zero budget forbids expansion");
-    Ok(())
-}
+#[path = "matches/tests.rs"]
+mod tests;

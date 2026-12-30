@@ -579,22 +579,33 @@ power disables coordination.
 Use `battle/planner.rs` only on an immutable board with observer-specific
 blockers. Its score and pruning argument are in
 [ADR 0002](adrs/adr-0002-defender-decisions.md). The planner receives
-deduplicated proposals after the DBSP join. A shield reserves an approach using
-allied locations alone. A guard losing its bid repeats the bounded search
-without that tile. The optional tape keeps both evaluations, including the
-eligible scores, winner, total and regret. Subtract the winning immediate score
-from the total to recover the continuation contribution. Playback consumes
-commands alone. The audit viewer takes the hold and budget from the selected
-row after its output path.
+deduplicated proposals after the DBSP join. A shield reserves a step only when
+its bounded choice matches a support route computed from allied locations. The
+guard receives the claim without the shield's contact row. A guard losing its
+bid repeats the bounded search without that tile. The optional tape keeps both
+evaluations, including the eligible scores, winner, total and regret. Subtract
+the winning immediate score from the total to recover the continuation
+contribution. Playback consumes commands alone. The audit viewer takes the hold
+and budget from the selected row after its output path.
 
-`audit 9` counts proposals, hostile investigation routes, expanded first steps,
-safe prunes and budget omissions. Each call gets its own budget, including bids
-made while resolving conflicts. Recording enables exhaustive comparison. The
-`matches` adapter returns a verified summary and exposes one `AuditCase` at a
-time. The CLI uses its private `reports` module for CSV output and timing
-around preparation, play and replay. Observer queries return candidate rows and
-route attempts without changing counters; the decision path accumulates the
-work after a planner call. This keeps the same counters in self-play and audit.
+`audit 9` counts proposals, pursuit and investigation routes, expanded first
+steps, safe prunes and budget omissions. Each call gets its own budget,
+including bids made while resolving conflicts. Recording enables exhaustive
+comparison. The `matches` adapter returns a verified summary and exposes one
+`AuditCase` at a time. The CLI uses its private `reports` module for CSV output
+and timing around preparation, play and replay. Observer queries return
+candidate rows and route attempts without changing counters; the decision path
+accumulates the work after a planner call. This keeps the same counters in
+self-play and audit. The tape records the squad policy, extraction delay,
+defender budget and decision cap. The CLI reports elapsed time outside the
+simulation. A planner call includes changes to its input sets, generated offers
+and eligible candidates. Count speculative bids and fallbacks independently.
+The peak is the largest eligible set in one search. Mean regret uses
+thousandths of a utility point. A missed decisive choice means strictly
+positive local regret. It need not change the mission outcome. The Bevy
+scenarios in `examples/tenement/play/battle/knowledge.feature` check both a
+broken sight line and a report surviving a power cut.
+
 Playback verifies state without running the planner. Timings in microseconds
 separate deployment, recorded play with the oracle and replay. They exclude
 compilation and rendering. For performance comparisons build once with
@@ -612,9 +623,9 @@ and without recording. Each trial prints mission, seed, hold, recording flag,
 scan flag, setup nanoseconds, route and candidate counts, then decision times
 in nanoseconds. Exclude the first decision of each match for warm statistics.
 The timer includes bids and arbitration but excludes action resolution and
-rendering. Keep the raw rows in scratch. Compare median and 95th percentile by
-phase, alongside the number of decisions and terminal outcomes. After building
-the example, run
+rendering. Keep the raw rows in scratch. Compare median, p95 and p99 by phase,
+alongside the number of decisions and terminal outcomes. After building the
+example, run
 `bash tools/preview/check_search_cli.sh target/debug/examples/tenement <scratch>`
 with an existing scratch directory. The bounded check exercises full audit
 output, decision rendering, self-play and invalid replay prefixes without

@@ -124,8 +124,8 @@ impl Battle {
                     && u.rounds > 0
                     && self.sees(u.pos, pos)
             })
-            .map(|(i, _)| i);
-        if let Some(i) = shooter {
+            .map(|(i, unit)| (i, unit.pos));
+        if let Some((i, shooter_pos)) = shooter {
             self.fire((i, enemy), (32, Aim::Snap.armour(enemy), 70), Aim::Snap)?;
             self.edit(i, |u| {
                 u.reserve = 0;
@@ -133,6 +133,7 @@ impl Battle {
                 u.locked = u.heat == 100;
                 u.rounds -= 1;
             });
+            self.noise(shooter_pos);
         }
         Ok(())
     }
@@ -215,6 +216,7 @@ impl Battle {
     fn finish(&mut self) {
         self.smoke = None;
         self.turn += 1;
+        self.observe();
         for i in 0..4 {
             self.edit(i, |u| {
                 u.reserve = 0;

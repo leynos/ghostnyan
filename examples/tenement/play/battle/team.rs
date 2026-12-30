@@ -45,20 +45,24 @@ impl Battle {
         }
     }
 
-    /// Only support can outrank an earlier deployment slot.
-    fn reserve_support(&mut self, i: usize, claims: &mut Claims) {
+    /// Reserve only an ally's chosen support step, without sharing its contact.
+    fn reserve_support(&mut self, i: usize, claims: &mut Claims) -> Result<()> {
         for other in i + 1..7 {
             let (Some(ally), Some(shield)) = (self.protect(other), self.unit(other)) else {
                 continue;
             };
-            // A formation reservation may depend only on shared friendly locations.
+            let proposal = self.choose(other)?;
+            let Intent::Step(proposed) = proposal else {
+                continue;
+            };
             let occupied = self.obstacles(other, &[]);
             let (step, attempted) = self.approach(shield.pos, ally, &occupied);
             self.work.routes += usize::from(attempted);
-            if let Some(q) = step {
-                claims.submit(q, self.bid(other));
+            if step == Some(proposed) {
+                claims.submit(proposed, self.bid(other));
             }
         }
+        Ok(())
     }
 
     /// Recompute from current evidence after each commitment or cancellation.
@@ -72,7 +76,7 @@ impl Battle {
         }
         let mut claims = Claims::default();
         claims.submit(p, self.bid(i));
-        self.reserve_support(i, &mut claims);
+        self.reserve_support(i, &mut claims)?;
         if claims.owns(i, p) {
             return Ok(first);
         }
@@ -88,7 +92,7 @@ mod tests {
     use proptest::prelude::*;
     use rstest::rstest;
 
-    use super::{Battle, Bid, Claims, Pos};
+    use super::{Battle, Bid, Claims, Intent, Pos};
     use crate::{Result, play::district::District};
 
     #[rstest]
@@ -160,6 +164,52 @@ mod tests {
             battle.protect(5),
             None,
             "adjacent shield has no approach to close"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn guard_keeps_step_when_shield_does_not_bid_for_it() -> Result<()> {
+        let mut battle = Battle::new(District::generate(1, 0)?)?;
+        battle.map.board.floor = [
+            Pos(0, 0, 0),
+            Pos(1, 0, 0),
+            Pos(2, 0, 0),
+            Pos(3, 0, 0),
+            Pos(2, -1, 0),
+            Pos(3, -1, 0),
+        ]
+        .into();
+        battle.map.board.cover.clear();
+        battle.map.board.links.clear();
+        for slot in [1, 2, 3, 6] {
+            battle.edit(slot, |unit| unit.hp = 0);
+        }
+        battle.edit(0, |unit| unit.pos = Pos(0, 0, 0));
+        battle.edit(4, |unit| {
+            unit.pos = Pos(1, 0, 0);
+            unit.hp = 15;
+        });
+        battle.edit(5, |unit| {
+            unit.pos = Pos(3, 0, 0);
+            unit.gun = 0;
+        });
+        battle.budget = 1;
+        battle.begin();
+        let shield_bid = battle.choose(5)?;
+        assert_ne!(
+            shield_bid,
+            Intent::Step(Pos(2, 0, 0)),
+            "budget one omits support"
+        );
+        let guard = battle.coordinated(4)?;
+        assert_eq!(guard, Intent::Step(Pos(2, 0, 0)), "guard retains retreat");
+        battle.resolve(4, guard)?;
+        let shield = battle.coordinated(5)?;
+        assert_ne!(
+            shield,
+            Intent::Step(Pos(2, 0, 0)),
+            "shield cannot claim retreat"
         );
         Ok(())
     }
