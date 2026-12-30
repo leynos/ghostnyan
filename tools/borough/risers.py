@@ -6,6 +6,8 @@ from random import Random
 import numpy as np
 from PIL import Image, ImageDraw, ImageOps
 
+from . import escalator
+
 PALETTE = {
     "iron": ("#4e505b", "#262631", "#afa395"),
     "concrete": ("#787982", "#40414d", "#bfb8b0"),
@@ -163,22 +165,7 @@ def ceremonial(source: Path, output: Path) -> None:
             (0, 332),
         ],
     )
-    register(
-        source / "escalator.png",
-        output / "glass",
-        ((50, 265), (164, -190), (93, 46)),
-        [
-            (66, 311),
-            (65, 262),
-            (75, 239),
-            (126, 215),
-            (212, 69),
-            (223, 60),
-            (280, 36),
-            (297, 36),
-            (297, 311),
-        ],
-    )
+    escalator.export(output)
 
 
 def build(source: Path, output: Path) -> None:

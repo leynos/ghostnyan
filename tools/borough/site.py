@@ -12,6 +12,8 @@ from .headroom import crowns
 from .paint_runs import _encoded_row, _paint_runs
 from .site_edges import finish_edges
 from .site_types import FenceRun, PropStyle, WallRun
+
+from .rail_caps import cap_rail_ends
 from .wear import dress
 
 # Ground pigmentation is independent of obstruction above the ground.
@@ -353,6 +355,7 @@ class Site:
             for name, x, y, z, w, h in self.pieces
         ]
         finish_edges(self, list(area(LIMITS)))
+        cap_rail_ends(self)
 
 
 def rows(site):

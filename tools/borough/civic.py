@@ -11,10 +11,13 @@ def _baths_part1(s: Site) -> None:
     s.deck(1, "lockers", (-14, -10, 14, -6), (-14, -5, -7, 10), (7, -5, 14, 10))
     s.deck(2, "limestone", (-14, -10, 13, -7), (-14, -6, -10, 8), (10, -6, 13, 4))
     s.deck(2, "grating", (-9, -8, 9, -7))
-    s.cut(1, (4, -6, 8, -2), (8, 1, 10, 5))
+    s.cut(1, (8, 1, 10, 5))
+    s.deck(1, "lockers", (6, -4, 6, -2))
     s.flights(((7, 5), (-7, 1)), ((11, -2), (-14, -6)))
     _bath_lanes(s)
-    s.prop("springboard", (6, -5, 0), PropStyle(size=(3, 3), height=3, light="warm"))
+    s.prop("springboard", (7, -3, 1), PropStyle(size=(2, 3), height=3, light="warm"))
+    s.openings.add((6, -2, 1))
+    s.shelf(1, (6, -4, 7, -2))
     s.mark("d.wash", (1, -2, 0))
     s.mark("w.bath", (-8, -6, 0))
     s.mark("-w.bath", (-7, -6, 0))
@@ -33,6 +36,7 @@ def _bath_lanes(s: Site) -> None:
             s.mark("d.tee", (x, -5, 0))
             if x != 4:
                 s.prop("podium", (x, -6, 1), PropStyle())
+                s.openings.add((x, -6, 1))
 
 
 def _baths_part2(s: Site) -> None:
@@ -55,7 +59,7 @@ def _baths_part2(s: Site) -> None:
     for y in (-5, 1, 7):
         s.prop("welder", (12, y, 0), PropStyle(size=(2, 2)))
         s.prop("gearbox", (10, y, 0), PropStyle(light="warm"))
-        s.prop("benchbank", (-11, y + 1, 1), PropStyle(size=(4, 2)))
+        s.prop("benchbank", (-11, y + 1, 1), PropStyle(size=(2, 4)))
     _bath_back_wall(s)
     for x in (-13, -8, -1, 6, 12):
         s.prop("alabaster", (x, -9, 2), PropStyle())
@@ -83,7 +87,7 @@ def _baths_part3(s: Site) -> None:
     for y in (-4, 1, 6):
         s.mark("d.warm", (-6, y, 0))
         s.mark("d.ice", (3, y + 1, 0))
-    s.prop("tilesink", (-11, 4, 1), PropStyle(size=(2, 2)))
+    s.prop("tilesink", (-11, 5, 1), PropStyle(size=(2, 2)))
     for x in (-9, -3, 2):
         s.prop("poolbench", (x, -8, 2), PropStyle(size=(3, 1)))
         s.prop("bathbanner", (x, -9, 1), PropStyle(light="warm"))
@@ -97,7 +101,7 @@ def _baths_part3(s: Site) -> None:
         s.prop("spa", (x, y, z), PropStyle(size=(3, 2), light="warm"))
     for x, y, z in [(-10, 4, 2), (11, 4, 1), (2, -8, 1)]:
         s.prop("rescuehook", (x, y, z), PropStyle())
-    for x, y, z in [(-11, 6, 1), (-4, -9, 2)]:
+    for x, y, z in [(-10, 5, 1), (-4, -9, 2)]:
         s.prop("diveseat", (x, y, z), PropStyle(size=(1, 2), light="ice"))
 
 

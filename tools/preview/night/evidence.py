@@ -1,6 +1,8 @@
 """Run the tests, planner, replay and holdout behind The Missing Shot."""
 
+import gzip
 import json
+from hashlib import sha256
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -9,7 +11,7 @@ from pathlib import Path
 from subprocess import PIPE, run
 from tempfile import TemporaryDirectory, TemporaryFile
 
-from scorebook import PLANS, decode, groups, summarize, table
+from scorebook import PLANS, groups, summarize, table
 
 from .stock import ROOT, SOURCE, Take, fingerprint, pipe
 
@@ -125,6 +127,7 @@ def capture(rushes, work):
         path = ",".join(sequence)
         record(f"{path}.txt", ["trial-prefix", "1", "0", PACK, path])
     record("tree.json", ["trial-tree", "1", "0", PACK, "4"])
+    (work / "film-holdout.json").write_bytes(film_holdout())
     record("holdout.json", ["trial-series", "holdout"], limit=900)
     (work / "summary.csv").write_text(
         table((work / "holdout.json").read_bytes()) + "\n"
@@ -285,9 +288,26 @@ def _check_branch(work, nodes, path, take):
         )
 
 
+def film_holdout():
+    """Load the 28 December measurements behind the recorded narration."""
+    return gzip.decompress((SOURCE / "holdout.json.gz").read_bytes())
+
+
 def balance(data):
     """Keep the explanatory numbers tied to every underlying pair."""
-    split, index = decode(data, "holdout")
+    require(
+        sha256(data).hexdigest()
+        == "6d5eacefae5548bffe0df95af9e9045fd6d7bb817c426fc7bab46a2f716cb70a",
+        "historical film evidence",
+    )
+    # The original work counters predate generated offers and input changes.
+    # Read only the recorded outcomes. Live captures use the strict scorebook.
+    packet = json.loads(data)
+    split = packet["split"]
+    index = {
+        (r["stage"], r["seed"], r["plan"], r["pack"]): r
+        for r in packet["rows"]
+    }
     scores = {
         (plan, pack): summarize(rows, controls)
         for plan, pack, rows, controls in groups(split, index)
@@ -315,6 +335,11 @@ class Findings:
 def read(work):
     """Verify even a previously captured evidence directory before previewing a cut."""
     verify_checks((work / "behaviour.log").read_text())
+    require(
+        table((work / "holdout.json").read_bytes()) + "\n"
+        == (work / "summary.csv").read_text(),
+        "live scorebook",
+    )
     return Findings(
-        shield(work), histories(work), balance((work / "holdout.json").read_bytes())
+        shield(work), histories(work), balance((work / "film-holdout.json").read_bytes())
     )

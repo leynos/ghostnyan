@@ -92,6 +92,14 @@ class Wording(unittest.TestCase):
             with self.subTest(line=line):
                 self.assertIsNone(_game_cue(cut, line))
 
+    def test_historical_narration_uses_the_recorded_series(self):
+        recorded = evidence.film_holdout()
+        scores = evidence.balance(recorded)
+        self.assertEqual(scores["rush", "heavy-v1"]["intact"], 133)
+        self.assertEqual(scores["cover", "heavy-v1"]["intact"], 224)
+        with self.assertRaisesRegex(ValueError, "historical film evidence"):
+            evidence.balance(recorded + b" ")
+
     def test_exact_behaviours_required(self):
         evidence.verify_checks("\n".join(f"test {k} ... ok" for k in evidence.TESTS))
         for output in [

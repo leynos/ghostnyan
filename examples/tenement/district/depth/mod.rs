@@ -286,7 +286,11 @@ fn record_glass(
     glass: &mut Glass,
     (point, distance, ink, alpha): ((u32, u32), i64, Rgba<u8>, u8),
 ) {
-    if matches!(name.trim_start_matches('-'), "glass" | "r.glass") && alpha < 128 {
+    if matches!(
+        name.trim_start_matches('-'),
+        "glass" | "r.glass" | "n.glass"
+    ) && alpha < 128
+    {
         if glass
             .get(&point)
             .is_none_or(|(prior, _)| *prior <= distance)

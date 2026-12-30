@@ -81,6 +81,13 @@ def _glass(pen, height):
     pen.rectangle((0, 3, 55, height - 4), "#77abc142")
     pen.polygon([(30, 4), (42, 4), (12, 55), (0, 55)], "#bee8ff34")
 
+def _parapet_post(style: str) -> Image.Image:
+    """Move the panel's own upright to its far projected vertex."""
+    panel = parapet(style)
+    post = Image.new("RGBA", panel.size)
+    post.paste(panel.crop((0, 0, 7, panel.height - 25)), (49, 25))
+    return post
+
 
 def lip(style):
     """Give the deck a load-bearing beam or a cantilevered slab."""
@@ -110,12 +117,13 @@ def pillar(kind):
     width = 34 if kind == "iron" else 52
     tall = 193
     image = Image.new("RGBA", (width + 12, tall + 24))
+    if kind == "alabaster":
+        return _alabaster(image)
     p = ImageDraw.Draw(image)
     tones = {
         "tile": ["#313745", "#537c91", "#294966", "#122536"],
         "iron": ["#3e4550", "#939caa", "#383a46", "#171a24"],
         "concrete": ["#454555", "#81818b", "#555764", "#343440"],
-        "alabaster": ["#92877d", "#efe9cc", "#c1b5aa", "#857b75"],
     }[kind]
     _pillar_body(p, (width, tall), tones, kind)
     return _shade_pillar(image, kind, width, tall)
@@ -134,7 +142,8 @@ def _pillar_body(p, size, tones, kind):
         p.rectangle((2, y - 7, width + 10, y + 6), "#28262d", "#181824")
         p.line((3, y - 5, width + 9, y - 5), stone, 3)
         p.line((4, y + 2, width + 8, y + 2), "#695f55", 2)
-    _pillar_fluting(p, size, kind)
+    if kind == "iron":
+        _iron_flutes(p, width, tall)
 
 
 def _pillar_mortar(p, size, kind):
@@ -144,20 +153,40 @@ def _pillar_mortar(p, size, kind):
         p.line((6, y, width + 6, y), "#212737a5")
 
 
-def _pillar_fluting(p, size, kind):
-    """Add alabaster flutes or riveted iron edges."""
-    width, tall = size
-    if kind == "alabaster":
-        _stone_flutes(p, width, tall)
-    elif kind == "iron":
-        _iron_flutes(p, width, tall)
+def _stone_course(p, y, size, colours):
+    """Project a square stone course with a lit left face and shaded return."""
+    radius, height = size
+    top, left, right = colours
+    depth = radius // 2
+    a, b, c, d = (32, y - depth), (32 + radius, y), (32, y + depth), (32 - radius, y)
+    bottom = (32, c[1] + height)
+    outline = "#211f29"
+    p.polygon((d, c, bottom, (d[0], y + height)), left, outline)
+    p.polygon((c, b, (b[0], y + height), bottom), right, outline)
+    p.polygon((a, b, c, d), top, outline)
+    p.line(((d[0] + 2, y), (32, c[1] - 1), (b[0] - 2, y)), "#f7e4bc")
 
 
-def _stone_flutes(p, width, tall):
-    """Cut regularly spaced ribs into alabaster."""
-    for x in range(13, width, 7):
-        p.line((x, 38, x, tall - 22), "#776954", 1)
-        p.line((x + 1, 38, x + 1, tall - 22), "#e5d9b8", 2)
+def _alabaster(image):
+    """Set a fluted shaft between stepped stone and bronze courses."""
+    p = ImageDraw.Draw(image)
+    stone = ("#e4d5b8", "#bcb19e", "#766c68")
+    bronze = ("#b9905f", "#765236", "#412f31")
+    _stone_course(p, 193, (30, 8), bronze)
+    _stone_course(p, 183, (28, 10), stone)
+    _stone_course(p, 178, (24, 6), bronze)
+    _stone_course(p, 23, (20, 156), stone)
+    for side, shade, light in ((-1, "#766656", "#f6ebce"), (1, "#493f41", "#ab9782")):
+        for offset in (4, 9, 14, 18):
+            x = 32 + side * offset
+            y = 38 - offset // 2
+            p.line((x, y, x, y + 142), shade, 2)
+            p.line((x + 2, y + 1, x + 2, y + 141), light)
+    _stone_course(p, 23, (24, 6), bronze)
+    _stone_course(p, 18, (28, 6), stone)
+    _stone_course(p, 15, (30, 5), bronze)
+    _stone_course(p, 13, (22, 2), stone)
+    return _shade_pillar(image, "alabaster", 52, 193)
 
 
 def _iron_flutes(p, width, tall):
@@ -219,6 +248,7 @@ def build(output):
     """Export the modular trim and decals, e.g. r.mesh.png for one fence bay."""
     for style in ("night", "stone", "glass", "brass", "mesh", "filigree"):
         parapet(style).save(output / f"r.{style}.png")
+        _parapet_post(style).save(output / f"r.{style}-post.png")
     for style in ("white", "plinth", "girder", "signal"):
         lip(style).save(output / f"e.{style}.png")
     for style in ("tile", "iron", "concrete", "alabaster"):

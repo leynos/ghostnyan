@@ -286,9 +286,11 @@ def field_page(entries, figures, size=(1024, 2048)):
 
 
 def _field_entry(person, mark, span, figure):
-    """Turn one printed identity into its field-scale registration."""
+    """Keep field identity text and its actual painted footprint together."""
     _, centre, drop = mark
     entry = {key: person[key] for key in ("i", "name", "side", "meta", "look", "line")}
+    if 51 <= person["i"] <= 53:
+        entry["meta"] = entry["meta"].replace("pink rosette", "magenta rosette")
     # Heavy Weather's final field is a proposed weapon range. The playable
     # rules own all distance previews, even for these illustrated weapons.
     if 21 <= person["i"] <= 40:

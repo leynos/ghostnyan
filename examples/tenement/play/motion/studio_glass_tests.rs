@@ -9,6 +9,7 @@ use crate::district::assemble;
 #[rstest]
 #[case("glass")]
 #[case("r.glass")]
+#[case("n.glass")]
 #[case("-r.glass")]
 fn pane_tints_actor_behind_but_not_in_front(#[case] asset: &str) {
     let (background, motion) =
@@ -85,4 +86,32 @@ fn translucent_actor_adds_only_its_covered_fraction(
         actual, baked,
         "the baked pane already covers the exposed background"
     );
+}
+
+/// Compare the rendered climber with the same baked scene without actor tint.
+#[test]
+fn inspect_escalator_glass_in_both_directions() {
+    use crate::play::{Game, Pos};
+
+    let mut game = Game::city(4, 0, false).expect("load Anchor Tenant");
+    game.tick(0).expect("initial frame");
+    let base = Pos(-4, 1, 0);
+    for (leg, target) in [base, Pos(-4, -4, 1), base].into_iter().enumerate() {
+        game.execute(target).expect("traverse mall");
+        for step in 1..=220 {
+            let tick = leg * 250 + step;
+            game.tick(tick).expect("advance travel");
+            if leg > 0 && step == 23 {
+                let tinted = game.draw(tick).expect("render glass");
+                let motion = game.scene.district.as_mut().expect("mall architecture");
+                let glass = std::mem::take(&mut motion.glass);
+                let clear = game.draw(tick).expect("render control");
+                game.scene.district.as_mut().expect("same floor").glass = glass;
+                assert!(
+                    tinted != clear,
+                    "near glass must tint the rider on leg {leg}"
+                );
+            }
+        }
+    }
 }
