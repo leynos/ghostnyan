@@ -121,6 +121,7 @@ test: ## Run tests with warnings treated as errors
 test-atlas: ## Build the atlas producer before exercising the export protocol
 	PATH="$(BUILD_TOOLS_PATH)" RUSTFLAGS="$(DEV_RUST_FLAGS)" $(CARGO) build --locked --example tenement $(BUILD_JOBS)
 	PYTHONDONTWRITEBYTECODE=1 $(UV) run --script tools/test_atlas.py target/debug/examples/tenement
+	PYTHONDONTWRITEBYTECODE=1 $(UV) run --script tools/test_city_atlas.py target/debug/examples/tenement
 
 test-preview: test-atlas ## Check the concept and gameplay reel compositors
 	PYTHONDONTWRITEBYTECODE=1 $(UV) run --script tools/preview/test_film.py

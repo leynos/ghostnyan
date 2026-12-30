@@ -44,6 +44,7 @@ pub(super) struct Frame {
 #[derive(Debug, PartialEq, Eq)]
 pub(in crate::play) struct Tape {
     mission: usize,
+    expanded: bool,
     seed: u32,
     policy: Option<PolicyIdentity>,
     terminal: Option<Terminal>,
@@ -117,6 +118,7 @@ impl Battle {
     pub fn record(&mut self) {
         self.tape = Some(Tape {
             mission: self.map.id,
+            expanded: self.map.expanded,
             seed: self.map.seed,
             policy: None,
             terminal: None,
@@ -287,7 +289,12 @@ impl Tape {
         if self.length != self.frames.len() {
             return Err("truncated recording".into());
         }
-        let mut battle = Battle::new(District::generate(self.mission, self.seed)?)?;
+        let load = if self.expanded {
+            District::tower
+        } else {
+            District::generate
+        };
+        let mut battle = Battle::new(load(self.mission, self.seed)?)?;
         battle.record();
         if let Some(recording) = &mut battle.tape {
             recording.policy = self.policy;
@@ -388,6 +395,21 @@ mod tests {
             super::Status::Live,
             "a second replay must preserve the valid capped stop"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn replay_retains_city_deployment() -> Result<()> {
+        let mut battle = Battle::new(District::tower(1, 0)?)?;
+        battle.record();
+        battle.utility(crate::play::Utility::Guard);
+        let tape = battle.tape.as_ref().ok_or("missing recording")?;
+        assert_eq!(tape.len(), 1, "guard should record one order");
+        for prefix in 0..=1 {
+            let restored = tape.through(prefix)?;
+            assert!(restored.map.expanded, "prefix {prefix} lost the city");
+            assert_eq!(restored.map.cache, battle.map.cache, "wrong city objective");
+        }
         Ok(())
     }
 

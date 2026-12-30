@@ -781,4 +781,7 @@ the displayed image; scale neither pins nor dimensions in isolation. Run
 `python tools/test_sculpt.py` with the installed Voxel Forge environment to
 compare every generated section with the embedded campaign and inspect all 29
 exported VOX files. Run `uv run --script tools/test_city_atlas.py` to check the
-city atlas metadata and image projections.
+city atlas metadata and image projections. The same suite runs against the
+compiled example under `make test-atlas`. The atlas scales both axes by the
+same factor, rounding to the nearest pixel. The recording remembers the
+deployment type so that even the empty replay prefix selects the right board.

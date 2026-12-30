@@ -52,14 +52,14 @@ class CityAtlasTests(unittest.TestCase):
                 )
                 self.assertEqual((record["width"], record["height"]), (3040, 1800))
                 with Image.open(out / f"01-{level}-iso.webp") as image:
-                    self.assertEqual(image.size, (2128, 1512))
+                    self.assertEqual(image.size, (2128, 1260))
                     _, u, v = record["pins"][0]
                     self.assertEqual(
                         (
                             round(u / record["width"] * image.width),
                             round(v / record["height"] * image.height),
                         ),
-                        (1064, 756),
+                        (1064, 630),
                     )
                 with Image.open(out / f"01-{level}-plan.png") as image:
                     self.assertEqual(image.size, (1560, 1160))
@@ -86,6 +86,10 @@ class CityAtlasTests(unittest.TestCase):
             metadata = atlas.city(GAME, Path(directory), 1)
             self.assertEqual(metadata["seed"], 0)
             self.assertEqual(len(metadata["decks"]), 3)
+            for level, record in enumerate(metadata["decks"]):
+                with Image.open(Path(directory) / f"01-{level}-iso.webp") as image:
+                    expected = image.width * record["height"] / record["width"]
+                    self.assertAlmostEqual(image.height, expected, delta=0.5)
             self.assertTrue(
                 all((Path(directory) / f"01-{z}-iso.webp").is_file() for z in range(3))
             )
