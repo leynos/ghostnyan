@@ -92,3 +92,35 @@ same light over dry boards before sharing it between rooms. Compare the finished
 [hospital](../../examples/tenement/hospital.map) with the
 [foundry](../../examples/tenement/foundry.map) to see which lights belong to
 the architecture and which belong to the equipment.
+
+## Project interiors from Sculta
+
+A washing machine needs a top, a front and a recessed drum. The whole room can
+still be a single wall stamp. The small models in
+`tools/borough/patterns/rooms` use named parts as material assignments. Author
+the window along the horizontal axis with depth behind the glass. Keep the
+origin when exporting the complete scene. Exporting the last part alone can
+leave a room containing only its lamp.
+
+With Sculta 0.6.0 installed, run the following from the repository root. Supply
+the path to the Voxel Forge source tree on `PYTHONPATH` for the district
+painter.
+
+```sh
+uv run --script tools/rooms.py --sculta sculta
+uv run --script tools/paint.py
+uv run --script tools/test_rooms.py
+```
+
+The optional first command uses trimesh to resolve the transforms in each
+binary glTF scene. It bakes 224-pixel square plates with depth testing. Commit
+these alongside their models. The ordinary painter needs only the plates. In
+`borough.recess.inset`, the original wall supplies the frame. The room sits
+behind the sill and glazing bars. The common façade projection adds the final
+shear, so the plate cancels that shear in advance for surfaces running into the
+room. For an opposite wall the renderer mirrors the entire assembly, keeping
+the glass in front of the stock.
+
+The shop cornice uses a separate construction. The back edge, short return and
+three fascia bands extend the existing cutout upwards. Preserve its bottom
+pivot and check three adjacent bays together for holes along the seam.

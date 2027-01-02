@@ -113,7 +113,7 @@ shoehut 180 202 b 49b425d6d854eb4e7acd -90,-157 2x2
 shrine 212 216 b 57b6df62836d1bb283f2 -106,-163 3x3
 shroud 107 231 b 93309f5b110b8fd225ce -53,-205 1x1
 shunthouse 232 236 y 364c2969fc4b45ffad3a -116,-178 -3x2
-shutters 203 238 y 9b2ba8f99c68ad9e2d93 -101,-188 1x3
+shutters 203 309 y 4dcca5ec7dbd4e368a60 -101,-259 1x3
 sideline 302 244 y e0e6807fab579018e5fd -151,-169 -4x2
 signaltower 108 442 b dc88da225c42469f64df -54,-415 1x1
 signature 155 196 b c5d3d5a9c8b0efdddd0d -77,-158 2x2

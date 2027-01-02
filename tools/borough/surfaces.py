@@ -8,6 +8,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from .bays import SHEETS
+from . import recess
 
 # RGB of diffuse light, reflectance and material repeat length (world cells).
 SURFACES = {
@@ -191,11 +192,15 @@ def elevations(source, output):
         with Image.open(source / f"{name}.png") as sheet:
             if sheet.size != (896, 896):
                 raise ValueError(f"incorrect bay width for {name}")
-            _split_elevations(sheet, rows, domestic, output)
+            _split_elevations(sheet, rows, domestic, output, source.parent / "rooms")
 
 
 def _split_elevations(
-    sheet: Image.Image, rows: Sequence[str], domestic: Container[str], output: Path
+    sheet: Image.Image,
+    rows: Sequence[str],
+    domestic: Container[str],
+    output: Path,
+    rooms: Path,
 ) -> None:
     """Project each registered family after validating its parent sheet."""
     for j, family in enumerate(rows):
@@ -205,12 +210,14 @@ def _split_elevations(
             flat = sheet.crop((x, y, x + 224, y + 224))
             if key in domestic:
                 flat = _lintel(flat)
-            facade(flat).save(output / f"w.{key}.png")
+            facade(recess.inset(rooms, key, flat)).save(output / f"w.{key}.png")
 
 
 def build(source: Path, output: Path):
     """Bake the split paving sheets and architectural bays, e.g. g.slab.png."""
     elevations(source / "bays", output)
+    with Image.open(source / "rooms/shutters.png") as shop:
+        recess.storefront(shop).save(output / "p.shutters.png")
     for kind in SURFACES:
         paving(swatch(source, kind)).save(output / f"g.{kind}.png")
     for kind in (source / "elevations").read_text().split():
