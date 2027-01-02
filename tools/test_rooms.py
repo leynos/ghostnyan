@@ -60,6 +60,33 @@ class Rooms(unittest.TestCase):
                             ) as actual:
                                 self.assertEqual(actual.tobytes(), face.tobytes())
 
+    def test_special_bays(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            surfaces.elevations(PATTERNS / "bays", out)
+            views = set()
+            for index in range(6):
+                with Image.open(out / f"w.garden{index}.png") as panel:
+                    views.add(panel.crop((30, 90, 138, 186)).tobytes())
+            self.assertEqual(len(views), 6, "repeated conservatory skyline")
+            for key in (
+                "exhibit1",
+                "exhibit2",
+                "boxes1",
+                "market2",
+                "garden4",
+                "garden5",
+            ):
+                with self.subTest(key=key), Image.open(out / f"w.{key}.png") as panel:
+                    self.assertEqual(panel.size, (168, 276))
+                    art = (
+                        Path(__file__).parents[1] / "examples/tenement/district/scenery"
+                    )
+                    with Image.open(art / f"w.{key}.png") as actual:
+                        self.assertEqual(panel.tobytes(), actual.tobytes())
+                    self.assertEqual(panel.getpixel((167, 0))[3], 0)
+                    self.assertEqual(panel.getpixel((0, 275))[3], 0)
+
     def test_misregistered_plate_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

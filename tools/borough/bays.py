@@ -82,7 +82,8 @@ def patterned(name, count, pattern):
     """Reject unregistered manual elevations before committing any panels."""
     if count < 1:
         raise ValueError("empty elevation")
-    valid = name in FAMILIES and len(pattern) == count and set(pattern) <= set("0123")
+    choices = "012345" if name == "garden" else "0123"
+    valid = name in FAMILIES and len(pattern) == count and set(pattern) <= set(choices)
     if not valid:
         raise ValueError(f"invalid {name} wall sequence: {pattern}")
     return [name + mark for mark in pattern]

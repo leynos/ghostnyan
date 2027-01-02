@@ -60,6 +60,16 @@ class Venues(unittest.TestCase):
         self.assertIn("-p.bumper ", section)
         self.assertNotIn("p.iron ", section)
 
+    def test_glasshouse_closes_the_corner(self):
+        site, _, _ = build(culture.wintergarden)
+        for z in range(3):
+            corner = [site.elevations[-14, -10, z, side] for side in (False, True)]
+            self.assertNotEqual(*corner)
+            bays = {
+                name for (_, _, level, _), name in site.elevations.items() if level == z
+            }
+            self.assertTrue({f"garden{i}" for i in range(6)} <= bays)
+
     def test_market(self):
         site, _, _ = build(promenade.market)
         stands = (

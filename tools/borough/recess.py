@@ -3,6 +3,8 @@
 import numpy as np
 from PIL import Image, ImageDraw
 
+from . import alcoves
+
 # Bounds in each 224-pixel source bay, before the common projection.
 WINDOWS = {
     "estate1": (14, 45, 210, 193),
@@ -13,11 +15,14 @@ WINDOWS = {
 
 def inset(patterns, key, flat):
     """Fit a recessed room behind a bay, e.g. estate1 keeps its brick surround."""
-    if key not in WINDOWS:
+    if key not in WINDOWS and key not in alcoves.MODELS:
         return flat
-    with Image.open(patterns / f"{key}.png") as room:
+    model = alcoves.MODELS.get(key, key)
+    with Image.open(patterns / f"{model}.png") as room:
         if room.size != flat.size:
             raise ValueError(f"wrong room size for {key}: {room.size}")
+        if key in alcoves.MODELS:
+            return alcoves.recessed(flat, room, key)
         face = flat.convert("RGB")
         lining = _finish(room, face, key)
     box = WINDOWS[key]

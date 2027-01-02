@@ -124,3 +124,19 @@ the glass in front of the stock.
 The shop cornice uses a separate construction. The back edge, short return and
 three fascia bands extend the existing cutout upwards. Preserve its bottom
 pivot and check three adjacent bays together for holes along the seam.
+
+## Make neighbouring bays distinct
+
+Winter Garden has six views on each floor. A painted dome, a silhouette of
+towers, the glasshouse structure and different planting heights break up the
+long elevations. Start both wall runs at the same back vertex. Check that
+adjacent panels differ horizontally and vertically, including the two views
+meeting at the corner. Only the garden family accepts indices 4 and 5. Both
+reuse the leaded frame from panel 0.
+
+The painter passes matching plates to `borough.alcoves.recessed` through
+`borough.recess.inset`. Use this path when the original foreground must
+survive. For example, keep the museum arch and marble portrait in front of the
+modelled recess, and the cinema curtains in front of the box seats. The cold
+store retains reflections and condensation over the lit shelves. Inspect both
+orientations under the stage lighting before accepting a bake.

@@ -29,9 +29,33 @@ COLOURS = {
     "belt": "59535b",
     "bins": "ad6643",
     "iron": "704638",
+    "tower": "492c16",
+    "plant": "281a11",
+    "chimney": "150e0d",
     "ceramic": "dbc6a9",
+    "base": "8f827a",
+    "stone": "d7bd9e",
+    "cheek": "b6977c",
+    "plinth": "95715c",
+    "seat": "a83538",
+    "velvet": "261320",
+    "dais": "723129",
+    "cushion": "e85435",
+    "gilt": "ffc865",
+    "ribs": "5f9bb2",
+    "trough": "1f4d59",
 }
-ROOMS = {"laundry": "estate1", "sorting": "dispatch1", "relay": "relay1"}
+ROOMS = {
+    "laundry": "estate1",
+    "sorting": "dispatch1",
+    "relay": "relay1",
+    "bust": "exhibit1",
+    "niche": "exhibit2",
+    "loggia": "boxes1",
+    "chilled": "market2",
+    "glasshouse": "garden3",
+    "towers": "garden4",
+}
 
 
 def _triangles(scene):
@@ -82,9 +106,13 @@ def _view(scene, name):
     surface[edge] *= 0.6
     rng = np.random.default_rng(74)
     surface += rng.normal(0, 5, depth.shape)[:, :, None]
-    if name != "relay":
+    if name in {"laundry", "sorting"}:
         glow = np.exp(-(((y - 56) / 56) ** 2))
         surface += glow[:, :, None] * [80, 39, 5]
+    if name in {"glasshouse", "chilled", "towers"}:
+        surface = surface[:, :, [2, 1, 0]] * [0.63, 1.13, 1.56]
+    if name == "loggia":
+        surface += np.exp(-(((y - 109) / 42) ** 2))[:, :, None] * [50, 20, 11]
     image = Image.fromarray(np.clip(surface, 0, 255).astype(np.uint8))
     _detail(image, name)
     return image
@@ -104,7 +132,7 @@ def _detail(image, name):
             p.rectangle((x + 4, y + 5, x + 13, y + 11), "#fff0c9")
         for x in range(20, 214, 11):
             p.line((x, 164, x + 4, 160), "#ecc38a")
-    else:
+    elif name == "relay":
         for i, x in enumerate((51, 109, 167)):
             for offset in (-6, 5):
                 line = [

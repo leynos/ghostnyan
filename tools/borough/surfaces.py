@@ -210,7 +210,9 @@ def _split_elevations(
             flat = sheet.crop((x, y, x + 224, y + 224))
             if key in domestic:
                 flat = _lintel(flat)
-            facade(recess.inset(rooms, key, flat)).save(output / f"w.{key}.png")
+            variants = [key, "garden4", "garden5"] if key == "garden0" else [key]
+            for name in variants:
+                facade(recess.inset(rooms, name, flat)).save(output / f"w.{name}.png")
 
 
 def build(source: Path, output: Path):

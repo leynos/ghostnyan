@@ -32,9 +32,15 @@ def wintergarden():
         (6, 9),
     ]:
         s.mark("p.lilies", (x, y, 0))
-    for z in range(3):
-        s.wall("garden", (-13, -10, z), WallRun(count=9))
-        s.wall("garden", (-14, -9, z), WallRun(count=6, side=True))
+    for z, (back, side) in enumerate(
+        [
+            ("014250312", "352014"),
+            ("241503145", "504132"),
+            ("503142051", "120453"),
+        ]
+    ):
+        s.wall_sequence("garden", (-14, -10, z, False), back)
+        s.wall_sequence("garden", (-14, -10, z, True), side)
     _wintergarden_planting(s)
     s.shelf(1, (-14, -10, 2, -5), (-14, -5, -10, 6), (9, 6, 11, 7))
     s.shelf(2, (-14, -10, 14, -7))
