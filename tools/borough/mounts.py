@@ -27,6 +27,7 @@ BOTTOM = {
     "iron": 12,
     "concrete": 12,
     "caststone": 12,
+    "sarcophagus": 23,
     "lookout": 41,
     "tile": 12,
     "torrent": 70,
@@ -37,7 +38,7 @@ BOTTOM = {
     "depot": 138,
 }
 SIXTH = {"chopper", "rotor", "crane", "drawarm"}
-FIXED = {"portico": (-142, -329), "cauldron": (-59, -633), "beam": (33, -168)}
+FIXED = {"portico": (-142, -329), "cauldron": (-59, -633), "beam": (33, -516)}
 
 
 def pivot(key, size):

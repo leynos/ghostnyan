@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from borough import edges, joinery, patina, slip, stands, works
+from borough import edges, effects, joinery, midway, mounts, patina, slip, stands, works
 from PIL import Image
 
 ROOT = Path(__file__).parent
@@ -36,6 +36,7 @@ class DistrictArt(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             joinery.build(PATTERNS / "joinery", output)
+            self.assert_cutout(output / "p.sarcophagus.png", (57, 148))
             self.assert_cutout(output / "p.lookout.png", (250, 309))
             self.assert_cutout(output / "p.pagodaroof.png", (830, 524))
             with Image.open(output / "p.portico.png") as arch:
@@ -45,6 +46,29 @@ class DistrictArt(unittest.TestCase):
         for y in (2, 213):
             self.assertEqual(pier.getpixel((32, y)), 255, "missing cap or foot")
             self.assertEqual(pier.getpixel((10, y)), 0, "flat course")
+
+    def test_midway_registration(self):
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            midway.build(out)
+            self.assert_cutout(out / "g.contactplate.png", (448, 224))
+            for facing in ("nose", "tail"):
+                self.assert_cutout(out / f"p.bumper{facing}.png", (96, 132))
+            with (
+                Image.open(out / "p.bumpernose.png") as front,
+                Image.open(out / "p.bumpertail.png") as rear,
+            ):
+                self.assertNotEqual(front.getpixel((45, 51)), rear.getpixel((45, 51)))
+
+    def test_beam_hits_the_cloth(self):
+        image = effects.beam()
+        left, top = mounts.pivot("beam", image.size)
+        for x, y in [(33, -36), (14 * 56 + 50, -14 * 28 + 192 - 174)]:
+            column = image.crop((x - left, 0, x - left + 1, image.height))
+            alpha = list(column.getchannel("A").get_flattened_data())
+            self.assertGreater(max(alpha), 60)
+            core = [i for i, a in enumerate(alpha) if a * 2 >= max(alpha)]
+            self.assertLess(abs((core[0] + core[-1]) / 2 + top - y), 3)
 
     def test_ground_wear_is_generated(self):
         with tempfile.TemporaryDirectory() as directory:

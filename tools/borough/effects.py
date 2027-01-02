@@ -10,16 +10,16 @@ from PIL import Image, ImageDraw, ImageFilter
 def beam():
     """A shallow, weakening fan of light above the cinema seats."""
     # The reel projector lens is (+33,-36). The torn cloth is (+50,-174)
-    # from the proscenium. Their stands are 13 cells east and 10 north.
-    length = 56 * (13 + 10) + 50 - 33
-    fall = 28 * (13 - 10) + 192 - 174 + 36
-    v, u = np.indices((458, length + 104))
+    # from the proscenium. The lens and screen share x.
+    length = 56 * 14 + 50 - 33
+    fall = -28 * 14 + 192 - 174 + 36
+    v, u = np.indices((544, length + 104))
     distance = u / length
     width = 4 + distance * 91
-    centre = 132 + distance * fall
+    centre = 480 + distance * fall
     shaft = np.exp(-(((v - centre) / width) ** 2))
     falloff = np.clip((length + 104 - u) / 104, 0, 1)
-    dust = 1 + 0.09 * np.sin((v - centre) / (width * 0.08))
+    dust = 1 + 0.09 * np.cos((v - centre) / (width * 0.08))
     flare = np.exp(-(((u - length) / 78) ** 2 + ((v - centre) / 69) ** 2))
     opacity = (167 - 116 * distance) * shaft * dust * falloff + 44 * flare
     result = np.empty((*distance.shape, 4), dtype=np.uint8)

@@ -16,6 +16,7 @@ from borough import (
     helix,
     inlays,
     installations,
+    midway,
     mounts,
     patina,
     risers,
@@ -54,6 +55,7 @@ def main():
         patina.build(output)
         works.build(output)
         effects.build(output)
+        midway.build(output)
         risers.build(TOOLS / "borough/patterns", output)
         inlays.build(TOOLS / "borough/patterns", output)
         installations.build(TOOLS / "borough/patterns", output)

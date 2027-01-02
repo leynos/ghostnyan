@@ -19,6 +19,7 @@ from .wear import dress
 # Ground pigmentation is independent of obstruction above the ground.
 MATERIAL = {
     "slab": "#676977",
+    "contactplate": "#415673",
     "asphalt": "#232836",
     "granite": "#272937",
     "tread": "#454556",

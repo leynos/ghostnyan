@@ -234,3 +234,24 @@ up and down. Follow the staircase and return along the ladder. Look for
 temporary caps across a walked surface, railings through a landing, a
 translucent edge hiding a boot, duplicated shadows and trim that moves when the
 camera pans. These are separate tests from the flood fill.
+
+## Check the space around a landmark
+
+A footprint can pass a route check while a balcony cuts through the top of the
+prop. In Mineral Rights, inspect the full pump stroke against the edge of the
+next deck. In Missing Wing, trace the line from the skull to the tail and move
+the suspension with the specimen. Run `python tools/test_venues.py` with the
+Voxel Forge interpreter. The tests check these sections after the automatic
+floor cuts.
+
+In Coming Attractions the lens and screen share a column, fourteen rows apart.
+Each row towards the screen adds 56 pixels across and subtracts 28 vertically.
+Account for the projector's one-storey advantage and measure the lens and cloth
+relative to their own pivots. Check the beam centre at both endpoints with
+`tools/test_borough_art.py`. A line that looks perpendicular on a flat monitor
+can be diagonal in the building.
+
+The pier uses `borough.midway.build` in the offline painter to generate the
+collector plates and two end views of a dodgem. Use the original cutout and its
+mirror for the diagonal approaches. The plate is a visible finish on ordinary
+walkable ground and carries no electrical damage rule.

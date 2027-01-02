@@ -164,8 +164,8 @@ def _museum_shell(s: Site) -> None:
     s.shelf(1, (6, -3, 10, -1))
     s.prop("goddess", (-6, -1, 0), PropStyle(size=(3, 4), height=3, light="warm"))
     s.prop("cargohoist", (-8, -5, 0), PropStyle(size=(2, 3), height=3))
-    s.mark("p.skeleton", (2, -3, 0))
-    s.mark("p.suspension", (2, -3, 0))
+    s.mark("p.skeleton", (1, -2, 0))
+    s.mark("p.suspension", (1, -2, 0))
 
 
 def _museum_gallery(s: Site) -> None:
@@ -198,7 +198,7 @@ def _museum_upper(s: Site) -> None:
     s.prop("antiquity", (-12, -1, 0), PropStyle(light="warm"))
     s.shelf(1, (-14, -7, -10, 1))
     for x, y, z in [(-13, -5, 2), (-12, -2, 2), (8, -5, 1)]:
-        s.prop("sarcophagus", (x, y, z), PropStyle(size=(1, 2), light="warm"))
+        s.prop("sarcophagus", (x, y, z), PropStyle(light="warm"))
     for x, y, z in [(-3, -9, 2), (6, -9, 2), (0, 7, 1)]:
         s.prop("antiquities", (x, y, z), PropStyle(size=(3, 1), light="ice"))
     for x, y, z in [(-6, -7, 1), (5, -8, 1), (13, 5, 2), (-10, 3, 2)]:
@@ -221,8 +221,8 @@ def _palace_upper(s: Site) -> None:
             s.deck(z, "maple", (x, y, x, 8))
     s.deck(2, "maple", (1, -7, 6, -7))
     s.flights(((10, 2), (-10, 2)), ((-12, -2), (12, -7)))
-    s.prop("palace", (2, -5, 0), PropStyle(size=(9, 3), height=3))
-    s.mark("d.warm", (2, -3, 0))
+    s.prop("palace", (-1, -5, 0), PropStyle(size=(9, 3), height=3))
+    s.mark("d.warm", (-1, -3, 0))
 
 
 def _palace_tickets(s: Site) -> None:
@@ -232,20 +232,22 @@ def _palace_tickets(s: Site) -> None:
         s.wall("boxes", (-14, -9, z), WallRun(count=6, side=True))
     for x in (-10, -7, 5, 8):
         s.prop("seats", (x, 0, 0), PropStyle(size=(3, 2)))
-    for x in (-7, 7):
+    for x in (-8, 6):
         for y in (2, 4, 6):
             s.prop("rack", (x, y, 0), PropStyle(size=(3, 2)))
     for x in (-10, -7, -4, 2, 5, 8):
         s.prop("rack", (x, 9, 0), PropStyle(size=(3, 2)))
     s.prop("candy", (-8, -9, 0), PropStyle(size=(3, 2), light="warm"))
-    s.prop("beamer", (-11, 5, 1), PropStyle(light="ice"))
-    s.mark("p.beam", (-11, 5, 1))
+    s.shelf(1, (-2, 8, 0, 9))
+    s.piers(0, "alabaster", (-2, 9), (0, 9))
+    s.prop("beamer", (-1, 9, 1), PropStyle(light="ice"))
+    s.mark("p.beam", (-1, 9, 1))
 
 
 def _palace_seats(s: Site) -> None:
     """Place the palace seats."""
     for z in (1, 2):
-        for x in (-8, -5, -1, 2, 6, 9):
+        for x in (-8, -5, 2, 6, 9):
             s.prop("rack", (x, 9, z), PropStyle(size=(3, 2)))
         s.prop("service", (-13, -8, z))
     s.shelf(
@@ -255,7 +257,7 @@ def _palace_seats(s: Site) -> None:
     s.piers(0, "alabaster", (-11, 2), (-11, 5), (11, -4))
     s.prop("ticketwindow", (12, 5, 0), PropStyle(size=(2, 2), light="warm"))
     s.prop("ticketwindow", (-11, -7, 1), PropStyle(size=(2, 2), light="warm"))
-    for x in (-9, 9):
+    for x in (-10, 9):
         s.prop("aisle", (x, 4, 0), PropStyle(light="warm"))
         s.prop("aisle", (x, -9, 1), PropStyle(light="warm"))
         s.prop("candy", (x, -9, 2), PropStyle(size=(2, 2)))

@@ -98,7 +98,7 @@ roulette 189 209 x 4ad0f8fe9edbdd4a2b01 -94,-162 2x2,3x2
 salontable 187 154 y 450aa6d13c432ccdb60e -93,-108 -3x2
 saloon 266 154 y cfe40abbe87a05f435c7 -133,-103 2x4
 sandbag 149 96 b 3a88548e367162aa4ba4 -74,-64 3x1
-sarcophagus 99 148 y c2a2dcc863afe68173bc -49,-124 1x2
+sarcophagus 57 148 y 953626ad988858f6aee1 -28,-125 1x1
 scarlet 154 196 b 932e40cf8944c08a5eb0 -77,-158 1x1,2x2
 scoreboard 289 383 x f362fc476cf6d6478090 -144,-311 4x2
 scrapbed 171 146 y 8353129a2f70b1ce03eb -85,-104 -3x2

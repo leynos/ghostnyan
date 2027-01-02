@@ -1,7 +1,7 @@
 match name {
     "p.alabaster" | "p.caststone" | "p.concrete" | "p.tile" => (-32, -205),
     "p.away" | "p.home" => (-217, -257),
-    "p.beam" => (33, -168),
+    "p.beam" => (33, -516),
     "p.bellmetal" => (-114, -426),
     "p.cables" => (-92, -371),
     "p.carriage" => (-362, -399),
@@ -27,6 +27,7 @@ match name {
     "p.railmast" => (-264, -228),
     "p.railtrolley" => (-74, -76),
     "p.rotor" => (-316, -356),
+    "p.sarcophagus" => (-28, -125),
     "p.scrapcan" => (-44, -100),
     "p.scrapframe" => (-43, -124),
     "p.skeleton" => (-425, -622),

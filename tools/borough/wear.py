@@ -13,7 +13,7 @@ Cell = tuple[int, int, int]
 Materials = Mapping[str, str]
 
 # A piece of broken rail or a stripe should never become ambiguous scenery.
-CLEAN = {"redtrack", "corral", "harbour", "ballast"}
+CLEAN = {"contactplate", "redtrack", "corral", "harbour", "ballast"}
 CERAMIC = {"faience", "terrazzo", "lockers", "checker", "limestone", "veined"}
 INDUSTRIAL = {"tread", "grating", "rust", "oil", "bronze"}
 EQUIPMENT = {5, 7, 8, 13, 14, 15, 16, 17, 24, 25, 27}

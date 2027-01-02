@@ -29,15 +29,23 @@ def pier() -> Site:
     s.wall("boardwalk", (7, -9, 0), WallRun(count=2))
     s.wall("boardwalk", (-10, -10, 1), WallRun(count=5))
     s.wall("boardwalk", (5, -10, 2), WallRun(count=3))
-    for x, y in [(8, -4), (10, -2), (12, -5), (8, 0), (13, 0)]:
+    s.deck(0, "contactplate", (8, -5, 14, 0))
+    for x in (8, 14):
+        s.mark("d.stripe", (x, -5, 0), (1, 6))
+    for y in (-5, 0):
+        s.mark("-d.stripe", (8, y, 0), (7, 1))
+    for x, y in [(9, -4), (12, -4)]:
         s.prop("bumper", (x, y, 0))
+    s.prop("bumpernose", (10, -2, 0))
+    s.prop("bumpertail", (13, -1, 0))
+    s.prop("-p.bumper", (9, -1, 0))
     s.prop("tickets", (-4, 1, 0), PropStyle(size=(2, 2), light="warm"))
     s.prop("ridehorse", (-11, 6, 0))
     s.prop("carriagehorse", (-6, 5, 0))
     for x in (-12, -8, -4, 0, 4, 8, 12):
         s.mark("glints", (x, 10, -1))
         s.prop("b.street", (x, -8, 1), PropStyle(light="warm"))
-        s.prop("iron", (x, -8, 0), PropStyle(height=3))
+        s.prop("caststone", (x, -8, 0), PropStyle(height=3))
     s.prop("bumper", (13, 1, 2))
     s.shelf(1, (-14, -10, 14, -7), (9, -6, 14, -4))
     s.shelf(2, (-14, -10, 14, -7))
@@ -51,7 +59,7 @@ def pier() -> Site:
     s.prop("tickets", (4, 8, 1), PropStyle(size=(2, 2)))
     s.prop("ridehorse", (-12, 4, 2))
     s.prop("tickets", (0, -8, 2), PropStyle(size=(3, 2), light="warm"))
-    s.piers(0, "iron", (-13, 6), (7, 7), (11, -5))
+    s.piers(0, "caststone", (-13, 6), (7, 7), (11, -5))
     s.mark("d.neon", (9, -1, 0))
     s.mark("d.warm", (-5, 3, 0))
     s.mark("d.ice", (1, 3, 0))
@@ -83,6 +91,12 @@ def market() -> Site:
         s.wall("market", (-14, -10, z), WallRun(count=9))
     for x, y in [(-6, -5), (-2, -5), (8, 6)]:
         s.prop("suite", (x, y, 0), PropStyle(size=(4, 2), height=3, light="warm"))
+    for x, y in [(-12, -8), (-12, -2), (8, 1), (9, 10)]:
+        s.prop("greens", (x, y, 0), PropStyle(size=(2, 2)))
+    for x, y in [(12, -8), (8, -8), (-7, 5), (12, 5)]:
+        s.prop("fishmonger", (x, y, 0), PropStyle(size=(2, 2), light="ice"))
+    for x, y in [(-12, 3), (-8, -9), (2, -9)]:
+        s.prop("markettent", (x, y, 0), PropStyle(size=(3, 2), light="warm"))
     s.prop("markettent", (-6, 1, 0), PropStyle(size=(3, 2), light="warm"))
     s.prop("farmrack", (-10, 1, 0), PropStyle(size=(2, 1)))
     s.prop("coldstock", (2, -5, 0), PropStyle(size=(3, 1), light="ice"))
@@ -96,7 +110,7 @@ def market() -> Site:
         s.prop("greens", (x, y, 0), PropStyle(size=(2, 2)))
     for x in (-10, -5, 0, 5, 10):
         s.prop("produce", (x, 8, 0), PropStyle(size=(2, 1)))
-        s.prop("iron", (x, -8, 0), PropStyle(height=3))
+        s.prop("caststone", (x, -8, 0), PropStyle(height=3))
     for x in (-12, 12):
         s.prop("fishmonger", (x, 0, 1), PropStyle(size=(2, 2)))
         s.prop("produce", (x, 3, 2))
@@ -123,7 +137,7 @@ def _stock_market_galleries(s: Site) -> None:
     s.prop("fishcrate", (12, 4, 1))
     s.prop("produce", (5, 5, 2))
     s.prop("greens", (-6, 6, 2), PropStyle(size=(2, 2)))
-    s.piers(0, "iron", (-9, -4), (14, -6))
+    s.piers(0, "caststone", (-9, -4), (14, -6))
     s.prop("lobster", (12, -9, 1), PropStyle(size=(3, 1), light="ice"))
     s.prop("lobster", (-7, -9, 2), PropStyle(size=(3, 1), light="ice"))
     s.prop("greenglass", (7, -8, 2), PropStyle(size=(2, 2), light="warm"))

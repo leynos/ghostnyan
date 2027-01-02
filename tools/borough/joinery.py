@@ -38,11 +38,13 @@ def _surround(stone):
 
 
 def build(source, output):
-    """Rebuild the three fittings, e.g. build(patterns / 'joinery', scenery)."""
+    """Rebuild the fittings, e.g. build(patterns / 'joinery', scenery)."""
     with Image.open(source / "pagodaroof.png") as roof:
         _canopy(roof.convert("RGBA")).save(output / "p.pagodaroof.png")
     with Image.open(source / "portico.png") as arch:
         _surround(arch.convert("RGBA")).save(output / "p.portico.png")
+    with Image.open(source / "sarcophagus.png") as exhibit:
+        exhibit.crop((0, 0, 57, 148)).save(output / "p.sarcophagus.png")
     with Image.open(source / "lookout.png") as balcony:
         panel = balcony.convert("RGBA")
         ImageDraw.Draw(panel).polygon(
