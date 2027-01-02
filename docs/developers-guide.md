@@ -644,6 +644,22 @@ is extracted from its panel, preserving the thickness and lighting. Run
 `tools/test_rails.py` with Voxel Forge on `PYTHONPATH` for edge and climb
 regressions, then run `tools/test_sculpt.py` for all 29 embedded sections.
 
+Use `Site.portico((-6, -4, 0))` over the centre of an x-axis door bay. It
+reserves two cells on each flank and space for the pediment above. The recipe
+owns the room and the door. The surround supplies only the stonework. Its
+five-cell depth plane keeps the near jamb ahead of the door while the
+transparent opening exposes the moving leaf. A solid prop at this position
+would block the entrance.
+
+The offline painter calls `borough.joinery.build` with the original cutouts in
+`tools/borough/patterns/joinery`. Keep these inputs separate from generated
+scenery. A second pass over the output would distort the roof. The pavilion
+uses four supports at offsets of two cells on both axes. Their projected
+centres lie 224 pixels either side or 112 pixels above and below the bell. Use
+the Voxel Forge interpreter to run `python tools/test_architecture.py`. Check
+the compiled deck exports too. A walkable layout can still displace a named
+character from their post.
+
 The static bake groups pieces by storey and surface, then by depth. A pixel
 with alpha of at least 128 writes depth unless it is a decal or glow. This
 approximates the coverage of translucent edges. A prop uses a single foot

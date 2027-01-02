@@ -12,6 +12,7 @@ from borough import (
     edges,
     effects,
     fittings,
+    joinery,
     helix,
     inlays,
     installations,
@@ -46,6 +47,7 @@ def main():
     if not args.index:
         surfaces.build(TOOLS / "borough/patterns", output)
         edges.build(output)
+        joinery.build(TOOLS / "borough/patterns/joinery", output)
         helix.build(TOOLS / "borough/patterns", output)
         slip.build(TOOLS / "borough/patterns", output)
         stands.build(TOOLS / "borough/patterns", output)

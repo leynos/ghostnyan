@@ -135,17 +135,18 @@ def _park_garage(s: Site) -> None:
             s.mark("d.stripe", (x, -10, z), (1, 4))
             s.mark("d.stripe", (x, 7, z), (1, 4))
     for key, x, y, z in [
-        ("sedan", -8, -9, 0),
+        ("sedan", 1, 9, 0),
         ("coupe", 1, -8, 0),
-        ("pickup", 6, 8, 0),
-        ("coupe", -7, -9, 1),
-        ("sedan", -7, 8, 1),
-        ("taxicab", 2, -8, 1),
+        ("pickup", 5, 9, 0),
+        ("coupe", -7, -8, 1),
+        ("sedan", -7, 9, 1),
+        ("taxicab", 1, -8, 1),
         ("carwreck", -8, -9, 2),
-        ("coupe", 8, 8, 2),
+        ("coupe", 5, 9, 2),
     ]:
-        s.prop(key, (x, y, z), PropStyle(size=(4, 2), light="cinder"))
-    s.prop("taxicab", (-7, 8, 0), PropStyle(size=(4, 2), light="warm"))
+        size = (4, 2) if key == "carwreck" else (2, 3 if z else 4)
+        s.prop(key, (x, y, z), PropStyle(size=size, light="cinder"))
+    s.prop("taxicab", (-3, -9, 0), PropStyle(size=(2, 3), light="warm"))
     for x, y in [(-12, -5), (-9, 3), (-3, -6), (9, -6), (8, 7), (12, 1)]:
         s.prop("piles", (x, y, 0), PropStyle(height=3, light="warm"))
     s.mark("d.cinder", (-4, 1, 0))
@@ -168,18 +169,18 @@ def _stock_garage_upper_part1(s: Site) -> None:
         if z != 1:
             s.prop(
                 "saloon" if z == 0 else "sedan",
-                (6, -8, z),
-                PropStyle(size=(3, 2), light="cinder"),
+                (5, -9 if z == 2 else -8, z),
+                PropStyle(size=(2, 3) if z == 2 else (2, 4), light="cinder"),
             )
         if z != 2:
-            s.prop("moto", (-2 + 3 * z, 9, z), PropStyle(size=(2, 1), light="warm"))
-        for x in (-9, 1):
+            s.prop("moto", (1 if z else -8, 9 if z else 8, z), PropStyle(size=(2, 1), light="warm"))
+        for x in (-9, 1 if z == 2 else 3):
             s.prop("hazardpost", (x, -8 if x < 0 and z == 0 else -7, z), PropStyle())
     s.prop("moto", (6, 2, 0), PropStyle(size=(2, 2)))
     s.mark("d.warm", (4, -1, 0))
     s.mark("d.ice", (0, 5, 0))
     s.mark("d.cinder", (-4, 0, 0))
-    s.piers(1, "concrete", (-11, 1), (-9, 6), (3, 9))
+    s.piers(1, "caststone", (-11, 1), (-9, 6), (3, 9))
 
 
 def _stock_garage_upper_part2(s: Site) -> None:

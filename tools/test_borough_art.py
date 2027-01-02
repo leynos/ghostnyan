@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from borough import patina, slip, stands, works
+from borough import edges, joinery, patina, slip, stands, works
 from PIL import Image
 
 ROOT = Path(__file__).parent
@@ -31,6 +31,20 @@ class DistrictArt(unittest.TestCase):
             self.assertGreater(
                 len(image.getcolors(image.width * image.height) or []), 2
             )
+
+    def test_structural_cutouts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            joinery.build(PATTERNS / "joinery", output)
+            self.assert_cutout(output / "p.lookout.png", (250, 309))
+            self.assert_cutout(output / "p.pagodaroof.png", (830, 524))
+            with Image.open(output / "p.portico.png") as arch:
+                self.assertEqual(arch.getpixel((145, 230))[3], 0, "door hidden")
+                self.assertEqual(arch.getpixel((100, 230))[3], 255, "missing jamb")
+        pier = edges.pillar("caststone").getchannel("A")
+        for y in (2, 213):
+            self.assertEqual(pier.getpixel((32, y)), 255, "missing cap or foot")
+            self.assertEqual(pier.getpixel((10, y)), 0, "flat course")
 
     def test_ground_wear_is_generated(self):
         with tempfile.TemporaryDirectory() as directory:

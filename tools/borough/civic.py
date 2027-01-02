@@ -223,7 +223,7 @@ def _pavilion_part1(s: Site) -> None:
     s.mark("p.pagodaroof", (7, -3, 1))
     s.prop("drum", (9, -4, 1), PropStyle())
     s.mark("p.cables", (9, -4, 1))
-    for x, y in [(4, -6), (4, -1), (10, -1), (9, -6)]:
+    for x, y in [(5, -5), (5, -1), (9, -1), (9, -5)]:
         s.prop("carving", (x, y, 1), PropStyle(height=3))
     for x in (5, 9):
         s.prop("votive", (x, 1, 1), PropStyle(light="warm"))
@@ -273,7 +273,7 @@ def _pavilion_part3(s: Site) -> None:
     s.mark("d.ice", (-5, -1, 0))
     s.mark("smoke", (-2, -7, 0))
     s.prop("cove", (-13, 4, 1), PropStyle())
-    s.prop("ritual", (7, -6, 1), PropStyle(size=(3, 1), light="warm"))
+    s.prop("ritual", (7, -7, 1), PropStyle(size=(3, 1), light="warm"))
     s.prop("coaches", (-4, -2, 0), PropStyle(size=(2, 1)))
     for x in (-7, 8):
         s.prop("prayer", (x, -9, 2), PropStyle(light="warm"))

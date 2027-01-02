@@ -117,6 +117,8 @@ def pillar(kind):
     width = 34 if kind == "iron" else 52
     tall = 193
     image = Image.new("RGBA", (width + 12, tall + 24))
+    if kind == "caststone":
+        return _cast_stone(image)
     if kind == "alabaster":
         return _alabaster(image)
     p = ImageDraw.Draw(image)
@@ -251,7 +253,7 @@ def build(output):
         _parapet_post(style).save(output / f"r.{style}-post.png")
     for style in ("white", "plinth", "girder", "signal"):
         lip(style).save(output / f"e.{style}.png")
-    for style in ("tile", "iron", "concrete", "alabaster"):
+    for style in ("tile", "iron", "concrete", "alabaster", "caststone"):
         pillar(style).save(output / f"p.{style}.png")
     for size in range(1, 6):
         shadow(size).save(output / f"d.shadow{size}.png")
@@ -262,3 +264,25 @@ def build(output):
         ("cinder", (255, 82, 28)),
     ]:
         reflection(colour).save(output / f"d.{key}.png")
+
+
+def _cast_stone(image):
+    """Cast a ribbed pier with ties recessed into both shuttered faces."""
+    p = ImageDraw.Draw(image)
+    concrete = ("#b7b4aa", "#858692", "#52566b")
+    collar = ("#96836c", "#625a53", "#393744")
+    _stone_course(p, 192, (30, 8), collar)
+    _stone_course(p, 185, (26, 8), concrete)
+    _stone_course(p, 20, (22, 166), concrete)
+    for face in (-1, 1):
+        for dx in (3, 17):
+            x = 32 + dx * face
+            y = 31 - dx // 2
+            p.line((x, y, x, y + 163), "#353647")
+            p.line((x - 1, y, x - 1, y + 163), "#9d9da2")
+        for y in range(43, 190, 44):
+            x = 32 + 10 * face
+            p.ellipse((x - 2, y, x + 2, y + 4), "#363442", "#929095")
+    _stone_course(p, 19, (26, 6), collar)
+    _stone_course(p, 15, (30, 5), concrete)
+    return _shade_pillar(image, "caststone", 52, 193)

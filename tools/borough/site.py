@@ -189,6 +189,14 @@ class Site:
         if light:
             self.mark("d." + light, (x + 1, y + 1, z))
 
+    def portico(self, point):
+        """Frame an x-axis door, e.g. portico((-6, -4, 0)) leaves x=-6 open."""
+        x, y, z = point
+        self._prop_crowns("portico", (x, y), crowns("portico", z))
+        for left in (x - 2, x + 1):
+            self.solid(z, (left, y, left + 1, y))
+        self.mark("p.portico@5x1", point)
+
     def _prop_solid(self, name, location, footprint):
         """Report the fitting name and pivot when its footprint is blocked."""
         x, y, z = location

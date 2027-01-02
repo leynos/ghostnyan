@@ -133,10 +133,10 @@ def _washday_part1(s: Site) -> None:
         s.wall("estate", (-14, -10, z), WallRun(count=6, side=True))
     for x in (-10, 5):
         for y in (-8, 0, 7):
-            s.prop("concrete", (x, y, 0), PropStyle(height=3, light="warm"))
-    s.prop("slideunit", (-6, -2, 0), PropStyle(size=(4, 3)))
+            s.prop("caststone", (x, y, 0), PropStyle(height=3, light="warm"))
+    s.prop("slideunit", (-6, -3, 0), PropStyle(size=(4, 3)))
     s.prop("swings", (-3, -2, 0), PropStyle(size=(2, 4)))
-    s.prop("geodesic", (-7, 1, 0), PropStyle(size=(2, 2)))
+    s.prop("geodesic", (-6, 0, 0), PropStyle(size=(2, 2)))
     s.fence((-9, 2, 0), FenceRun(count=4))
 
 
@@ -147,7 +147,7 @@ def _washday_part2(s: Site) -> None:
     s.prop("b.street", (-4, 1, 0), PropStyle(light="warm"))
     for x, y in [(-13, 4), (-12, -5), (-5, 9), (7, 9), (11, 6)]:
         s.prop("elm", (x, y, 0), PropStyle(size=(2, 2)))
-    for x, y, z in [(-13, -4, 1), (-13, 2, 2), (-13, 7, 1)]:
+    for x, y, z in [(-14, -4, 2), (-14, 2, 2), (-14, 8, 1)]:
         s.prop("lookout", (x, y, z), PropStyle(size=(1, 3), height=3, light="warm"))
     s.prop("laundryshop", (8, -3, 0), PropStyle(size=(4, 4), light="warm"))
     for z in (1, 2):

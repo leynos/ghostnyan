@@ -154,7 +154,13 @@ def _court_part2(s: Site) -> None:
 def _court_part3(s: Site) -> None:
     """Compose one consecutive section of the court venue."""
     s.cut(1, (-10, -6, -9, -5))
-    s.prop("portico", (-6, -4, 0), PropStyle(size=(5, 1), height=3, light="warm"))
+    s.room(0, (-7, -7, -5, -5))
+    s.wall_sequence("court", (-7, -7, 0, False), "2")
+    s.wall_sequence("court", (-7, -7, 0, True), "0")
+    s.mark("-cut.court2", (-4, -7, 0))
+    s.mark("door.cells1", (-7, -4, 0))
+    s.portico((-6, -4, 0))
+    s.mark("d.warm", (-6, -4, 0))
     s.shelf(1, (-14, -10, -9, -3), (-9, -10, 1, -7), (-11, -3, -9, 3))
     s.shelf(2, (11, -10, 14, 3))
     s.mark("d.warm", (5, 3, 0))
