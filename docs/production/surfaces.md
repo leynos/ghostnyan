@@ -121,6 +121,13 @@ shear, so the plate cancels that shear in advance for surfaces running into the
 room. For an opposite wall the renderer mirrors the entire assembly, keeping
 the glass in front of the stock.
 
+Party Line uses the Sculta plate for lighting. The foundry painting supplies
+the weathered steel, four ceramic ribs per stack, clamps, and the full cable
+runs. Fit the entire painted panel behind the return. Cropping off its bottom
+edge severs the red loops. Check the riser, bend, and lower return on both wall
+orientations after the atlas reduction. Compare the highlights against the
+source before accepting a change to the shaft positions.
+
 The shop cornice uses a separate construction. The back edge, short return and
 three fascia bands extend the existing cutout upwards. Preserve its bottom
 pivot and check three adjacent bays together for holes along the seam.

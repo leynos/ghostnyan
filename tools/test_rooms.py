@@ -60,6 +60,48 @@ class Rooms(unittest.TestCase):
                             ) as actual:
                                 self.assertEqual(actual.tobytes(), face.tobytes())
 
+    def test_party_line_retains_the_wiring_and_worn_ceramic(self):
+        with Image.open(PATTERNS / "bays/foundry.png") as sheet:
+            flat = sheet.crop((224, 224, 448, 448))
+        bay = recess.inset(PATTERNS / "rooms", "relay1", flat)
+        # Test the final projection at the atlas resolution. A single
+        # straight red stroke across the bottom misses the riser and bend.
+        face = surfaces.facade(bay).resize((112, 184), Image.Resampling.LANCZOS)
+
+        def samples(x, y, width, height):
+            for col in range(x, x + width):
+                for row in range(y, y + height):
+                    yield face.getpixel((col, row + col // 2))[:3]
+
+        for label, box in (
+            ("riser", (85, 24, 23, 57)),
+            ("bend", (75, 86, 29, 24)),
+            ("lower return", (47, 96, 32, 16)),
+        ):
+            with self.subTest(region=label):
+                red = sum(r > 70 and r > 2 * max(g, b) for r, g, b in samples(*box))
+                self.assertGreater(red, 18, f"missing red cable at {label}")
+
+        for x in (20, 47, 73):
+            with self.subTest(stack=x):
+                warm = sum(r > 165 and r > b + 22 for r, g, b in samples(x, 29, 22, 34))
+                self.assertGreater(warm, 8, f"lost porcelain highlights at {x}")
+
+    def test_model_casts_a_shadow_behind_the_ceramics(self):
+        with Image.open(PATTERNS / "bays/foundry.png") as sheet:
+            panel = sheet.crop((224, 224, 448, 448))
+        lit = recess.inset(PATTERNS / "rooms", "relay1", panel)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            Image.new("L", panel.size, 0).save(root / "relay1.png")
+            plain = recess.inset(root, "relay1", panel)
+        for centre in (67, 119, 166):
+            steel = (centre + 15, 70, centre + 24, 108)
+            before = sum(plain.crop(steel).convert("L").get_flattened_data())
+            after = sum(lit.crop(steel).convert("L").get_flattened_data())
+            self.assertGreater(before, 0, "the backing plate must be visible")
+            self.assertLess(after, before * 0.9, f"lost cast shadow at {centre}")
+
     def test_special_bays(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)

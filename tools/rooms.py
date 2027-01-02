@@ -132,18 +132,6 @@ def _detail(image, name):
             p.rectangle((x + 4, y + 5, x + 13, y + 11), "#fff0c9")
         for x in range(20, 214, 11):
             p.line((x, 164, x + 4, 160), "#ecc38a")
-    elif name == "relay":
-        for i, x in enumerate((51, 109, 167)):
-            for offset in (-6, 5):
-                line = [
-                    (x + offset, 134),
-                    (x + offset, 165 - i * 5),
-                    (x + offset - 8, 176 - i * 5),
-                    (0, 176 - i * 5),
-                ]
-                p.line(line, "#130f1c", 8)
-                p.line(line, "#a33929" if i == 2 else "#646276", 3)
-            p.rectangle((x - 7, 38, x + 7, 52), "#8d5d3f", "#281e25")
 
 
 def main():

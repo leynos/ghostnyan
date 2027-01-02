@@ -1,7 +1,7 @@
 """Join miniature interiors to the original PixelLab masonry and metalwork."""
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from . import alcoves
 
@@ -9,7 +9,7 @@ from . import alcoves
 WINDOWS = {
     "estate1": (14, 45, 210, 193),
     "dispatch1": (15, 35, 210, 157),
-    "relay1": (12, 15, 210, 208),
+    "relay1": (10, 13, 214, 210),
 }
 
 
@@ -24,7 +24,9 @@ def inset(patterns, key, flat):
         if key in alcoves.MODELS:
             return alcoves.recessed(flat, room, key)
         face = flat.convert("RGB")
-        lining = _finish(room, face, key)
+        if key == "relay1":
+            return _switchgear(room, face)
+        lining = _finish(room, face)
     box = WINDOWS[key]
     face.paste(lining.crop(box), box)
     p = ImageDraw.Draw(face)
@@ -34,26 +36,63 @@ def inset(patterns, key, flat):
     p.line((x + 16, y, x + 16, v - 14, u, v - 14), "#b6956e", 2)
     p.line((x, v, u, v), "#e4af71", 2)
     p.line((x + 3, y, x + 3, v - 3), "#100f19", 3)
-    if key != "relay1":
-        _glazing(p, box, key)
+    _glazing(p, box, key)
     return face
 
 
-def _finish(room, face, key):
+def _switchgear(room, face):
+    """Light the painted harness and glazed ceramic ribs with the Sculta relief."""
+    # The three stacks stand proud of the rusty backplate. Cast their shadows
+    # down and right, preserving the highlights on the ceramic itself.
+    lining = np.asarray(room.convert("L"), dtype=float)
+    relief = np.clip((lining - 86) / 100, 0, 1)
+    shadow = Image.fromarray((relief * 255).astype(np.uint8)).filter(
+        ImageFilter.GaussianBlur(3)
+    )
+    shade = np.roll(np.asarray(shadow, dtype=float), (8, 11), axis=(0, 1))
+    light = 1.08 + 0.26 * relief - 0.72 * shade / 255
+    y, x = np.indices(lining.shape)
+    light *= 0.52 + 0.48 * np.clip(np.minimum(x - 26, y - 12) / 20, 0, 1)
+
+    # Fit the entire loom behind the steel return. Cropping to the opening
+    # would cut through the lower loop and its two cable clamps.
+    panel = face.crop(WINDOWS["relay1"]).resize((187, 182), Image.Resampling.LANCZOS)
+    lit = np.asarray(panel, dtype=float) * light[13:195, 26:213, None]
+    _steel_return(face)
+    face.paste(Image.fromarray(np.clip(lit, 0, 255).astype(np.uint8)), (26, 13))
+    return face
+
+
+def _steel_return(face):
+    """Fold the weathered metal of the frame around the recess."""
+    # Each step into the aperture projects up and right in the flat plate.
+    # The common façade shear then brings it onto the second isometric axis.
+    sill = face.crop((10, 210, 214, 222)).resize((204, 16))
+    side = face.crop((0, 13, 10, 210)).resize((16, 197))
+    for i in range(16):
+        face.paste(side.crop((i, 0, i + 1, 197 - i)), (10 + i, 13))
+        face.paste(sill.crop((0, 15 - i, 204 - i, 16 - i)), (10 + i, 209 - i))
+    p = ImageDraw.Draw(face)
+    for x in (14, 78, 145, 196):
+        p.line((x, 207, x + 12, 195), "#17161e", 3)
+        p.line((x + 2, 207, x + 14, 195), "#746054")
+    p.line((10, 209, 26, 194, 213, 194), "#0d0e17", 3)
+    p.line((10, 208, 213, 208), "#867566")
+    p.line((12, 13, 12, 207), "#53505d")
+
+
+def _finish(room, face):
     """Use the original panel as grain without retaining its flat silhouettes."""
     rgb = np.asarray(room).astype(float)
     y, x = np.indices(rgb.shape[:2])
     old = np.asarray(face).astype(float)
     rgb += 0.32 * (old - np.roll(old, 1, axis=1))
-    if key == "relay1":
-        rgb *= [0.88, 0.9, 1.05]
-    else:
-        rgb *= [1.13, 0.91, 0.73]
-        rgb += np.maximum(0, 1 - abs((x + 0.42 * y) % 110 - 43) / 9)[:, :, None] * [
-            18,
-            19,
-            20,
-        ]
+    rgb *= [1.13, 0.91, 0.73]
+    rgb += np.maximum(0, 1 - abs((x + 0.42 * y) % 110 - 43) / 9)[:, :, None] * [
+        18,
+        19,
+        20,
+    ]
     rgb *= np.clip(1.18 - abs(x - 110) / 310 - abs(y - 98) / 322, 0.45, 1)[:, :, None]
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8))
 
