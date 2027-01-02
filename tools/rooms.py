@@ -14,6 +14,9 @@ import numpy as np
 import trimesh
 from PIL import Image, ImageColor, ImageDraw
 
+# A square Sculta plate fills a three-cell wall before the 2:1 shear.
+WALL_ASPECT = 168 / 192
+
 COLOURS = {
     "back": "654334",
     "floor": "876453",
@@ -97,9 +100,12 @@ def _view(scene, name):
     """Undo the wall shear in advance so depth recedes along the other axis."""
     surface = np.full((224, 224, 3), 22.0)
     depth = np.full((224, 224), -np.inf)
+    aligned = name in {"laundry", "sorting", "loggia"}
     for triangle, colour in _triangles(scene):
         x, height, z = triangle.T
-        points = np.stack((49 * (x - z), 234 - 62 * height + 49 * z, z), axis=1)
+        # Keep the trim 0.5 m behind the opening fixed when correcting depth.
+        rise = (z + 0.5) * WALL_ASPECT - 0.5 if aligned else z
+        points = np.stack((49 * (x - z), 234 - 62 * height + 49 * rise, z), axis=1)
         _draw(surface, depth, points, colour)
     y, _ = np.indices(depth.shape)
     edge = np.diff(depth.clip(-2, 2), axis=1, prepend=-2) > 0.09
@@ -200,11 +206,15 @@ def _seat_back(image, chair, left):
 def _seat_cushion(image, cushion, left):
     """Project the seat base towards the audience along the second grid axis."""
     p = ImageDraw.Draw(image)
-    for row in range(34):
-        image.paste(cushion.crop((0, row, 34, row + 1)), (left - row, 139 + row))
-    p.line((left, 139, left + 32, 139), "#471322", 3)
-    p.line((left + 1, 140, left + 32, 140), "#c84c42")
-    p.line((left + 31, 141, left, 172), "#bc443c", 2)
+    reach = cushion.width - 1
+    drop = round(reach * WALL_ASPECT)
+    fabric = cushion.resize((cushion.width, drop + 1))
+    for row in range(drop + 1):
+        edge = left - round(row * reach / drop)
+        image.paste(fabric.crop((0, row, fabric.width, row + 1)), (edge, 140 + row))
+    p.line((left, 140, left + reach, 140), "#471322", 3)
+    p.line((left + 1, 141, left + reach - 1, 141), "#c84c42")
+    p.line((left + reach, 140, left, 140 + drop), "#bc443c", 2)
 
 
 def _upholster(image, source):
@@ -216,13 +226,15 @@ def _upholster(image, source):
         chair = nap.crop((x, y, x + 34, y + 50))
         _seat_back(image, chair, left)
         _seat_cushion(image, nap.crop((x + 7, y + 3, x + 41, y + 37)), left)
+    end = 123 + round(31 * WALL_ASPECT)
     for x in (75, 119, 163):
-        p.line((x - 31, 153, x - 31, 169), "#301021", 5)
-        p.line((x - 31, 153, x - 31, 169), "#bf7947", 2)
-        p.line((x - 30, 153, x, 122), "#290f1d", 8)
-        p.line((x - 30, 153, x, 122), "#985128", 5)
-        p.line((x - 30, 151, x, 120), "#ffce7d", 2)
-        p.ellipse((x - 34, 149, x - 27, 156), "#d89454", "#411920")
+        front = x - 31
+        p.line((front, end, front, end + 16), "#301021", 5)
+        p.line((front, end, front, end + 16), "#bf7947", 2)
+        p.line((front, end, x, 123), "#290f1d", 8)
+        p.line((front, end, x, 123), "#985128", 5)
+        p.line((front, end - 2, x, 121), "#ffce7d", 2)
+        p.ellipse((front - 3, end - 4, front + 4, end + 3), "#d89454", "#411920")
 
 
 def main():

@@ -121,6 +121,16 @@ shear, so the plate cancels that shear in advance for surfaces running into the
 room. For an opposite wall the renderer mirrors the entire assembly, keeping
 the glass in front of the stock.
 
+For Wash Day, Return to Sender and Coming Attractions, measure a washer seam, a
+parcel lid and the brass armrests **before** adding the window bars or balcony.
+Project the plate with `surfaces.facade` first. The 224-pixel square becomes a
+168 by 192 pixel wall, so the vertical displacement due to depth needs a factor
+of 168/192 before the shear. Hold the trim plane half a metre behind the
+opening fixed. Apply the same factor to the cushion fabric and the armrest
+highlights. On a correctly projected lid, adding half the column number to the
+row leaves a constant within raster rounding. Checking only the fronts misses
+this error because the wall shear already aligns them.
+
 Party Line uses the Sculta plate for lighting. The foundry painting supplies
 the weathered steel, four ceramic ribs per stack, clamps, and the full cable
 runs. Fit the entire painted panel behind the return. Cropping off its bottom

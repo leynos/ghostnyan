@@ -7,6 +7,7 @@
 
 import tempfile
 import unittest
+from itertools import pairwise
 from pathlib import Path
 
 from borough import recess, surfaces
@@ -59,6 +60,33 @@ class Rooms(unittest.TestCase):
                                 / f"w.{key}.png"
                             ) as actual:
                                 self.assertEqual(actual.tobytes(), face.tobytes())
+
+    def test_recessed_fittings_follow_the_depth_axis(self):
+        """Trace edges before the window bars and balcony mask the fixtures."""
+        edges = [
+            ("estate1", range(66, 87), 150),  # Washer seam
+            ("dispatch1", range(55, 72), 150),  # Parcel lid
+            *(("boxes1", range(x - 8, x + 9), x + 117) for x in (45, 78, 111)),
+        ]
+        for name, span, origin in edges:
+            with (
+                self.subTest(room=name, span=span),
+                Image.open(PATTERNS / f"rooms/{name}.png") as plate,
+            ):
+                grey = surfaces.facade(plate).convert("L")
+                intercepts = []
+                for x in span:
+                    # A depth edge has constant y + x/2 on the 112 × 56 grid.
+                    centre = origin - x // 2
+                    strip = [
+                        grey.getpixel((x, y)) for y in range(centre - 6, centre + 7)
+                    ]
+                    drops = [a - b for a, b in pairwise(strip)]
+                    self.assertGreater(max(drops), 24, f"edge missing at column {x}")
+                    edge = centre - 6 + drops.index(max(drops))
+                    intercepts.append(edge + x / 2)
+                drift = max(intercepts) - min(intercepts)
+                self.assertLessEqual(drift, 1.5, f"{name} drifts {drift} px off grid")
 
     def test_party_line_retains_the_wiring_and_worn_ceramic(self):
         with Image.open(PATTERNS / "bays/foundry.png") as sheet:
