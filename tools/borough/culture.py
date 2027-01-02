@@ -233,9 +233,15 @@ def _palace_upper(s: Site) -> None:
 
 def _palace_tickets(s: Site) -> None:
     """Place the palace tickets."""
-    for z in range(3):
-        s.wall("boxes", (-14, -10, z), WallRun(count=9))
-        s.wall("boxes", (-14, -9, z), WallRun(count=6, side=True))
+    for z, (back, side) in enumerate(
+        [
+            ("230310320", "303102"),
+            ("301032032", "021320"),
+            ("032301203", "203103"),
+        ]
+    ):
+        s.wall_sequence("boxes", (-14, -10, z, False), back)
+        s.wall_sequence("boxes", (-14, -10, z, True), side)
     for x in (-10, -7, 5, 8):
         s.prop("seats", (x, 0, 0), PropStyle(size=(3, 2)))
     for x in (-8, 6):

@@ -134,6 +134,97 @@ def _detail(image, name):
             p.line((x, 164, x + 4, 160), "#ecc38a")
 
 
+def _velvet(source):
+    """Bake the fabric's nap and warm grazing light into a hand-sized swatch."""
+    with (
+        Image.open(source / "albedo.png") as colour,
+        Image.open(source / "normal.png") as normal,
+        Image.open(source / "roughness.png") as roughness,
+    ):
+        dye = np.asarray(colour.convert("RGB"), dtype=float)
+        fibres = np.asarray(normal.convert("RGB"), dtype=float) / 127.5 - 1
+        rough = np.asarray(roughness.convert("L"), dtype=float) / 255
+    diffuse = np.clip(fibres @ [-0.58, 0.46, 0.67], 0, 1)
+    sheen = (1 - rough) * (1 - diffuse)
+    lit = dye * (0.38 + 0.8 * diffuse[:, :, None])
+    lit += sheen[:, :, None] * [114, 39, 21]
+    return Image.fromarray(lit.clip(0, 255).astype(np.uint8))
+
+
+def _tuft(chair):
+    """Sew a diamond pattern into the sampled nap before trimming the corners."""
+    pen = ImageDraw.Draw(chair)
+    for row in range(10, 49, 14):
+        for col in range(8, 33, 16):
+            pen.line(
+                (
+                    col - 8,
+                    row + 7,
+                    col,
+                    row,
+                    col + 8,
+                    row + 7,
+                    col,
+                    row + 14,
+                    col - 8,
+                    row + 7,
+                ),
+                "#621024",
+            )
+            pen.ellipse((col - 1, row - 1, col + 1, row + 1), "#360a15")
+            pen.point((col, row + 1), "#e77453")
+
+
+def _seat_back(image, chair, left):
+    """Fit the piping and frame to a rounded velvet back."""
+    _tuft(chair)
+    p = ImageDraw.Draw(image)
+    mask = Image.new("L", chair.size)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, 33, 53), radius=9, fill=255)
+    p.rounded_rectangle(
+        (left - 1, 89, left + 36, 146),
+        radius=9,
+        fill="#44111c",
+        outline="#170e1a",
+        width=2,
+    )
+    image.paste(chair, (left, 94), mask)
+    p.rounded_rectangle(
+        (left, 94, left + 33, 151), radius=9, outline="#42101c", width=2
+    )
+    p.arc((left + 2, 95, left + 31, 111), 176, 350, "#ec9565", 2)
+    p.line((left + 1, 104, left + 1, 139), "#e79b63")
+    p.line((left + 32, 103, left + 32, 140), "#a76037")
+
+
+def _seat_cushion(image, cushion, left):
+    """Project the seat base towards the audience along the second grid axis."""
+    p = ImageDraw.Draw(image)
+    for row in range(34):
+        image.paste(cushion.crop((0, row, 34, row + 1)), (left - row, 139 + row))
+    p.line((left, 139, left + 32, 139), "#471322", 3)
+    p.line((left + 1, 140, left + 32, 140), "#c84c42")
+    p.line((left + 31, 141, left, 172), "#bc443c", 2)
+
+
+def _upholster(image, source):
+    """Dress the four backs of the Sculta loggia in piped and tufted velvet."""
+    nap = _velvet(source / "oxblood")
+    p = ImageDraw.Draw(image)
+    for index, left in enumerate((41, 85, 129, 172)):
+        x, y = index * 21, (index * 29) % 70
+        chair = nap.crop((x, y, x + 34, y + 50))
+        _seat_back(image, chair, left)
+        _seat_cushion(image, nap.crop((x + 7, y + 3, x + 41, y + 37)), left)
+    for x in (75, 119, 163):
+        p.line((x - 31, 153, x - 31, 169), "#301021", 5)
+        p.line((x - 31, 153, x - 31, 169), "#bf7947", 2)
+        p.line((x - 30, 153, x, 122), "#290f1d", 8)
+        p.line((x - 30, 153, x, 122), "#985128", 5)
+        p.line((x - 30, 151, x, 120), "#ffce7d", 2)
+        p.ellipse((x - 34, 149, x - 27, 156), "#d89454", "#411920")
+
+
 def main():
     """Bake all models, e.g. uv run --script tools/rooms.py --sculta sculta."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -159,6 +250,8 @@ def main():
                 timeout=30,
             )
             image = _view(trimesh.load_scene(path), name)
+            if name == "loggia":
+                _upholster(image, args.source)
             image.save(args.source / f"{key}.png")
 
 

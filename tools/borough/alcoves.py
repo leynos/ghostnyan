@@ -91,7 +91,7 @@ def _stone(surface, room, occupied):
 
 
 def _box(surface, room):
-    """Preserve the fabric and curved rail in front of the tier of seats."""
+    """Set the upholstered tier between the swags, behind the projecting rail."""
     opening = Image.new("L", surface.size)
     p = ImageDraw.Draw(opening)
     p.polygon(
@@ -101,20 +101,22 @@ def _box(surface, room):
             (145, 58),
             (163, 99),
             (179, 118),
-            (176, 141),
-            (47, 141),
+            (175, 134),
+            (138, 177),
+            (26, 177),
+            (48, 135),
             (48, 120),
             (68, 93),
         ],
         255,
     )
-    p.ellipse((5, 138, 218, 196), 0)
-    inset = ImageEnhance.Brightness(room).enhance(0.8)
-    p = ImageDraw.Draw(inset)
-    for x in range(42, 185, 44):
-        p.line((x, 123, x, 99, x + 3, 96, x + 30, 96), "#bf8056", 2)
-    p.line((48, 111, 70, 83), "#8a4b36", 4)
-    surface.paste(Image.blend(inset, surface, 0.22), mask=opening)
+    p = ImageDraw.Draw(surface)
+    hem = surface.crop((35, 71, 53, 115)).resize((38, 42))
+    p.rectangle((8, 139, 215, 215), "#1b1017")
+    p.polygon(((8, 139), (215, 139), (165, 187), (8, 187)), "#300f19")
+    surface.paste(hem, (9, 139))
+    inset = ImageEnhance.Brightness(room).enhance(0.97)
+    surface.paste(Image.blend(inset, surface, 0.06), mask=opening)
 
 
 def _cold(surface, room):

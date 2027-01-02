@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 
 from borough import recess, surfaces
-from PIL import Image
+from PIL import Image, ImageStat
 
 PATTERNS = Path(__file__).parent / "borough/patterns"
 
@@ -101,6 +101,34 @@ class Rooms(unittest.TestCase):
             after = sum(lit.crop(steel).convert("L").get_flattened_data())
             self.assertGreater(before, 0, "the backing plate must be visible")
             self.assertLess(after, before * 0.9, f"lost cast shadow at {centre}")
+
+    def test_balcony_projects_beyond_the_wall_plane(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            surfaces.elevations(PATTERNS / "bays", out)
+            with Image.open(out / "w.boxes1.png") as box:
+                alpha = box.getchannel("A")
+                # Remove the wall shear. The underside should bow over the
+                # carpet in the middle and end flush at the neighbouring bays.
+                profile = [
+                    alpha.crop((x, 0, x + 1, box.height)).getbbox()[3] - x // 2
+                    for x in range(box.width)
+                ]
+                self.assertGreater(min(profile[40:65]), 202, "balcony flush with wall")
+                self.assertLessEqual(max(profile), 214, "balcony covers the next tile")
+                self.assertEqual(profile[:4], [193] * 4, "bow crosses left joint")
+                self.assertEqual(profile[-4:], [193] * 4, "bow crosses right joint")
+
+    def test_chairs_have_individual_velvet_panels(self):
+        with Image.open(PATTERNS / "rooms/boxes1.png") as room:
+            panels = set()
+            for x in (46, 90, 134):
+                cloth = room.crop((x, 105, x + 21, 136))
+                tone = ImageStat.Stat(cloth)
+                self.assertGreater(tone.mean[0], 2 * tone.mean[1], "lost red dye")
+                self.assertGreater(tone.stddev[0], 20, f"flat upholstery at {x}")
+                panels.add(cloth.tobytes())
+            self.assertEqual(len(panels), 3, "neighbouring seats repeat their nap")
 
     def test_special_bays(self):
         with tempfile.TemporaryDirectory() as tmp:

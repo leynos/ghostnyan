@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .bays import SHEETS
 from . import recess
+from .bays import SHEETS
 
 # RGB of diffuse light, reflectance and material repeat length (world cells).
 SURFACES = {
@@ -195,6 +195,50 @@ def elevations(source, output):
             _split_elevations(sheet, rows, domestic, output, source.parent / "rooms")
 
 
+def _bowed_balcony(wall, original):
+    """Wrap the gilded fascia around the front half of an elliptical balcony."""
+    # On the 2:1 grid a point at (along, depth) projects to
+    # (along - depth, (along + depth) / 2). Use the nearest intersection
+    # with the rail for each column so even its foreshortened end closes.
+    centre, radius, reach = 84, 72, 35
+    size = radius**2 + reach**2
+    x = np.arange(centre - int(np.sqrt(size)), centre + radius + 1)
+    q = x - centre
+    depth = reach * (radius * np.sqrt(size - q * q) - reach * q) / size
+    along = (q + depth) / radius
+    top = np.rint(114 + x / 2 + depth).astype(int)
+    plate = np.asarray(original.convert("RGB"))
+    columns = np.rint(112 + 103 * along).astype(int)
+    bevel = np.rint(6 * along**2).astype(int)
+    rows = np.linspace(139 + bevel, 213 + bevel // 3, 49).round().astype(int)
+    gilding = plate[rows, columns]
+    light = 0.48 + 0.82 * np.exp(-(((along - 0.24) / 0.55) ** 2))
+    colour = gilding * light[None, :, None]
+    art = np.array(wall)
+    for i, (u, v) in enumerate(zip(x, top, strict=True)):
+        art[v + 49 : v + 56, u] = (21, 14, 21, 255)
+        art[v : v + 49, u, :3] = colour[:, i, :].clip(0, 255)
+        art[v : v + 49, u, 3] = 255
+    projected = Image.fromarray(art)
+    pen = ImageDraw.Draw(projected)
+    for line, tone, width in (
+        (-3, "#1e1018", 8),
+        (-3, "#bc7443", 5),
+        (-5, "#ffdc87", 2),
+        (0, "#542a20", 2),
+        (3, "#d89c56", 1),
+        (47, "#a86339", 1),
+        (51, "#482b24", 2),
+    ):
+        pen.line(list(zip(x, top + line, strict=True)), tone, width)
+    # Gold leaf catches the light at the crown and falls into shade at the returns.
+    finished = np.array(projected)
+    for u, v, gain in zip(x, top, light, strict=True):
+        band = finished[v - 7 : v + 4, u, :3]
+        band[:] = (band * gain).clip(0, 255)
+    return Image.fromarray(finished)
+
+
 def _split_elevations(
     sheet: Image.Image,
     rows: Sequence[str],
@@ -212,7 +256,10 @@ def _split_elevations(
                 flat = _lintel(flat)
             variants = [key, "garden4", "garden5"] if key == "garden0" else [key]
             for name in variants:
-                facade(recess.inset(rooms, name, flat)).save(output / f"w.{name}.png")
+                wall = facade(recess.inset(rooms, name, flat))
+                if name == "boxes1":
+                    wall = _bowed_balcony(wall, flat)
+                wall.save(output / f"w.{name}.png")
 
 
 def build(source: Path, output: Path):

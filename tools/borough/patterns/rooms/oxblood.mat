@@ -1,0 +1,16 @@
+# Theatre upholstery. Use a fixed seed to preserve the nap across bakes.
+material fabric
+tile 0.48
+depth 0.0015
+cloth = bricks 1 1 0 0 0
+pile = grain cloth 35 5 4
+wear = noise 5 4 0.55
+nap = mix wear pile 0.43
+thread = noise 66 2 0.6
+lift = mix nap thread 0.29
+dye = ramp nap #2c0919 #5a1024 #9a2235 #ca414a #f38770
+colour = vary dye thread 0.6 1.35
+fibre = mix 0.92 0.56 lift
+albedo colour
+height lift
+rough fibre

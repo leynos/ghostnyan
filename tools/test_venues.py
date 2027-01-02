@@ -53,6 +53,30 @@ class Venues(unittest.TestCase):
             for cols in rows.values():
                 self.assertEqual(min(cols) + max(cols), 2 * x, cols)
 
+    def test_theatre_boxes_clear_the_kiosks(self):
+        site, _, _ = build(culture.palace)
+        boxes = {k for k, v in site.elevations.items() if v == "boxes1"}
+        self.assertEqual(
+            {(z, side) for _, _, z, side in boxes},
+            {(z, side) for z in range(3) for side in (False, True)},
+            "each wall run needs a box",
+        )
+        for x, y, z, side in sorted(boxes):
+            with self.subTest(bay=(x, y, z, side)):
+                for along in range(3):
+                    for depth in range(2):
+                        a, b = (depth, along) if side else (along, depth)
+                        self.assertIsNone(
+                            site.block(x + a, y + b, z, 1),
+                            f"fitting in front of balcony at {(x + a, y + b, z)}",
+                        )
+        for z in range(3):
+            corner = [
+                site.elevations.get((-14, -10, z, side)) for side in (False, True)
+            ]
+            self.assertNotIn(None, corner, "open return in the theatre wall")
+            self.assertNotEqual(*corner)
+
     def test_arena(self):
         site, section, _ = build(promenade.pier)
         self.assertIn("g.contactplate", section)

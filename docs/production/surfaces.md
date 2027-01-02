@@ -147,3 +147,30 @@ survive. For example, keep the museum arch and marble portrait in front of the
 modelled recess, and the cinema curtains in front of the box seats. The cold
 store retains reflections and condensation over the lit shelves. Inspect both
 orientations under the stage lighting before accepting a bake.
+
+## Project the theatre box
+
+Keep the gilded front separate from the fabric and the seat backs. Wrap the
+painted fan ornament around the visible half of an ellipse after projecting the
+wall. At each screen column, use the nearer intersection with the rail. The
+underside should extend beyond the wall at the crown and leave both joining
+edges clear. Check the mirrored bay as well as the original.
+
+The Sculta bake uses the colour, normal, and roughness maps in
+`tools/borough/patterns/rooms/oxblood`. A grazing light picks out the nap
+before the painter adds the seams and brass armrests. Each chair samples a
+different piece of cloth. The game loads the finished wall image.
+
+To reproduce the fabric with
+[machin-texgen 0.5.0](https://github.com/javimosch/machin-texgen/releases/tag/v0.5.0),
+set `out` to a scratch directory. Run the following from the repository root,
+then repeat the Sculta and district bakes above.
+
+```sh
+rooms=tools/borough/patterns/rooms
+TEXGEN_TELEMETRY=0 texgen render "$rooms/oxblood.mat" \
+  --seed 20 --size 128 --out "$out/velvet"
+for map in albedo normal roughness; do
+  cp "$out/velvet/$map.png" "$rooms/oxblood/"
+done
+```
